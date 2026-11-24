@@ -1,0 +1,66 @@
+frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid,left_positive,right_outside,lr_candidates,lr_rejected,remap_ms,left_ms,right_ms,pair_ms,post_ms,left_prep_ms,left_bt_ms,left_window_ms,left_aggregate_ms,left_select_ms,left_speckle_ms,left_convert_ms,right_prep_ms,right_bt_ms,right_window_ms,right_aggregate_ms,right_select_ms,right_speckle_ms,right_convert_ms,voluntary_cs,involuntary_cs
+stereo_depth_trace result=produced seq=1 sampled=31008 matched=6270 valid=6260 processing_ns=55141511 output_accepted=1
+stereo_depth_trace result=produced seq=2 sampled=31008 matched=7556 valid=7555 processing_ns=41113954 output_accepted=1
+stereo_depth_trace result=produced seq=3 sampled=31008 matched=7450 valid=7444 processing_ns=41177787 output_accepted=1
+stereo_depth_trace result=produced seq=4 sampled=31008 matched=7546 valid=7528 processing_ns=45106388 output_accepted=1
+stereo_depth_trace result=produced seq=5 sampled=31008 matched=7491 valid=7485 processing_ns=41637580 output_accepted=1
+stereo_depth_trace result=produced seq=6 sampled=31008 matched=7601 valid=7598 processing_ns=41032195 output_accepted=1
+0,41.032195,41.182556,141.734205,31008,7601,7598,9780,0,9780,2179,1.482693,19.597453,19.823462,39.421187,0.126935,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,2
+stereo_depth_trace result=produced seq=7 sampled=31008 matched=7172 valid=7146 processing_ns=41486712 output_accepted=1
+1,41.486712,41.645072,143.352367,31008,7172,7146,9453,0,9453,2281,1.177301,20.116579,20.027199,40.144,0.163836,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0
+stereo_depth_trace result=produced seq=8 sampled=31008 matched=7740 valid=7726 processing_ns=41526249 output_accepted=1
+2,41.526249,41.721589,143.78804,31008,7740,7726,10472,0,10472,2732,1.670573,19.89525,19.792127,39.687748,0.165978,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,1
+stereo_depth_trace result=produced seq=9 sampled=31008 matched=8107 valid=8105 processing_ns=40761309 output_accepted=1
+3,40.761309,40.949058,140.591578,31008,8107,8105,10270,0,10270,2163,1.15669,19.784457,19.654599,39.43935,0.163282,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0
+stereo_depth_trace result=produced seq=10 sampled=31008 matched=8489 valid=8485 processing_ns=40537896 output_accepted=1
+4,40.537896,40.627763,141.136341,31008,8489,8485,9948,0,9948,1459,1.240484,19.533792,19.638606,39.172557,0.123445,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0
+stereo_depth_trace result=produced seq=11 sampled=31008 matched=8506 valid=8501 processing_ns=40960796 output_accepted=1
+5,40.960796,40.993947,142.023587,31008,8506,8501,10025,0,10025,1519,1.153264,19.87404,19.788735,39.66308,0.141249,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0
+stereo_depth_trace result=produced seq=12 sampled=31008 matched=8588 valid=8588 processing_ns=40768764 output_accepted=1
+6,40.768764,40.849141,141.567595,31008,8588,8588,10351,0,10351,1763,1.330286,19.401842,19.866189,39.268336,0.167051,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=13 sampled=31008 matched=8431 valid=8426 processing_ns=42820180 output_accepted=1
+7,42.82018,42.884574,146.794289,31008,8431,8426,10061,0,10061,1630,1.409998,20.01965,21.243854,41.26403,0.143421,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,3
+stereo_depth_trace result=produced seq=14 sampled=31008 matched=8539 valid=8535 processing_ns=41138515 output_accepted=1
+8,41.138515,41.307286,143.011713,31008,8539,8535,10190,0,10190,1651,1.405659,19.948726,19.642527,39.591752,0.139859,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0
+stereo_depth_trace result=produced seq=15 sampled=31008 matched=8701 valid=8701 processing_ns=40861882 output_accepted=1
+9,40.861882,41.047527,142.843017,31008,8701,8701,10437,0,10437,1736,1.33674,19.783352,19.596976,39.380704,0.141692,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=16 sampled=31008 matched=8642 valid=8642 processing_ns=41367482 output_accepted=1
+10,41.367482,41.581949,143.596744,31008,8642,8642,10205,0,10205,1563,1.257593,20.233325,19.729999,39.963642,0.144495,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,2
+stereo_depth_trace result=produced seq=17 sampled=31008 matched=8454 valid=8450 processing_ns=41386816 output_accepted=1
+11,41.386816,41.507493,143.457118,31008,8454,8450,10082,0,10082,1628,1.192711,19.899665,20.104763,40.004958,0.187297,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14,0
+stereo_depth_trace result=produced seq=18 sampled=31008 matched=8580 valid=8580 processing_ns=41229738 output_accepted=1
+12,41.229738,41.405179,142.520748,31008,8580,8580,10264,0,10264,1684,1.126389,19.938447,20.027307,39.966051,0.135795,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=19 sampled=31008 matched=8416 valid=8404 processing_ns=41128137 output_accepted=1
+13,41.128137,41.197901,143.219301,31008,8416,8404,10090,0,10090,1674,1.376869,19.653234,19.957998,39.611584,0.137875,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,1
+stereo_depth_trace result=produced seq=20 sampled=31008 matched=8544 valid=8540 processing_ns=41848364 output_accepted=1
+14,41.848364,42.013754,145.623838,31008,8544,8540,10346,0,10346,1802,1.588299,19.872855,20.22409,40.097235,0.16007,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=21 sampled=31008 matched=7828 valid=7746 processing_ns=42116887 output_accepted=1
+15,42.116887,42.251671,144.683243,31008,7828,7746,12169,0,12169,4341,1.414101,20.532748,19.974436,40.507412,0.193346,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,4
+stereo_depth_trace result=produced seq=22 sampled=31008 matched=4253 valid=4253 processing_ns=42282007 output_accepted=1
+16,42.282007,42.435803,144.578398,31008,4253,4253,8146,0,8146,3893,1.352062,20.53069,20.223177,40.754103,0.174084,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=23 sampled=31008 matched=6819 valid=6543 processing_ns=42671494 output_accepted=1
+17,42.671494,42.778664,144.905845,31008,6819,6543,11318,0,11318,4499,1.564238,20.677565,20.254363,40.932314,0.17323,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0
+stereo_depth_trace result=produced seq=24 sampled=31008 matched=10243 valid=10227 processing_ns=42045315 output_accepted=1
+18,42.045315,42.172992,144.621386,31008,10243,10227,14454,0,14454,4211,1.529684,20.192119,20.099085,40.291705,0.221927,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,1
+stereo_depth_trace result=produced seq=25 sampled=31008 matched=7688 valid=7654 processing_ns=46115627 output_accepted=1
+19,46.115627,46.233707,148.113616,31008,7688,7654,12042,0,12042,4354,1.631811,23.941591,20.349384,44.291622,0.191148,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,3
+stereo_depth_trace result=produced seq=26 sampled=31008 matched=6816 valid=6786 processing_ns=42221627 output_accepted=1
+20,42.221627,42.294007,144.332749,31008,6816,6786,10853,0,10853,4037,1.29257,20.379252,20.382836,40.76246,0.165607,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,5
+stereo_depth_trace result=produced seq=27 sampled=31008 matched=6420 valid=6420 processing_ns=42039876 output_accepted=1
+21,42.039876,42.181162,144.056764,31008,6420,6420,10365,0,10365,3945,1.194791,20.423982,20.22923,40.65399,0.18982,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0
+stereo_depth_trace result=produced seq=28 sampled=31008 matched=7489 valid=7428 processing_ns=42250692 output_accepted=1
+22,42.250692,42.337364,144.697699,31008,7489,7428,11481,0,11481,3992,1.123151,20.370755,20.592789,40.963775,0.162752,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0
+stereo_depth_trace result=produced seq=29 sampled=31008 matched=7107 valid=7107 processing_ns=41301937 output_accepted=1
+23,41.301937,41.475664,142.083296,31008,7107,7107,11530,0,11530,4423,1.100186,19.886278,20.132741,40.019202,0.181177,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,5
+stereo_depth_trace result=produced seq=30 sampled=31008 matched=7714 valid=7694 processing_ns=41018819 output_accepted=1
+24,41.018819,41.143644,141.053204,31008,7714,7694,11965,0,11965,4251,1.093816,19.650109,20.077129,39.727503,0.196375,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,10
+stereo_depth_trace result=produced seq=31 sampled=31008 matched=9312 valid=9051 processing_ns=41758459 output_accepted=1
+25,41.758459,41.910016,142.96398,31008,9312,9051,15586,0,15586,6274,1.13927,20.102949,20.276343,40.379473,0.237917,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,9
+stereo_depth_trace result=produced seq=32 sampled=31008 matched=7415 valid=7228 processing_ns=41453667 output_accepted=1
+26,41.453667,41.574957,142.401989,31008,7415,7228,13201,0,13201,5786,1.317274,20.229091,19.695673,39.924908,0.210504,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,9
+stereo_depth_trace result=produced seq=33 sampled=31008 matched=8997 valid=8653 processing_ns=41235419 output_accepted=1
+27,41.235419,41.390564,142.281103,31008,8997,8653,14843,0,14843,5846,1.482615,19.934808,19.579128,39.514105,0.236328,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,8
+stereo_depth_trace result=produced seq=34 sampled=31008 matched=6014 valid=5749 processing_ns=47680474 output_accepted=1
+28,47.680474,47.83933,154.963741,31008,6014,5749,11296,0,11296,5282,1.346448,18.854305,27.320295,46.175084,0.157955,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,10
+stereo_depth_trace result=produced seq=35 sampled=31008 matched=4284 valid=4284 processing_ns=45504704 output_accepted=1
+29,45.504704,45.639488,150.078018,31008,4284,4284,8382,0,8382,4098,1.15001,24.956523,19.270941,44.227621,0.12542,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,12

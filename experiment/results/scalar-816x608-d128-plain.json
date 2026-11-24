@@ -1,0 +1,44 @@
+{
+  "label": "scalar-816x608-d128-plain",
+  "command": [
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/experiment-build/custom_benchmark",
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/next-20261123/data-hover35",
+    "4",
+    "1",
+    "5",
+    "30",
+    "128",
+    "scalar",
+    "3",
+    "0"
+  ],
+  "profile": false,
+  "frames": 30,
+  "warmup": 5,
+  "wall_s": 6.180170798000063,
+  "processing_ms": {
+    "mean": 168.23128966666667,
+    "median": 167.4688035,
+    "p95": 173.9943992,
+    "p99": 176.95243076
+  },
+  "submit_wait_ms": {
+    "mean": 168.3841959,
+    "median": 167.6125665,
+    "p95": 174.16668539999998,
+    "p99": 177.08696739
+  },
+  "cpu_ms": {
+    "mean": 171.74044306666661,
+    "median": 170.833128,
+    "p95": 178.16918794999998,
+    "p99": 180.99322737
+  },
+  "cpu_percent_one_core": 101.99320794254339,
+  "peak_rss_mib": 120.0,
+  "output_summary": {
+    "sampled": 930240,
+    "matched": 219698,
+    "valid": 218386
+  }
+}

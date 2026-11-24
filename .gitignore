@@ -1,0 +1,4 @@
+# Local OpenCL/CPU experiment build output
+experiment-build/
+opencl_smoke
+transfer_bench

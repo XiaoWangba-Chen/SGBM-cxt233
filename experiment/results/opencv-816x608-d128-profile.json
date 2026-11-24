@@ -1,0 +1,86 @@
+{
+  "label": "opencv-816x608-d128-profile",
+  "command": [
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/experiment-build/custom_benchmark",
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/next-20261123/data-hover35",
+    "4",
+    "1",
+    "5",
+    "30",
+    "128",
+    "opencv",
+    "3",
+    "0"
+  ],
+  "profile": true,
+  "frames": 30,
+  "warmup": 5,
+  "wall_s": 1.7507303490001505,
+  "processing_ms": {
+    "mean": 41.4170328,
+    "median": 40.7030505,
+    "p95": 45.155336049999995,
+    "p99": 46.71986976
+  },
+  "submit_wait_ms": {
+    "mean": 41.553610866666666,
+    "median": 40.8101225,
+    "p95": 45.3117869,
+    "p99": 46.86210232
+  },
+  "cpu_ms": {
+    "mean": 141.9970316,
+    "median": 140.83201350000002,
+    "p95": 149.83305425,
+    "p99": 152.05289932
+  },
+  "cpu_percent_one_core": 341.7200783239435,
+  "peak_rss_mib": 110.078125,
+  "output_summary": {
+    "sampled": 930240,
+    "matched": 232909,
+    "valid": 231250
+  },
+  "stages": {
+    "prep": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "bt": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "window": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "aggregate": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "select": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "speckle": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "convert": {
+      "mean_ms": 0.0,
+      "share_of_processing_pct": 0.0
+    },
+    "remap_ms": {
+      "mean_ms": 1.226577533333333,
+      "share_of_processing_pct": 2.9615292318413813
+    },
+    "pair_ms": {
+      "mean_ms": 40.0230169,
+      "share_of_processing_pct": 96.63419659556105
+    },
+    "post_ms": {
+      "mean_ms": 0.16615679999999997,
+      "share_of_processing_pct": 0.40117987399618826
+    }
+  }
+}
