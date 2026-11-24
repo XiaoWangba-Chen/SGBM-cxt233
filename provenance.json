@@ -1,0 +1,304 @@
+{
+  "dataset": "/home/cxt/SB/zjl_uav/20261118-212701-hardware-fly-816x608-takeoff-geofence/live-bench-20261118-212701-f97685",
+  "pairs": [
+    {
+      "name": "000.png",
+      "left_original": "100338643000.png",
+      "right_original": "100338895000.png",
+      "delta_ns": 252000
+    },
+    {
+      "name": "001.png",
+      "left_original": "101343213000.png",
+      "right_original": "101343480000.png",
+      "delta_ns": 267000
+    },
+    {
+      "name": "002.png",
+      "left_original": "102347884000.png",
+      "right_original": "102348153000.png",
+      "delta_ns": 269000
+    },
+    {
+      "name": "003.png",
+      "left_original": "103352555000.png",
+      "right_original": "103352824000.png",
+      "delta_ns": 269000
+    },
+    {
+      "name": "004.png",
+      "left_original": "104357297000.png",
+      "right_original": "104357498000.png",
+      "delta_ns": 201000
+    },
+    {
+      "name": "005.png",
+      "left_original": "105361899000.png",
+      "right_original": "105362169000.png",
+      "delta_ns": 270000
+    },
+    {
+      "name": "006.png",
+      "left_original": "106467076000.png",
+      "right_original": "106467310000.png",
+      "delta_ns": 234000
+    },
+    {
+      "name": "007.png",
+      "left_original": "107471705000.png",
+      "right_original": "107471982000.png",
+      "delta_ns": 277000
+    },
+    {
+      "name": "008.png",
+      "left_original": "108476416000.png",
+      "right_original": "108476693000.png",
+      "delta_ns": 277000
+    },
+    {
+      "name": "009.png",
+      "left_original": "109481047000.png",
+      "right_original": "109481326000.png",
+      "delta_ns": 279000
+    },
+    {
+      "name": "010.png",
+      "left_original": "110485765000.png",
+      "right_original": "110486038000.png",
+      "delta_ns": 273000
+    },
+    {
+      "name": "011.png",
+      "left_original": "111490388000.png",
+      "right_original": "111490670000.png",
+      "delta_ns": 282000
+    },
+    {
+      "name": "012.png",
+      "left_original": "112495059000.png",
+      "right_original": "112495343000.png",
+      "delta_ns": 284000
+    },
+    {
+      "name": "013.png",
+      "left_original": "113499731000.png",
+      "right_original": "113500016000.png",
+      "delta_ns": 285000
+    },
+    {
+      "name": "014.png",
+      "left_original": "114504400000.png",
+      "right_original": "114504687000.png",
+      "delta_ns": 287000
+    },
+    {
+      "name": "015.png",
+      "left_original": "115509072000.png",
+      "right_original": "115509359000.png",
+      "delta_ns": 287000
+    },
+    {
+      "name": "016.png",
+      "left_original": "116513741000.png",
+      "right_original": "116514031000.png",
+      "delta_ns": 290000
+    },
+    {
+      "name": "017.png",
+      "left_original": "117618918000.png",
+      "right_original": "117619210000.png",
+      "delta_ns": 292000
+    },
+    {
+      "name": "018.png",
+      "left_original": "118623548000.png",
+      "right_original": "118623842000.png",
+      "delta_ns": 294000
+    },
+    {
+      "name": "019.png",
+      "left_original": "119628220000.png",
+      "right_original": "119628515000.png",
+      "delta_ns": 295000
+    },
+    {
+      "name": "020.png",
+      "left_original": "120632888000.png",
+      "right_original": "120633185000.png",
+      "delta_ns": 297000
+    },
+    {
+      "name": "021.png",
+      "left_original": "121637558000.png",
+      "right_original": "121637859000.png",
+      "delta_ns": 301000
+    },
+    {
+      "name": "022.png",
+      "left_original": "122642230000.png",
+      "right_original": "122642530000.png",
+      "delta_ns": 300000
+    },
+    {
+      "name": "023.png",
+      "left_original": "123646899000.png",
+      "right_original": "123647203000.png",
+      "delta_ns": 304000
+    },
+    {
+      "name": "024.png",
+      "left_original": "124651570000.png",
+      "right_original": "124651872000.png",
+      "delta_ns": 302000
+    },
+    {
+      "name": "025.png",
+      "left_original": "125656239000.png",
+      "right_original": "125656546000.png",
+      "delta_ns": 307000
+    },
+    {
+      "name": "026.png",
+      "left_original": "126660952000.png",
+      "right_original": "126661255000.png",
+      "delta_ns": 303000
+    },
+    {
+      "name": "027.png",
+      "left_original": "127665579000.png",
+      "right_original": "127665888000.png",
+      "delta_ns": 309000
+    },
+    {
+      "name": "028.png",
+      "left_original": "128670249000.png",
+      "right_original": "128670560000.png",
+      "delta_ns": 311000
+    },
+    {
+      "name": "029.png",
+      "left_original": "129775428000.png",
+      "right_original": "129775701000.png",
+      "delta_ns": 273000
+    },
+    {
+      "name": "030.png",
+      "left_original": "130780059000.png",
+      "right_original": "130780372000.png",
+      "delta_ns": 313000
+    },
+    {
+      "name": "031.png",
+      "left_original": "131784729000.png",
+      "right_original": "131785044000.png",
+      "delta_ns": 315000
+    },
+    {
+      "name": "032.png",
+      "left_original": "132822890000.png",
+      "right_original": "132823206000.png",
+      "delta_ns": 316000
+    },
+    {
+      "name": "033.png",
+      "left_original": "133827558000.png",
+      "right_original": "133827878000.png",
+      "delta_ns": 320000
+    },
+    {
+      "name": "034.png",
+      "left_original": "134832230000.png",
+      "right_original": "134832550000.png",
+      "delta_ns": 320000
+    }
+  ],
+  "total_pairs": 344,
+  "source_sha256": {
+    "ace/src/stereo_depth_adapter.cpp": "84734ac72dd1a1aa1478e0aa02b97b88288d102c56bb9ea6b00411722e3f9765",
+    "ace/include/ace_unav/diagnostics/trace.hpp": "1397319a84e474221d24d6f7bcc8a81d0c9d6dc08bb0b15250521f27bcb349e3",
+    "ace/include/ace_unav/sensor/stereo_depth_adapter.hpp": "f2748e2e5f46a8e7f637441a8d6f3a7385f819daa858ee144ddb837fe2df1e1e",
+    "ace/include/ace_unav/navigation/depth_contracts.hpp": "9a1fde6e3bd38870c3b7ddb4722ad145bb10543a24de4042ed378e109dde8a99",
+    "ace/include/ace_unav/navigation/id_registry.hpp": "cfcbdcb857b34b1ff7eb2ea749426c8ddbef99c2a8ec6619170c4e751f82571e",
+    "vio/src/data_contracts.cpp": "ecb308e93129fe775a388da35c2299c3c93e5247a9e493964bb22a6c6f492e74",
+    "vio/include/unav_vio/data/data_contracts.hpp": "0c71ea51df9d2618cdc913bac4fd272f7d025b733b8926b01d9dea93baf6fff5"
+  },
+  "ace_commit": "ef4f1128480f2d47ad995127787f4d95214b2fa2",
+  "limitations": [
+    "Original sources copied byte-for-byte; existing workspace changes preserved.",
+    "Recording uses software pairing; benchmark supplies a shared replay timestamp to satisfy adapter ingress; not evidence of hardware synchronization or depth accuracy.",
+    "Calibration snapshot has existing full-FOV scaling assumption."
+  ],
+  "uav_nav_commit": "a4cc2c51fd48a8fd9c7283512e1be2bab95d12a3",
+  "input_sha256": {
+    "data/left/018.png": "3789f55600468c1dce48bd48dab7de82482aa66a634f1a08e66b32e978cbab79",
+    "data/left/024.png": "100897264f13ee4669dc43d7de1f1c60be453ea52f748a34157f5a9e9c3a903b",
+    "data/left/022.png": "b3315870c8817c0588cb479f781eced7f4e57c177d62071462ee9dbe2bc99da8",
+    "data/left/008.png": "47b57ff36193eb57dfe2cb804ae223ef3487d4a0629774ebc82cd92f5589e9fe",
+    "data/left/012.png": "24a6f725f425b505219dd0260722944bd27804ccbfc30196b8f2aaffe4eae409",
+    "data/left/020.png": "b7699285c96df66c3c8d65c91ecf1f7bfc365d098fef33e6be98e153ec5a9f5d",
+    "data/left/025.png": "225d86ce72ab5b89b05d152c4e4870d66c16d40c9d97ba74b4978ed92cc488bc",
+    "data/left/021.png": "028a417dfd99d48555ea8c18504fe907f3a405a429753cf66012a0110de7a4b6",
+    "data/left/006.png": "8ea82652576e4f24419377d60d2fdaa316447a117fa40786aa9bb895981f0c84",
+    "data/left/029.png": "ab8c1139f0db058df4621031b88b037f02a7530fe5e83e1ae995b033a570edfe",
+    "data/left/019.png": "97789813e5bbc0ad13b276a3c27d3c2aceb7c61d055a50090a19e787b255b79d",
+    "data/left/001.png": "5aa353cb2be46bcb532ca289e20bdb7e5fae5d7486ad12acaf2af5967c8be105",
+    "data/left/009.png": "c943cecc680f8e81951922eaa1f04b80fb4174e586af1f62afccea7a4a728f72",
+    "data/left/030.png": "dc5ef7bbf4508b084c09ab88239655732f550db8d6952d4410a9347c48a4e77d",
+    "data/left/002.png": "3c361240bb97a641d9a304f90ba7e0f0a8cc2649b8d6072d1cb6cf09d553afe4",
+    "data/left/003.png": "eaf7958ba44c420868abfdc1010693b12aed55739d611fcba245abf039eaafe9",
+    "data/left/028.png": "5e33e0361467c1ca6e8ddc6e8570e762d86dfc356e1ccbd105e1b40197292410",
+    "data/left/015.png": "97b989da6de64b6ead8c45157de658db58ac15c6c8af1bb0501b6bafdc908018",
+    "data/left/034.png": "89a94fb7e7963e9db46aede1ef67c628aa11be50558ec6b5c8856ffc9838f4b1",
+    "data/left/027.png": "86ba3353ae9602b1dca1f1b4e46a0f1d105f78715a020a817e400057e8b925d6",
+    "data/left/011.png": "9ccbca70057950b24c08e81c7bd915e546c99a5662f5fc0b57fa6dbcc1cd82db",
+    "data/left/007.png": "554cb850a4248666af87e68ea74baee77d848e113bcb276d09a9691b43632b00",
+    "data/left/005.png": "a65a93df7169c705b438c269f3d33b4875deb27f22a54e11cca413be840d5960",
+    "data/left/004.png": "fb6eddd6dc8921927dcca34fca7b71a508f6f60626fee6f2f9170545beafc402",
+    "data/left/010.png": "3212d16072ed8f2b655af714ada3438ffdd63c5068eb113a063c9bd9ab22e983",
+    "data/left/026.png": "3e3e4aa2444bc1b83085ee2fc43754517ff7251edcfd065e1a37965684383f2b",
+    "data/left/023.png": "d19a36a4a9be493c8dc40e0af415505b30b988bd33b605b6edd0d764cd273950",
+    "data/left/013.png": "3065d95b97da63d6a3cae2c37e4356b13f832fec91fd5874d6563b893384e6ef",
+    "data/left/017.png": "e3c84df85602c51d466bcf1ca7870c8cd413bdb94dc8a5dea260529166f2a380",
+    "data/left/031.png": "7545eae0b14d74ad9bc2c280c08fcb60c4105c512ca539ace145e8a1ba40b02a",
+    "data/left/016.png": "f065faaddd6451bc1f59d78f1cdfcdcb2a03adb5cce7ed054b25302dca86f070",
+    "data/left/032.png": "3f71a7c277288eff9e10ded2258e43d1036943e24e9be83c25a4f6745c6e571e",
+    "data/left/014.png": "73e2b2f58296e85a59b7e0b5fcdf0f782380d546c43993892a9da643d8263b08",
+    "data/left/000.png": "fab4df7197f4e93e4c1041eccd09b1aa3d401f59034b8d815531fa20093d0cdc",
+    "data/left/033.png": "8f037d2dce279c7945b658aebb2d050408e4eb87be5472a0d5d07fc96dd4b293",
+    "data/right/018.png": "b2e517c437c0d5d84e46e1e20c76c3a6cc39d349d523dd18e17d1ffc47fe9db3",
+    "data/right/024.png": "6d71395ae5829735dde492c2d4310b68e1dc137ff63de756b872647e12c565d8",
+    "data/right/022.png": "ff923c1de49d4c535c4b2f876e6f151574469dcf675cb4a194535f4830656987",
+    "data/right/008.png": "4058f92c377cd7bbcc3120bc725f86e2c98ec1b85521b8942cd07ca446e61ebf",
+    "data/right/012.png": "0737b89e041120de446ea40469d8cf40808bb601af8a268477307833a72c7d97",
+    "data/right/020.png": "ba9fdc7cfaa4f8bad7186b98808bee7d79ec719c608dff24c78e822ee4556b6c",
+    "data/right/025.png": "d3af570a04f721806abafc6824c954c928e647347fc93c735d7fb785e727d599",
+    "data/right/021.png": "af459d0d2725dfd687d529fcf9b2b74fc6eba8ac302745d77f7af8b3be5ad800",
+    "data/right/006.png": "9fe344ddee1c2b20f55b0490b376f685285c7cb42623b81d616937eb614fd788",
+    "data/right/029.png": "d5b5dd4cbaa9c56d3a826d8cc469f0259cb26cef563ec53a5936ce3652eef76b",
+    "data/right/019.png": "02990ac2de64d1da61a29922574aabb1efa808b4ddf749fe1e1599b52764bd8d",
+    "data/right/001.png": "fe1699ec9c8e77323c52ab370bf1a09788ca1b11da64b49209a8024db19b4374",
+    "data/right/009.png": "19586cb5854cca7c72c68e89320143a36b09a43f2697fbd112068b51e9990a7d",
+    "data/right/030.png": "f621fdca70b5e21531b1122c2dbb08411750a7d8ea97767c3e89928264d49758",
+    "data/right/002.png": "b4503f2c2ee6ea95ecdfd2d440d7b03331b0498d34fcec2a21f3594f35d46c09",
+    "data/right/003.png": "d2c06377ab482cd82300de0f5a1a7c3b8359af9a94040fb5b4678e6b5fcffcae",
+    "data/right/028.png": "2e9de54aa953700d2e12750d1c1d177f7bbd6af40ee845884ce99cee3cc903bf",
+    "data/right/015.png": "343b4ff679b934f3cd9a0ba1ad359d23788d33d524971fe5c041b20769ac05aa",
+    "data/right/034.png": "801b61a091607c1d63ddd3b1d5a0433f5afd38b018588b535e9d206f30754d83",
+    "data/right/027.png": "7887883f8c7b86aebab3d35b93db51a0ce9649569ec53155917f064ca1bf35a2",
+    "data/right/011.png": "4ce72c3f020733ea11dc197814d47e85178b8709f38fa3570e4444c187e8da15",
+    "data/right/007.png": "ecf6d730dc26b001c57dc1092daad5cec6acde35e2354bba397ff7c4429780c0",
+    "data/right/005.png": "2646fdc229e815ab8827da1122ee8b5f6950cc01736474b1a77829ddccfdba5f",
+    "data/right/004.png": "ec79c8b30a9242b14182d921f492d2be235bea29f61bf05327a6706f6ec200a9",
+    "data/right/010.png": "c9cbde57726623a3d565c209adaa259470f4429dbbe077776d0045e3949dd5c8",
+    "data/right/026.png": "80bf6a024c71f87e8a1dbb191220ff3303845a31b6831b9e69225817405d331c",
+    "data/right/023.png": "1d1c8e0364ec1eb6c522dc3fea7761ce74f0f4ba922f762058eef429da701b86",
+    "data/right/013.png": "24b544d021b2b7107fc767181c1469bc8cecfdb0fc2e5e6aa2213960077ff428",
+    "data/right/017.png": "b3b3f277ec6d4d278e1ef2e1e76067c4e0b7193fea46bcb8b8ab1f8412a95f5d",
+    "data/right/031.png": "e8a50a5435df42bb33159cc977f768c49162ce58fd7a7a1007df0d12bfd5ba27",
+    "data/right/016.png": "936b8a26a443e000632db9568bf178500d1a6418b9b1ce56ec95fcba37fd39ae",
+    "data/right/032.png": "725891f80a5d9f6146cfc5c80f290593923d3825ee1350804fbe2b3d8f36cc63",
+    "data/right/014.png": "f96e30bcc63c8b88eb8325c5a75d2f58ce498b3b51dfa5abebe4ed064a3139fe",
+    "data/right/000.png": "11767c86e74ef023c85afaf4c23f0be4ca069a596b4c737a3e81569b027aaf7d",
+    "data/right/033.png": "1260a3c764ee65262ec98adf93f4eef10503eba344ce6e45223c4b94f762f27b"
+  }
+}

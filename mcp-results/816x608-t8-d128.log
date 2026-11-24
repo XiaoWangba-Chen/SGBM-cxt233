@@ -1,0 +1,2 @@
+opencv=4.5.4 threads=8 size=816x608 disparities=128
+peak_rss_kib=113164 produced=35 rejected=0 processing_failures=0 output_failures=0

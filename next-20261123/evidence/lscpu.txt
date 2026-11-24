@@ -1,0 +1,44 @@
+架构：                                   aarch64
+CPU 运行模式：                           32-bit, 64-bit
+字节序：                                 Little Endian
+CPU:                                     8
+在线 CPU 列表：                          0-7
+厂商 ID：                                ARM
+型号名称：                               Cortex-A53
+型号：                                   4
+每个核的线程数：                         1
+每个座的核数：                           4
+座：                                     1
+步进：                                   r0p4
+CPU 最大 MHz：                           2016.0000
+CPU 最小 MHz：                           408.0000
+BogoMIPS：                               2000.00
+标记：                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 cpuid
+型号名称：                               Cortex-A72
+型号：                                   0
+每个核的线程数：                         1
+每个座的核数：                           4
+座：                                     1
+步进：                                   r1p0
+CPU 最大 MHz：                           2208.0000
+CPU 最小 MHz：                           408.0000
+BogoMIPS：                               2000.00
+标记：                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 cpuid
+L1d 缓存：                               256 KiB (8 instances)
+L1i 缓存：                               320 KiB (8 instances)
+L2 缓存：                                1.5 MiB (2 instances)
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Not affected
+Vulnerability Spectre v1:                Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:                Vulnerable: Unprivileged eBPF enabled
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsx async abort:           Not affected

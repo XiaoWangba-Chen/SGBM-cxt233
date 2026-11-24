@@ -1,0 +1,54 @@
+{
+  "custom_benchmark": "c298713048908a62c0d4b4901d69e29c9e07141b693f2714be3be58d2a8c36b9",
+  "custom_sgbm_test": "ebc81de134c3aa8f5230e1c0f27e16381602328f3ee10bdc6e882d5c7a6d6589",
+  "custom_sgbm_neon_test": "f3819df28fa7e8ca8cdb2ea9243bb752d53720f8d672dc1fb722c8ac73096587",
+  "sgm_micro": "5b01440447a192309442aa502a4c5c4593bf4bc10606e72df259dc6f50166c2e",
+  "libcustom_sgbm.a": "ef048199a217fb9830f82b0d3ef73c5388f4a9ead1050fccb8da515dfc00fa05",
+  "compile_commands": [
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/custom_sgbm.dir/custom_sgbm.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/custom_sgbm.dir/reference_sgm.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/reference_sgm.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/reference_sgm.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/vio/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/eigen3 -I/home/hzhy/sgbm-benchmark/next-20261123/source/../.. -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -isystem /home/hzhy/sgbm-benchmark/sdk-install/include -O3 -DNDEBUG -g -o CMakeFiles/custom_benchmark.dir/main.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/main.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/main.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/vio/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/eigen3 -I/home/hzhy/sgbm-benchmark/next-20261123/source/../.. -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -isystem /home/hzhy/sgbm-benchmark/sdk-install/include -O3 -DNDEBUG -g -o CMakeFiles/custom_benchmark.dir/stereo_depth_adapter.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/stereo_depth_adapter.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/stereo_depth_adapter.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/vio/include -I/home/hzhy/sgbm-benchmark/next-20261123/source/../../vendor/eigen3 -I/home/hzhy/sgbm-benchmark/next-20261123/source/../.. -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -isystem /home/hzhy/sgbm-benchmark/sdk-install/include -O3 -DNDEBUG -g -o CMakeFiles/custom_benchmark.dir/home/hzhy/sgbm-benchmark/vendor/vio/src/data_contracts.cpp.o -c /home/hzhy/sgbm-benchmark/vendor/vio/src/data_contracts.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/vendor/vio/src/data_contracts.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/custom_sgbm_test.dir/custom_sgbm_test.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm_test.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm_test.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/custom_sgbm_neon_test.dir/custom_sgbm_neon_test.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm_neon_test.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/custom_sgbm_neon_test.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/sgm_micro.dir/micro.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/micro.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/micro.cpp"
+    },
+    {
+      "directory": "/home/hzhy/sgbm-benchmark/next-20261123/build-window",
+      "command": "/usr/bin/c++ -DSGM_NEON_WINDOW=1 -I/home/hzhy/sgbm-benchmark/next-20261123/source/. -isystem /usr/include/opencv4 -O3 -DNDEBUG -g -o CMakeFiles/sgm_micro.dir/reference_sgm.cpp.o -c /home/hzhy/sgbm-benchmark/next-20261123/source/reference_sgm.cpp",
+      "file": "/home/hzhy/sgbm-benchmark/next-20261123/source/reference_sgm.cpp"
+    }
+  ]
+}

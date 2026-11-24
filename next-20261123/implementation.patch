@@ -1,0 +1,659 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d190c81..6884e6c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -3,18 +3,27 @@ project(custom_sgbm_device_benchmark LANGUAGES CXX)
+ set(CMAKE_CXX_STANDARD 17)
+ set(CMAKE_CXX_EXTENSIONS OFF)
+ set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
++find_package(Threads REQUIRED)
+ find_package(uav_nav CONFIG REQUIRED)
+ find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs calib3d)
++set(BENCH_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
++set(SGM_EXPERIMENT "" CACHE STRING "Independent candidate compile definitions")
++add_compile_definitions(${SGM_EXPERIMENT})
++add_compile_options(-g)
+ add_library(custom_sgbm custom_sgbm.cpp reference_sgm.cpp)
+ target_include_directories(custom_sgbm PUBLIC . ${OpenCV_INCLUDE_DIRS})
+ target_link_libraries(custom_sgbm PUBLIC ${OpenCV_LIBS})
+-add_executable(custom_benchmark main.cpp stereo_depth_adapter.cpp ../vendor/vio/src/data_contracts.cpp)
+-target_include_directories(custom_benchmark PRIVATE include ../vendor/vio/include ../vendor/eigen3 ..)
+-target_link_libraries(custom_benchmark PRIVATE custom_sgbm uav_nav::framework)
++add_executable(custom_benchmark main.cpp stereo_depth_adapter.cpp ${BENCH_ROOT}/vendor/vio/src/data_contracts.cpp)
++target_include_directories(custom_benchmark PRIVATE include ${BENCH_ROOT}/vendor/vio/include ${BENCH_ROOT}/vendor/eigen3 ${BENCH_ROOT})
++target_link_libraries(custom_benchmark PRIVATE custom_sgbm uav_nav::framework Threads::Threads)
+ add_executable(custom_sgbm_test custom_sgbm_test.cpp)
+-target_link_libraries(custom_sgbm_test PRIVATE custom_sgbm)
++target_link_libraries(custom_sgbm_test PRIVATE custom_sgbm Threads::Threads)
+ add_executable(custom_sgbm_neon_test custom_sgbm_neon_test.cpp)
+ target_link_libraries(custom_sgbm_neon_test PRIVATE custom_sgbm)
+ enable_testing()
+ add_test(NAME custom_reference_equivalence COMMAND custom_sgbm_test)
+ add_test(NAME custom_neon_kernels COMMAND custom_sgbm_neon_test)
++
++add_executable(sgm_micro micro.cpp reference_sgm.cpp)
++target_include_directories(sgm_micro PRIVATE . ${OpenCV_INCLUDE_DIRS})
++target_link_libraries(sgm_micro PRIVATE ${OpenCV_LIBS} Threads::Threads)
+diff --git a/custom_sgbm.cpp b/custom_sgbm.cpp
+index 5bfc08b..a4669ce 100644
+--- a/custom_sgbm.cpp
++++ b/custom_sgbm.cpp
+@@ -9,6 +9,8 @@
+ #include <chrono>
+ #include <cmath>
+ #include <limits>
++#include <iostream>
++#include <cstdlib>
+ #include <stdexcept>
+ #include <type_traits>
+ 
+@@ -38,7 +40,7 @@ void update_window(int *__restrict vertical, R *__restrict ring, int *__restrict
+     int d = 0;
+ #if defined(__aarch64__)
+     if constexpr (sizeof(R) == 4)
+-        if (SGM_OPT_WINDOW && neon)
++        if ((SGM_OPT_WINDOW || SGM_NEON_WINDOW) && neon)
+             for (; d + 4 <= count; d += 4) {
+                 auto h = vld1q_s32(horizontal + d);
+                 vst1q_s32(vertical + d,
+@@ -368,6 +370,11 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
+     SgmTiming t;
+     const bool neon = config_.kernel == SgmKernel::Neon;
+     const bool avx = config_.kernel == SgmKernel::Avx2;
++    if (std::getenv("SGBM_DISPATCH_TRACE"))
++        std::cerr << "dispatch neon=" << neon << " avx2=" << avx << " narrow=" << narrow
++                  << " minD=" << minD << " D=" << D << " paths=" << config_.paths
++                  << " bt16=" << SGM_NEON_BT16 << " window=" << (SGM_OPT_WINDOW || SGM_NEON_WINDOW)
++                  << " cache_min=" << SGM_OPT_CACHE_MIN << " fuse=" << SGM_OPT_FUSE << '\n';
+     std::array<int, 15> ring_y;
+     ring_y.fill(-1);
+     auto make_row_impl = [&](auto *ring, int yy, int slot) {
+@@ -496,6 +503,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
+         };
+         if (narrow) {
+             std::copy(vertical_.begin(), vertical_.end(), cost16_.begin());
++            if (timing) { t.convert_ms += elapsed(tic); tic = Clock::now(); }
+             aggregate(cost16_.data(), sum16_.data(), previous16_, current16_, horizontal16_.data());
+         } else
+             aggregate(vertical_.data(), sum_.data(), previous_, current_, horizontal_.data());
+diff --git a/custom_sgbm.hpp b/custom_sgbm.hpp
+index d10da52..d5deebf 100644
+--- a/custom_sgbm.hpp
++++ b/custom_sgbm.hpp
+@@ -15,7 +15,7 @@ struct CustomSgbmConfig {
+         SgmKernel kernel{SgmKernel::Scalar};
+ };
+ struct SgmTiming {
+-        double preprocess_ms{}, bt_ms{}, window_ms{}, aggregate_ms{}, select_ms{}, speckle_ms{};
++        double preprocess_ms{}, bt_ms{}, window_ms{}, aggregate_ms{}, select_ms{}, speckle_ms{}, convert_ms{};
+ };
+ struct SgmDebug {
+         // Row-major (y, x, disparity); direction order L, R, U, UL, UR.
+diff --git a/custom_sgbm_neon.hpp b/custom_sgbm_neon.hpp
+index 7c7b865..d40e44a 100644
+--- a/custom_sgbm_neon.hpp
++++ b/custom_sgbm_neon.hpp
+@@ -1,4 +1,5 @@
+ #pragma once
++#include "custom_sgbm_options.hpp"
+ #if defined(__aarch64__)
+ #include <arm_neon.h>
+ #include <cstdint>
+@@ -33,6 +34,24 @@ inline int neon_path16_interior(const std::int16_t *c, const std::int16_t *prev,
+ }
+ inline int neon_bt8_row(int *dst, const std::uint8_t *const target[6], const int first[6], int D) {
+     int d = 0;
++#if SGM_NEON_BT16
++    // Intervals include their center, so byte point-to-interval distances are exact.
++    // Keep 16 costs in bytes until the final output widening; maximum is 126+63=189.
++    for (; d + 16 <= D; d += 16) {
++        auto channel = [&](int ch) {
++            auto a = vdupq_n_u8(first[ch*3]), low = vdupq_n_u8(first[ch*3+1]), high = vdupq_n_u8(first[ch*3+2]);
++            auto b = vld1q_u8(target[ch*3]+d), bl = vld1q_u8(target[ch*3+1]+d), bh = vld1q_u8(target[ch*3+2]+d);
++            return vminq_u8(vsubq_u8(vmaxq_u8(bl,a),vminq_u8(bh,a)),
++                            vsubq_u8(vmaxq_u8(low,b),vminq_u8(high,b)));
++        };
++        auto v = vaddq_u8(vshrq_n_u8(channel(0),2),channel(1));
++        auto lo = vmovl_u8(vget_low_u8(v)), hi = vmovl_u8(vget_high_u8(v));
++        vst1q_s32(dst+d,vreinterpretq_s32_u32(vmovl_u16(vget_low_u16(lo))));
++        vst1q_s32(dst+d+4,vreinterpretq_s32_u32(vmovl_u16(vget_high_u16(lo))));
++        vst1q_s32(dst+d+8,vreinterpretq_s32_u32(vmovl_u16(vget_low_u16(hi))));
++        vst1q_s32(dst+d+12,vreinterpretq_s32_u32(vmovl_u16(vget_high_u16(hi))));
++    }
++#endif
+     for (; d + 8 <= D; d += 8) {
+         auto channel = [&](int ch) {
+             auto av = vdupq_n_s16(first[ch * 3]), al = vdupq_n_s16(first[ch * 3 + 1]),
+diff --git a/custom_sgbm_options.hpp b/custom_sgbm_options.hpp
+index 46cf25d..47aad04 100644
+--- a/custom_sgbm_options.hpp
++++ b/custom_sgbm_options.hpp
+@@ -86,3 +86,11 @@
+ #undef SGM_FINAL_ARGMIN
+ #define SGM_FINAL_ARGMIN 1
+ #endif
++
++// RK3576 diagnostic candidates; all remain opt-in.
++#ifndef SGM_NEON_BT16
++#define SGM_NEON_BT16 0
++#endif
++#ifndef SGM_NEON_WINDOW
++#define SGM_NEON_WINDOW 0
++#endif
+diff --git a/custom_sgbm_test.cpp b/custom_sgbm_test.cpp
+index 3ec3a01..b78c0a3 100644
+--- a/custom_sgbm_test.cpp
++++ b/custom_sgbm_test.cpp
+@@ -1,4 +1,5 @@
+ #include "custom_sgbm.hpp"
++#include "fixed_worker.hpp"
+ #include "custom_sgbm_avx2.hpp"
+ #include "custom_sgbm_select.hpp"
+ #include <iostream>
+@@ -54,6 +55,19 @@ void compare(const cv::Mat &a, const cv::Mat &b, CustomSgbmConfig c) {
+                     cv::countNonZero(selected3 != pre3) == 0,
+                 "shared reference traversal mismatch");
+     }
++    // Exercise identical independent workspaces in both persistent worker arrangements.
++    for (int mode : {1, 2}) {
++        FixedWorker right_worker;
++        std::unique_ptr<FixedWorker> left_worker;
++        if (mode == 2) left_worker = std::make_unique<FixedWorker>();
++        CustomSgbm left_matcher(c), right_matcher(c);
++        cv::Mat left_output, right_output;
++        run_pair(&right_worker, left_worker.get(),
++            [&] { left_matcher.compute(a, b, left_output); },
++            [&] { right_matcher.compute(a, b, right_output); });
++        require(cv::countNonZero(expected != left_output) == 0 &&
++                cv::countNonZero(expected != right_output) == 0, "parallel reference mismatch");
++    }
+     if (CustomSgbm::avx2_available()) {
+         auto ac = c;
+         ac.kernel = SgmKernel::Avx2;
+@@ -124,6 +138,19 @@ template <class T> void check_avx_path(cv::RNG &random) {
+ #endif
+ int main() try {
+     cv::setNumThreads(1);
++    {
++        FixedWorker worker;
++        for (bool throw_left : {false, true}) {
++            bool caught = false;
++            try {
++                run_pair(&worker, nullptr,
++                    [&] { if (throw_left) throw std::runtime_error("left"); },
++                    [&] { if (!throw_left) throw std::runtime_error("right"); });
++            } catch (const std::runtime_error &) { caught = true; }
++            require(caught, "worker exception lost");
++            worker.submit([] {}); worker.wait();
++        }
++    }
+     cv::RNG random(0x39420421);
+     int cases = 0;
+ #if defined(__x86_64__) || defined(__i386__)
+diff --git a/fixed_worker.hpp b/fixed_worker.hpp
+new file mode 100644
+index 0000000..97c5d35
+--- /dev/null
++++ b/fixed_worker.hpp
+@@ -0,0 +1,65 @@
++#pragma once
++#include <condition_variable>
++#include <exception>
++#include <functional>
++#include <mutex>
++#include <thread>
++#include <stdexcept>
++namespace ace_unav::sensor {
++// One persistent worker, one outstanding job; errors rethrow on the submitting thread.
++class FixedWorker {
++    std::mutex mutex_;
++    std::condition_variable cv_;
++    std::function<void()> job_;
++    std::exception_ptr error_;
++    bool stopping_{false}, pending_{false};
++    std::thread thread_;
++public:
++    FixedWorker() : thread_([this] {
++        std::unique_lock<std::mutex> lock(mutex_);
++        for (;;) {
++            cv_.wait(lock, [this] { return pending_ || stopping_; });
++            if (stopping_) return;
++            auto job = std::move(job_);
++            lock.unlock();
++            std::exception_ptr error;
++            try { job(); } catch (...) { error = std::current_exception(); }
++            lock.lock();
++            error_ = error;
++            pending_ = false;
++            cv_.notify_all();
++        }
++    }) {}
++    ~FixedWorker() {
++        { std::lock_guard<std::mutex> lock(mutex_); stopping_ = true; }
++        cv_.notify_all();
++        thread_.join();
++    }
++    void submit(std::function<void()> job) {
++        std::lock_guard<std::mutex> lock(mutex_);
++        if (pending_) throw std::logic_error("worker already busy");
++        job_ = std::move(job); error_ = nullptr; pending_ = true;
++        cv_.notify_all();
++    }
++    void wait() {
++        std::unique_lock<std::mutex> lock(mutex_);
++        cv_.wait(lock, [this] { return !pending_; });
++        if (error_) std::rethrow_exception(error_);
++    }
++    FixedWorker(const FixedWorker &) = delete;
++    FixedWorker &operator=(const FixedWorker &) = delete;
++};
++// Always drains the right job before any captured per-frame buffers leave scope.
++template<class Left, class Right>
++void run_pair(FixedWorker *right_worker, FixedWorker *left_worker, Left left, Right right) {
++    if (!right_worker) { left(); right(); return; }
++    right_worker->submit(right);
++    std::exception_ptr error;
++    try {
++        if (left_worker) { left_worker->submit(left); left_worker->wait(); }
++        else left();
++    } catch (...) { error = std::current_exception(); }
++    try { right_worker->wait(); } catch (...) { if (!error) error = std::current_exception(); }
++    if (error) std::rethrow_exception(error);
++}
++}
+diff --git a/include/ace_unav/sensor/stereo_depth_adapter.hpp b/include/ace_unav/sensor/stereo_depth_adapter.hpp
+index b341f9b..3730a11 100644
+--- a/include/ace_unav/sensor/stereo_depth_adapter.hpp
++++ b/include/ace_unav/sensor/stereo_depth_adapter.hpp
+@@ -3,6 +3,7 @@
+ // Phase 9.2 原始双目边界与深度适配器（ADR-0010）。图像缓冲由不可变
+ // shared_ptr 持有，不进入公共 Channel；OpenCV 只存在于 .cpp 实现中。
+ 
++#include "custom_sgbm.hpp"
+ #include <atomic>
+ #include <cstddef>
+ #include <cstdint>
+@@ -63,6 +64,10 @@ struct StereoDepthAdapterConfig {
+         StereoDepthBackend backend{StereoDepthBackend::OpenCvSgbm};
+         int custom_paths{3};
+         bool custom_neon{false};
++        // Benchmark snapshot only: 0 serial, 1 caller + right worker, 2 two dedicated workers.
++        int custom_parallel{0};
++        bool profile_stages{false};
++        bool retain_debug_images{false};
+ };
+ 
+ enum class StereoDepthSubmitStatus : std::uint8_t {
+@@ -86,6 +91,12 @@ struct StereoDepthSubmitResult {
+         }
+ };
+ 
++struct StereoDepthProfile {
++        SgmTiming left, right;
++        double remap_ms{}, left_ms{}, right_ms{}, pair_ms{}, post_ms{};
++        std::uint64_t left_positive{}, right_outside{}, lr_rejected{}, lr_candidates{};
++        cv::Mat rectified0, rectified1, disparity, right_disparity;
++};
+ struct StereoDepthAdapterStats {
+         std::uint64_t submitted_pairs{0};
+         std::uint64_t accepted_pairs{0};
+@@ -102,7 +113,7 @@ struct StereoDepthAdapterStats {
+         std::uint64_t last_processing_ns{0};
+ };
+ 
+-// 计算只在注册的 Manual/Background 任务执行；类本身不创建线程。
++// 默认在 Manual/Background 执行；实验 custom_parallel 模式使用固定工作线程。
+ // pending 是单槽最新胜交接。覆盖只丢弃尚未开始处理的完整旧帧，绝不暴露半帧。
+ class StereoDepthAdapter final : public uav_nav::framework::Component {
+     public:
+@@ -125,6 +136,8 @@ class StereoDepthAdapter final : public uav_nav::framework::Component {
+ 
+         [[nodiscard]] StereoDepthSubmitResult submit(StereoImagePair pair);
+         [[nodiscard]] StereoDepthAdapterStats stats() const noexcept;
++        // Read only after scheduler has completed the frame.
++        const StereoDepthProfile &last_profile() const noexcept;
+ 
+     private:
+         struct Implementation;
+diff --git a/main.cpp b/main.cpp
+index 21afe56..dba11b0 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -2,6 +2,9 @@
+ #include <chrono>
+ #include <ctime>
+ #include <fstream>
++#include <cstdlib>
++#include <filesystem>
++#include <iomanip>
+ #include <iostream>
+ #include <string>
+ #include <sys/resource.h>
+@@ -28,8 +31,8 @@ static ace_unav::sensor::ImmutableImage image(const cv::Mat &src) {
+     return result;
+ }
+ int main(int argc, char **argv) {
+-    if (argc != 9) {
+-        std::cerr << "usage: sgbm_benchmark DATA THREADS SCALE WARMUP FRAMES DISPARITIES BACKEND PATHS\n";
++    if (argc != 10) {
++        std::cerr << "usage: sgbm_benchmark DATA THREADS SCALE WARMUP FRAMES DISPARITIES BACKEND PATHS PARALLEL_MODE\n";
+         return 2;
+     }
+     const std::string dir = argv[1];
+@@ -69,6 +72,23 @@ int main(int argc, char **argv) {
+     config.backend = backend == "opencv" ? ace_unav::sensor::StereoDepthBackend::OpenCvSgbm : ace_unav::sensor::StereoDepthBackend::CustomSgbm;
+     config.custom_paths = std::stoi(argv[8]);
+     config.custom_neon = backend == "neon";
++    config.custom_parallel = std::stoi(argv[9]);
++    config.profile_stages = std::getenv("SGBM_PROFILE") != nullptr;
++    const char *reference_dir = std::getenv("SGBM_REFERENCE_DIR");
++    config.retain_debug_images = reference_dir != nullptr;
++    // Spatial quantities follow the image scale; dimensionless rules and metric range stay fixed.
++    config.block_size = scale == 0.5 ? 3 : 5; // odd integer nearest 5*scale
++    config.speckle_window_size = std::lround(100*scale*scale);
++    config.speckle_range = std::max(1, int(std::lround(2*scale)));
++    config.left_right_max_difference_px = 1.5*scale;
++    config.sample_step = std::max(1, int(std::lround(4*scale)));
++    std::cerr << std::setprecision(12) << "parallel=" << config.custom_parallel
++              << " kernel=" << backend << " neon_available=" << ace_unav::sensor::CustomSgbm::neon_available()
++              << " avx2_available=" << ace_unav::sensor::CustomSgbm::avx2_available()
++              << " profile=" << config.profile_stages << " K=" << config.block_size
++              << " speckle_size=" << config.speckle_window_size << " speckle_range=" << config.speckle_range
++              << " LR=" << config.left_right_max_difference_px << " sample_step=" << config.sample_step << '\n';
++    if (std::getenv("SGBM_BUILD_INFO")) std::cerr << cv::getBuildInformation() << '\n';
+     std::cerr << "backend=" << backend << " paths=" << config.custom_paths << '\n';
+     auto &adapter = app.add<ace_unav::sensor::StereoDepthAdapter>(
+         ace_unav::navigation::kModuleStereoDepthAdapter, clock, calib, config, trigger, consumer);
+@@ -76,22 +96,61 @@ int main(int argc, char **argv) {
+     std::cerr << "opencv=" << CV_VERSION << " threads=" << cv::getNumThreads()
+               << " size=" << calib.camera0.image_width << 'x' << calib.camera0.image_height
+               << " disparities=" << config.number_of_disparities << '\n';
+-    std::cout << "frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid\n";
++    std::cout << std::setprecision(12);
++    std::cout << "frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid,left_positive,right_outside,lr_candidates,lr_rejected,remap_ms,left_ms,right_ms,pair_ms,post_ms";
++    for (auto side : {"left", "right"})
++        for (auto stage : {"prep", "bt", "window", "aggregate", "select", "speckle", "convert"})
++            std::cout << ',' << side << '_' << stage << "_ms";
++    std::cout << ",voluntary_cs,involuntary_cs\n";
+     for (size_t i = 0; i < pairs.size(); ++i) {
+         auto p = pairs[i];
+         p.frame_sequence = p.camera0_image_sequence = p.camera1_image_sequence = i + 1;
+         p.camera0_exposure_time = p.camera1_exposure_time = clock.now();
++        rusage before{}; getrusage(RUSAGE_SELF, &before);
+         const double cpu_start = cpu_ms();
+         const auto start = Clock::now();
+         const auto accepted = adapter.submit(std::move(p));
+         const bool drained = app.scheduler().notify_clock_changed_and_wait(std::chrono::seconds(30)).completed();
+         const double elapsed = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+         const double cpu = cpu_ms() - cpu_start;
++        rusage after{}; getrusage(RUSAGE_SELF, &after);
+         if (!accepted.accepted() || !accepted.task_scheduled || !drained || output.frame_sequence != i + 1) return 6;
+         if (i >= static_cast<size_t>(warmup)) {
+             std::cout << i - warmup << ',' << output.processing_time_ns / 1e6 << ',' << elapsed << ','
+                       << cpu << ',' << output.sampled_pixels << ',' << output.matched_pixels << ','
+-                      << output.valid_returns << '\n';
++                      << output.valid_returns;
++            const auto &p = adapter.last_profile();
++            std::cout << ',' << p.left_positive << ',' << p.right_outside << ',' << p.lr_candidates << ',' << p.lr_rejected
++                      << ',' << p.remap_ms << ',' << p.left_ms << ',' << p.right_ms << ',' << p.pair_ms << ',' << p.post_ms;
++            for (const auto &t : {p.left, p.right})
++                std::cout << ',' << t.preprocess_ms << ',' << t.bt_ms << ',' << t.window_ms << ',' << t.aggregate_ms << ',' << t.select_ms << ',' << t.speckle_ms << ',' << t.convert_ms;
++            std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << '\n';
++        }
++        if (reference_dir) {
++            // This happens AFTER both wall/CPU samples and outside adapter processing time.
++            const auto &p = adapter.last_profile();
++            ace_unav::sensor::CustomSgbmConfig c;
++            c.disparities = config.number_of_disparities; c.block_size = config.block_size;
++            c.p1 = 8*c.block_size*c.block_size; c.p2 = 32*c.block_size*c.block_size;
++            c.speckle_size = config.speckle_window_size; c.speckle_range = config.speckle_range;
++            c.paths = config.custom_paths;
++            for (int side = 0; side < 2; ++side) {
++                if (side) c.minimum_disparity = -c.disparities;
++                std::string key = std::string(reference_dir)+"/s"+argv[3]+"-d"+argv[6]+"-k"+std::to_string(c.block_size)+"-p"+argv[8]+"-i"+std::to_string(i)+"-side"+std::to_string(side)+".png";
++                cv::Mat expected;
++                if (std::filesystem::exists(key)) expected = cv::imread(key, cv::IMREAD_UNCHANGED);
++                if (expected.empty()) {
++                    ace_unav::sensor::reference_sgm(side ? p.rectified1 : p.rectified0,
++                        side ? p.rectified0 : p.rectified1, c, expected);
++                    // PNG unsigned offset stores every signed Q4 value losslessly.
++                    cv::Mat encoded; expected.convertTo(encoded, CV_16U, 1, 32768);
++                    if (!cv::imwrite(key, encoded)) return 10;
++                } else expected.convertTo(expected, CV_16S, 1, -32768);
++                const auto &actual = side ? p.right_disparity : p.disparity;
++                int mismatch = cv::countNonZero(expected != actual);
++                std::cerr << "reference frame=" << i << " side=" << side << " mismatches=" << mismatch << '\n';
++                if (mismatch) return 9;
++            }
+         }
+     }
+     app.stop();
+diff --git a/micro.cpp b/micro.cpp
+new file mode 100644
+index 0000000..e7a3177
+--- /dev/null
++++ b/micro.cpp
+@@ -0,0 +1,54 @@
++// Benchmark-only TU includes the production implementation to exercise its exact internal loops.
++#include "custom_sgbm.cpp"
++#include "fixed_worker.hpp"
++#include <iostream>
++#include <ctime>
++using namespace ace_unav::sensor;
++volatile long long sink;
++template<class F> void bench(const char *name, bool neon, int D, int n, F f) {
++    for (int i=0;i<100;++i) f();
++    auto t=std::chrono::steady_clock::now();
++    for (int i=0;i<n;++i) { f(); asm volatile("" ::: "memory"); }
++    double ns=std::chrono::duration<double,std::nano>(std::chrono::steady_clock::now()-t).count()/n;
++    std::cout<<name<<','<<neon<<','<<D<<','<<ns<<'\n';
++}
++int main() {
++    std::cout<<"stage,neon,D,ns_per_call\n";
++    cv::RNG rng(142);
++    for (int D : {64,96,128}) for (bool neon : {false,true}) {
++        if (neon && !CustomSgbm::neon_available()) continue;
++        std::vector<uint8_t> bytes(6*D);
++        rng.fill(bytes,cv::RNG::UNIFORM,0,128);
++        const uint8_t *target[6]; for(int k=0;k<6;++k)target[k]=bytes.data()+k*D;
++        int first[6]={63,0,127,63,0,127};
++        std::vector<int> out(D), vertical(D,100), ring(D,50), horizontal(D,80), left(D,20), right(D,20);
++        bench("bt",neon,D,100000,[&]{
++            int done=0;
++#if defined(__aarch64__)
++            if(neon)done=detail::neon_bt8_row(out.data(),target,first,D);
++#endif
++            bt_row(out.data()+done,target[0]+done,target[1]+done,target[2]+done,target[3]+done,target[4]+done,target[5]+done,first[0],first[1],first[2],first[3],first[4],first[5],D-done);
++            sink=out[0];
++        });
++        bench("window",neon,D,100000,[&]{update_window(vertical.data(),ring.data(),horizontal.data(),left.data(),right.data(),D,neon,false); sink=vertical[0];});
++        std::vector<int16_t> cost(D),prev(D),state(D),sum(D);
++        for(int i=0;i<D;++i){cost[i]=rng.uniform(0,4726);prev[i]=rng.uniform(0,5526);sum[i]=100;}
++        int m=*std::min_element(prev.begin(),prev.end());
++        bench("path16",neon,D,100000,[&]{detail::path_step(cost.data(),prev.data(),state.data(),sum.data(),D,200,800,neon,m,true); sink=state[0];});
++        bench("wta",neon,D,100000,[&]{auto b=detail::argmin(cost.data(),D,neon);int c=INT32_MAX;if(b.second>1)c=detail::competitor_min(cost.data(),b.second-1,neon);if(b.second+2<D)c=std::min(c,detail::competitor_min(cost.data()+b.second+2,D-b.second-2,neon));sink=b.first+b.second+c;});
++        bench("narrow32to16",neon,D,100000,[&]{std::copy(out.begin(),out.end(),cost.begin());sink=cost[0];});
++    }
++    for (int D : {64,96,128}) for (bool neon : {false,true}) {
++        if (neon && !CustomSgbm::neon_available()) continue;
++        int N=816-D+1;
++        CustomSgbmConfig c; c.disparities=D; c.kernel=neon?SgmKernel::Neon:SgmKernel::Scalar;
++        detail::StateBuffer<int16_t> prev(N*D,300),curr(N*D),h(2*D);
++        std::vector<int16_t> cost(N*D,100),sum(N*D);
++        std::vector<int> pm(N,300),cm(N),keys(N);
++        bench("aggregate_row16",neon,D,500,[&]{
++            aggregate_row(cost.data(),sum.data(),prev,curr,h.data(),pm,cm,N,D,1,c,nullptr,keys.data()); sink=sum[0];
++        });
++    }
++    FixedWorker worker;
++    bench("worker_roundtrip",false,0,10000,[&]{worker.submit([]{});worker.wait();});
++}
+diff --git a/stereo_depth_adapter.cpp b/stereo_depth_adapter.cpp
+index cb26714..d93fb64 100644
+--- a/stereo_depth_adapter.cpp
++++ b/stereo_depth_adapter.cpp
+@@ -1,6 +1,7 @@
+ #include "ace_unav/sensor/stereo_depth_adapter.hpp"
+ #include "custom_sgbm.hpp"
+ #include "custom_sgbm_options.hpp"
++#include "fixed_worker.hpp"
+ 
+ #include <algorithm>
+ #include <cassert>
+@@ -92,6 +93,8 @@ struct StereoDepthAdapter::Implementation {
+         double rectified_cy{0.0};
+         double baseline_m{0.0};
+         bool configured{false};
++        StereoDepthProfile profile;
++        std::unique_ptr<FixedWorker> right_worker, left_worker;
+ };
+ 
+ StereoDepthAdapter::StereoDepthAdapter(uav_nav::ModuleId id, uav_nav::Clock &clock,
+@@ -137,6 +140,7 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
+                                          config_.number_of_disparities) &&
+           config_.uniqueness_ratio <= 100 && config_.speckle_range <= 256 &&
+           (!config_.custom_neon || CustomSgbm::neon_available()))) &&
++        config_.custom_parallel >= 0 && config_.custom_parallel <= 2 &&
+         calibration_validation.ok() &&
+         calibration_.version <= std::numeric_limits<std::uint32_t>::max() &&
+         calibration_.camera0.image_width <=
+@@ -248,12 +252,21 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
+             custom.speckle_range = config_.speckle_range;
+             custom.paths = config_.custom_paths;
+             custom.kernel = config_.custom_neon                                 ? SgmKernel::Neon
+-                            : custom.paths == 3 && CustomSgbm::avx2_available() ? SgmKernel::Avx2
+-                                                                                : SgmKernel::Scalar;
++                            : SgmKernel::Scalar;
+             implementation_->custom_left = std::make_unique<CustomSgbm>(custom);
+             custom.minimum_disparity = -config_.minimum_disparity - config_.number_of_disparities;
+             implementation_->custom_right = std::make_unique<CustomSgbm>(custom);
+         }
++        if (config_.backend == StereoDepthBackend::CustomSgbm && config_.custom_parallel) {
++            implementation_->right_worker = std::make_unique<FixedWorker>();
++            if (config_.custom_parallel == 2)
++                implementation_->left_worker = std::make_unique<FixedWorker>();
++        }
++        std::cerr << "geometry fx=" << implementation_->rectified_fx
++                  << " baseline_m=" << implementation_->baseline_m
++                  << " search_near_m=" << implementation_->rectified_fx*implementation_->baseline_m/
++                         (config_.minimum_disparity+config_.number_of_disparities-1)
++                  << " ROI=" << implementation_->valid_roi << '\n';
+         implementation_->configured = true;
+     } catch (const cv::Exception &error) {
+         diagnostics::error_line(std::string{"stereo_depth_trace result=opencv_config_failure "
+@@ -386,7 +399,13 @@ void StereoDepthAdapter::process_pending() {
+     frame.calibration_version = static_cast<std::uint32_t>(pair->calibration_version);
+     frame.source = navigation::DepthSource::StereoDepth;
+ 
+-    const auto started = std::chrono::steady_clock::now();
++    implementation_->profile = {};
++    auto &profile = implementation_->profile;
++    using ProfileClock = std::chrono::steady_clock;
++    auto ms = [](ProfileClock::time_point t) {
++        return std::chrono::duration<double, std::milli>(ProfileClock::now()-t).count();
++    };
++    const auto started = ProfileClock::now();
+     try {
+         // OpenCV InputArray API 非 const-correct；remap/compute 只读源图。所有权由
+         // pair 在整个任务期间持有，输出写入独立 Mat，不会修改共享缓冲。
+@@ -407,26 +426,47 @@ void StereoDepthAdapter::process_pending() {
+         // 视差是左右相机图像中对应点的像素坐标之差
+         cv::Mat disparity_fixed;
+         cv::Mat right_disparity_fixed;
++        profile.remap_ms = ms(started);
++        const auto pair_start = ProfileClock::now();
+         if (config_.backend == StereoDepthBackend::OpenCvSgbm) {
++            auto t = ProfileClock::now();
+             implementation_->matcher->compute(rectified0, rectified1, disparity_fixed);
++            profile.left_ms = ms(t); t = ProfileClock::now();
+             implementation_->right_matcher->compute(rectified1, rectified0, right_disparity_fixed);
++            profile.right_ms = ms(t);
+         } else {
+             if (SGM_OPT_SHARED_FEATURES) {
+-                // Both matchers use the same feature cap; prepared data lasts for this pair.
+                 implementation_->custom_features_left.prepare(rectified0, 63);
+                 implementation_->custom_features_right.prepare(rectified1, 63);
+-                implementation_->custom_left->compute_prepared(
+-                    implementation_->custom_features_left, implementation_->custom_features_right,
+-                    disparity_fixed);
+-                implementation_->custom_right->compute_prepared(
+-                    implementation_->custom_features_right, implementation_->custom_features_left,
+-                    right_disparity_fixed);
+-            } else {
+-                implementation_->custom_left->compute(rectified0, rectified1, disparity_fixed);
+-                implementation_->custom_right->compute(rectified1, rectified0,
+-                                                       right_disparity_fixed);
+             }
++            auto left = [&] {
++                const auto t = ProfileClock::now();
++                auto *timing = config_.profile_stages ? &profile.left : nullptr;
++                if (SGM_OPT_SHARED_FEATURES)
++                    implementation_->custom_left->compute_prepared(
++                        implementation_->custom_features_left, implementation_->custom_features_right,
++                        disparity_fixed, timing);
++                else implementation_->custom_left->compute(rectified0, rectified1, disparity_fixed, timing);
++                profile.left_ms = ms(t);
++            };
++            auto right = [&] {
++                const auto t = ProfileClock::now();
++                auto *timing = config_.profile_stages ? &profile.right : nullptr;
++                if (SGM_OPT_SHARED_FEATURES)
++                    implementation_->custom_right->compute_prepared(
++                        implementation_->custom_features_right, implementation_->custom_features_left,
++                        right_disparity_fixed, timing);
++                else implementation_->custom_right->compute(rectified1, rectified0, right_disparity_fixed, timing);
++                profile.right_ms = ms(t);
++            };
++            run_pair(implementation_->right_worker.get(), implementation_->left_worker.get(), left, right);
++        }
++        profile.pair_ms = ms(pair_start);
++        if (config_.retain_debug_images) {
++            profile.rectified0 = rectified0; profile.rectified1 = rectified1;
++            profile.disparity = disparity_fixed; profile.right_disparity = right_disparity_fixed;
+         }
++        const auto post_start = ProfileClock::now();
+ 
+         // 获取 ROI 区域
+         const cv::Rect roi = implementation_->valid_roi;
+@@ -471,11 +511,13 @@ void StereoDepthAdapter::process_pending() {
+ 
+                     continue;
+                 }
++                ++profile.left_positive;
+                 // 计算左视差
+                 const double disparity = static_cast<double>(disparity_value) / 16.0;
+                 const int right_u =
+                     static_cast<int>(std::lround(static_cast<double>(u) - disparity));
+                 if (right_u < roi.x || right_u >= roi.x + roi.width) {
++                    ++profile.right_outside;
+ 
+                     continue;
+                 }
+@@ -485,7 +527,9 @@ void StereoDepthAdapter::process_pending() {
+                         right_disparity_fixed.at<std::int16_t>(static_cast<int>(v), right_u)) /
+                     16.0;
+                 // 计算左右视差差值，若差值大于阈值，则认为匹配失败
++                ++profile.lr_candidates;
+                 if (std::abs(disparity + right_disparity) > config_.left_right_max_difference_px) {
++                    ++profile.lr_rejected;
+ 
+                     continue;
+                 }
+@@ -510,6 +554,7 @@ void StereoDepthAdapter::process_pending() {
+         frame.sampled_pixels = static_cast<std::uint32_t>(sampled);
+         frame.matched_pixels = static_cast<std::uint32_t>(matched);
+         frame.valid_returns = static_cast<std::uint32_t>(frame.hit_points_c0.size());
++        profile.post_ms = ms(post_start);
+     } catch (const cv::Exception &error) {
+         processing_failures_.fetch_add(1, std::memory_order_relaxed);
+         diagnostics::error_line("stereo_depth_trace result=opencv_processing_failure seq=" +
+@@ -552,6 +597,9 @@ void StereoDepthAdapter::process_pending() {
+     diagnostics::trace_line(line.str());
+ }
+ 
++const StereoDepthProfile &StereoDepthAdapter::last_profile() const noexcept {
++    return implementation_->profile;
++}
+ StereoDepthAdapterStats StereoDepthAdapter::stats() const noexcept {
+ 
+     StereoDepthAdapterStats result;

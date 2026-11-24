@@ -1,0 +1,52 @@
+stage,neon,D,ns_per_call
+bt,0,64,60.5906
+window,0,64,58.3261
+path16,0,64,87.5594
+wta,0,64,73.527
+narrow32to16,0,64,16.1583
+bt,1,64,113.381
+window,1,64,59.0086
+path16,1,64,82.8778
+wta,1,64,72.0665
+narrow32to16,1,64,16.125
+bt,0,96,84.799
+window,0,96,84.6987
+path16,0,96,112.029
+wta,0,96,89.7739
+narrow32to16,0,96,22.1077
+bt,1,96,158.576
+window,1,96,84.6494
+path16,1,96,104.663
+wta,1,96,73.2337
+narrow32to16,1,96,22.1157
+bt,0,128,106.725
+window,0,128,112.278
+path16,0,128,141.522
+wta,0,128,123.771
+narrow32to16,0,128,28.6107
+bt,1,128,206.967
+window,1,128,112.503
+path16,1,128,132.31
+wta,1,128,90.0505
+narrow32to16,1,128,28.3192
+aggregate_row16,0,64,228733
+aggregate_row16,1,64,219695
+aggregate_row16,0,96,285590
+aggregate_row16,1,96,273804
+aggregate_row16,0,128,352116
+aggregate_row16,1,128,327825
+worker_roundtrip,0,0,13860.5
+
+ Performance counter stats for 'taskset -c 4-7 /home/hzhy/sgbm-benchmark/next-20261123/build-base/sgm_micro':
+
+          1,401.56 msec task-clock:u                     #    0.986 CPUs utilized          
+                 0      context-switches:u               #    0.000 /sec                   
+                 0      cpu-migrations:u                 #    0.000 /sec                   
+               941      page-faults:u                    #  671.397 /sec                   
+
+       1.420875183 seconds time elapsed
+
+       1.334843000 seconds user
+       0.086251000 seconds sys
+
+

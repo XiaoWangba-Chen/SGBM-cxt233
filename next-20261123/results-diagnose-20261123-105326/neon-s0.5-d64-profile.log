@@ -1,0 +1,5 @@
+parallel=0 kernel=neon neon_available=1 avx2_available=0 profile=1 K=3 speckle_size=25 speckle_range=1 LR=0.75 sample_step=2
+backend=neon paths=3
+geometry fx=393.706898467 baseline_m=0.0655234461799 search_near_m=0.409476710673 ROI=[408 x 304 from (0, 0)]
+opencv=4.5.4 threads=1 size=408x304 disparities=64
+peak_rss_kib=65848 produced=35 rejected=0 processing_failures=0 output_failures=0

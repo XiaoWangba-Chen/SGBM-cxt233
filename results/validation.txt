@@ -1,0 +1,5 @@
+Original StereoDepthAdapter source byte comparison: PASS
+Original focused adapter test on RK3576: stereo_depth_adapter_test: ok (exit 0)
+First five benchmark runs: exit 0; 35/35 frames each; no rejected pairs, processing failures or output failures.
+ldd: all libraries resolved; no /opt/ros dependency.
+SDK freshly built and installed on board with BUILD_TESTING=OFF; consumer Release build succeeded.

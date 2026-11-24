@@ -1,0 +1,3 @@
+# Observed system OpenCV 4.5.4/TBB process-global arena initialization allocation.
+# Original unsuppressed report: tests-asan-base-unsuppressed.log, 792 bytes / 3 objects.
+leak:tbb::interface7::internal::task_arena_base::internal_initialize

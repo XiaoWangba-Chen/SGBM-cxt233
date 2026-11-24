@@ -1,0 +1,1 @@
+{"target": "hzhy@192.168.12.67", "extra_ssh_args": ["-o", "BatchMode=yes", "-o", "ControlPath=/tmp/rk3576-sgbm-mcp-u_zxqpto/ssh-control"]}

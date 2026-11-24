@@ -1,0 +1,9 @@
+parallel=0 kernel=scalar neon_available=1 avx2_available=0 profile=1 K=3 speckle_size=25 speckle_range=1 LR=0.75 sample_step=2
+backend=scalar paths=3
+geometry fx=393.706898467 baseline_m=0.0655234461799 search_near_m=0.409476710673 ROI=[408 x 304 from (0, 0)]
+opencv=4.5.4 threads=1 size=408x304 disparities=64
+frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid,left_positive,right_outside,lr_candidates,lr_rejected,remap_ms,left_ms,right_ms,pair_ms,post_ms,left_prep_ms,left_bt_ms,left_window_ms,left_aggregate_ms,left_select_ms,left_speckle_ms,left_convert_ms,right_prep_ms,right_bt_ms,right_window_ms,right_aggregate_ms,right_select_ms,right_speckle_ms,right_convert_ms,voluntary_cs,involuntary_cs
+dispatch neon=0 avx2=0 narrow=1 minD=0 D=64 paths=3 bt16=0 window=0 cache_min=0 fuse=0
+dispatch neon=0 avx2=0 narrow=1 minD=-64 D=64 paths=3 bt16=0 window=0 cache_min=0 fuse=0
+0,150.668376,150.868649,150.871032,31008,10780,10769,14807,0,14807,4027,3.914446,72.636377,73.383971,146.021328,0.723192,6.823749,8.018258,9.315762,31.13835,9.724209,4.499041,1.977683,6.843541,8.050186,9.571885,31.473298,9.605591,4.665602,2.0018,5,0
+peak_rss_kib=56712 produced=1 rejected=0 processing_failures=0 output_failures=0

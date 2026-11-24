@@ -1,0 +1,4 @@
+parallel=0 kernel=scalar neon_available=1 avx2_available=0 profile=1 K=3 speckle_size=25 speckle_range=1 LR=0.75 sample_step=2
+backend=scalar paths=3
+opencv=4.5.4 threads=1 size=408x304 disparities=64
+peak_rss_kib=65284 produced=35 rejected=0 processing_failures=0 output_failures=0

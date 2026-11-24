@@ -1,0 +1,23 @@
+RK3576 自研 SGBM MCP 实测（2026-11-22）
+目标 hzhy@192.168.12.67，rockchip,rk3576，OpenCV 4.5.4，g++11.4.0，Release -O3 -DNDEBUG。
+源码来自 ACE27-UAV-sgbm-stage4 当前工作树；含原有未提交修改；默认开关；Stage4实验开关OFF。
+原算法源码未修改；源码、输入、编译口径见 provenance.json、README.txt 与 ../provenance.json。
+每组5帧预热+30帧统计，图像预加载。包含校正、左右匹配、LR检查和深度点生成。
+配置 | mean_ms | p95_ms | FPS | CPU_%(100%=1核) | peak_RSS_MiB
+opencv-816x608-t4-d128 | 558.86 | 563.63 | 1.79 | 387.3 | 103.8
+custom3-scalar-816x608-t4-d128 | 988.81 | 999.39 | 1.01 | 101.4 | 113.8
+custom3-neon-816x608-t4-d128 | 1022.93 | 1034.20 | 0.98 | 101.3 | 113.9
+custom5-neon-816x608-t4-d128 | 1344.83 | 1356.75 | 0.74 | 101.0 | 115.5
+opencv-408x304-t4-d64 | 40.43 | 41.04 | 24.63 | 352.1 | 61.5
+custom3-neon-408x304-t4-d64 | 153.28 | 154.57 | 6.52 | 102.5 | 64.1
+custom5-neon-408x304-t4-d64 | 194.88 | 196.70 | 5.13 | 102.2 | 64.5
+
+结论：当前自研默认ARM配置未达到10Hz。NEON没有表现出相对scalar的加速。
+自研匹配串行、约1核；OpenCV对照实际使用约3.5-3.9核，所以速度与占核需分别看待。
+这是当前实现配置和系统OpenCV的实机比较，不代表同算法同输出的编译优化比较。
+内存含35对预加载图；未同时运行VIO/规划，未做长期稳态或全量精度评价。
+数学参考等价测试与NEON内核测试2/2通过；七组运行均exit0，均产生35/35帧且无入口/处理/输出失败。
+MCP记录：mcp-logs/build.json、mcp-logs/benchmark.json。
+板端复跑：cd /home/hzhy/sgbm-benchmark; python3 custom/run_custom.py
+保留本机custom源快照/结果、板端custom/build和共享SDK/输入以供复跑。
+删除本轮传输包和临时认证socket；没有修改原工作树。

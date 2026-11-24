@@ -1,0 +1,22 @@
+{
+  "fixed_worker.hpp": "c20dce7e683ca4b9fdf3276a14335f4cf23d08b6b8ec27f430c957bf0c90703d",
+  "custom_sgbm_test.cpp": "e891a2b70399e5ad711df8c2c9f63569b3b62f7cc74f3836747213c02e3edcd7",
+  "stereo_depth_adapter.cpp": "5407b07e25c8c4976eede8f3bdd1e10068dadbe42ba7be745d6e1b9158dbbf7d",
+  "custom_sgbm_options.hpp": "9175ab2aa8658171c52d2da99477d1f84a27653f58e03755f23e46a9e9f91155",
+  "custom_sgbm_neon_test.cpp": "bc87a38ed1077ed3ce5a30b6f317b4dd67c1cdb411157aac35e0f5b43fd4d286",
+  "custom_sgbm_buffer.hpp": "20cca050dc6a8ba14c40dbb6f6dda7dc066744daf44aeaa3a08a97a75acbc0b0",
+  "reference_sgm.cpp": "683a7edd23ac1dbbe3229d3e016743cef9fbfbd84f36e3278f8a430389606ead",
+  "CMakeLists.txt": "a9cc79f922df8e5d726b7d034e49038dc66659f5d3c602c969d9fe49e0e7d68f",
+  "custom_sgbm.hpp": "b244f022016ed912c5e889146e94ce130e91501a975776b02e7b9cf64b571e84",
+  "custom_sgbm_avx2.hpp": "a1aff2f096678e9900996d110158abb527f870b0bd337af8fa1660a39fd7329c",
+  "custom_sgbm_neon.hpp": "7543d0a4349b9261d843536d3586c135851ab70c1b0e901763d30f1d64a4b392",
+  "custom_sgbm_path.hpp": "aab7103f9c1210c727909660b78c0dc60d65143cef8aaa7e500abbbdb6987485",
+  "custom_sgbm.cpp": "faae5ae4c7f379eacfaba78e8358723c31e353307375a9068b657d7a92be5713",
+  "micro.cpp": "50a1aa663ff2b74684085d0f1166189d86f0f0a939e20f7b349479cd642d88cb",
+  "custom_sgbm_select.hpp": "d4115a21428349393a0621906381fd5e66264523fb47b68e28a53e5d0be64d3c",
+  "main.cpp": "62feba29c2b8393edc1d3f51152ad9f4b17f2dc6c83e5936edeb0d85d2339929",
+  "include/ace_unav/diagnostics/trace.hpp": "1397319a84e474221d24d6f7bcc8a81d0c9d6dc08bb0b15250521f27bcb349e3",
+  "include/ace_unav/sensor/stereo_depth_adapter.hpp": "e27aecc30b1826791f67f62ffec667cabb5f6a5b7e109d61ffd81f469e140ba1",
+  "include/ace_unav/navigation/depth_contracts.hpp": "9a1fde6e3bd38870c3b7ddb4722ad145bb10543a24de4042ed378e109dde8a99",
+  "include/ace_unav/navigation/id_registry.hpp": "cfcbdcb857b34b1ff7eb2ea749426c8ddbef99c2a8ec6619170c4e751f82571e"
+}
