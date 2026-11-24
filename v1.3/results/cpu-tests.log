@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /home/cxt/SB/zjl_uav/sgbm-benchmark/v1.3/build
+Test project /home/cxt/SB/zjl_uav/sgbm-benchmark/v1.3/build
+    Start 1: custom_reference_equivalence
+1/1 Test #1: custom_reference_equivalence .....   Passed    0.26 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.26 sec

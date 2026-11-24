@@ -1,0 +1,7 @@
+long-opencv-t4 42.972 147.642
+long-scalar-t4 164.384 167.78
+long-avx2-t4 139.647 142.841
+long-clbt-t4 144.878 167.816
+long-clblock-t4 157.111 197.523
+long-clsgm-t4 129.595 136.574
+long-clsgm_wta-t4 51.868 57.148
