@@ -1,0 +1,9 @@
+{
+  "custom_sgbm_avx2.hpp": "a1aff2f096678e9900996d110158abb527f870b0bd337af8fa1660a39fd7329c",
+  "custom_sgbm_path.hpp": "aab7103f9c1210c727909660b78c0dc60d65143cef8aaa7e500abbbdb6987485",
+  "custom_sgbm_select.hpp": "d4115a21428349393a0621906381fd5e66264523fb47b68e28a53e5d0be64d3c",
+  "custom_sgbm_options.hpp": "9175ab2aa8658171c52d2da99477d1f84a27653f58e03755f23e46a9e9f91155",
+  "reference_sgm.cpp": "683a7edd23ac1dbbe3229d3e016743cef9fbfbd84f36e3278f8a430389606ead",
+  "fixed_worker.hpp": "c20dce7e683ca4b9fdf3276a14335f4cf23d08b6b8ec27f430c957bf0c90703d",
+  "aggregate_row_and_avx_row_bodies": "4ef71709a3f83a6a49747ff483fe311b824a8444d8380ca35edc7e679c3f0ca5"
+}

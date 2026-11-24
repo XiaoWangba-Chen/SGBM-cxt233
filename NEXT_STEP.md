@@ -1,28 +1,17 @@
-# 下一阶段 OpenCL 移植建议
+# 下一阶段建议
 
-本阶段不包含 GPU 算法实现。建议下一阶段按以下顺序推进；每步先在 Ubuntu/NVIDIA 做功能/性能验证，再在 RK3576 重建并实测。
+日期：2026-11-24（Asia/Shanghai）。实验分支 `experiment/opencl-bt-block-v1.2`；源码/工具/原始结果在 `v1.2/`。本机 i7-13650HX + RTX 4060 Laptop，GCC11.4、OpenCV4.5.4，Release `-O3 -DNDEBUG`。OpenCL C 1.2，不用 NVIDIA 扩展。全部阶段时间若未另注明，均为左右两遍匹配合计。
 
-## 1. 定义不改变数学结果的 BT 接口
+统一配置：hover35，816×608 Gray8，D128、K5、P1=200/P2=800、3路径、cap63、uniqueness10、speckle100/range2，LR1.5px，采样步长4。PNG 在计时前预加载，校正映射预建；`processing_ms` 包含双目 remap、左右匹配、LR及深度点生成；`submit_wait_ms` 再包含 SDK 调度与等待。最终测试统一绑定逻辑 CPU0–11（6个P核及其超线程），OpenCV线程配置1或4；未锁频、未关闭桌面其他进程。长测每组50预热+525统计，525=15×35；50帧预热后从序列第15张继续循环，完整覆盖15轮。增加的是计时样本，独立图像仍35对。
 
-输入为已经 remap 的左右 Gray8 图像与特征平面/预滤波边界；输出沿用当前 matcher 的合法 disparity 区间、行方向和 BT cost 数值类型。保留 CPU `bt_row` 作为参考，利用 `reference_sgm` 和现有内部 debug 输出逐像素检查 cost。OpenCL C 使用 1.2，不用 NVIDIA 扩展；Kernel 可以按 `(x,d)` 展开，或每 work-item 处理一个 x 的小 disparity 向量，实测两种布局。
+本阶段已实现并验证BT和Block OpenCL原型；正式长测GPU BT为147.925ms，GPU BT+Block为159.950ms，自研AVX2为142.030ms。纯kernel与端到端差别见RESULTS，不能仅以BT事件速度推广整个SGBM收益。
 
-## 2. 避免全体 D2H
+1. 优先优化和测量CPU/GPU交付边界：在相同缓冲/数学规则下比较CL_MEM_ALLOC_HOST_PTR映射、普通vector、单独transfer queue及事件批量回收；读回字节数、host累计CPU时间和最终Q4一致性必须一起记录。普通主机buffer、上下文driver线程及CPU拷贝会使PCIe event不能代表全部传输成本。
+2. 复用双目六平面特征的GPU驻留，减少同一图像左右两遍的重复H2D；当前每帧上传11907072字节，而两张Gray8仅992256字节。GPU预处理若实现，逐元素验证梯度、BT上下界、边界和取整，不能跳过这部分成本。
+3. 对BT+Block先保留无损uint16输出和已验证行块布局。进一步尝试BT与水平Box的局部融合前，应分析邻域feature访问重复、halo和global scratch流量，并用真实kernel/event与完整流程决定，禁止预设融合收益。
+4. 完整GPU路径聚合的主要价值将是让Block结果留在设备，后续只回读Q4；当前d连续布局适合每像素disparity向量，但路径序列依赖与跨块前驱state需显式维护。GPU SGM/WTA/Speckle属于下一阶段设计，本轮没有实现。
+5. 在RK3576先原样重跑环境、transfer、kernel扫描、CPU baseline与Q4验证。使用平台通用CL1.2，按实际设备local memory/work-group能力调参，不能把本机layout/WG/tile与速度比直接用于目标板。若板端OpenCL功能或性能不合适，保留CPU默认后端及显式失败报告。
 
-当前行 ring 的生产工作集约 86 KiB/行（合法中心 N=689、D=128、uint8），完整 cost volume 为60.75 MiB。首个可比较原型可让 GPU BT 生成一行或若干行 tile 的 cost，再交给 GPU Block 窗口聚合；如果短期必须回 CPU，只读回当前行/带必要 halo 的 tile，并把传输及同步记进端到端 latency。禁止仅以 kernel event 时间宣称收益。
+继续复用本目录Scalar/AVX2/NEON源码、`reference_sgm`、原正确性测试、hover35录制/标定与Q4基准，参数保持全尺寸/D128/K5/3路径/P1/P2。重复回放有助于稳态时延统计；下一轮精度评价需要独立场景/真值数据，而非把重复帧当新增数据。
 
-## 3. 接入时维持 CPU golden path
-
-新增显式 `OpenCL` 实验后端，默认仍选现有 CPU backend。Context、queue、program 和 kernel 在 matcher 初始化期创建一次，buffer 根据图像尺寸/D 分配一次并逐帧复用。保留 Scalar/AVX2/NEON CPU backend；不要把环境检查或 GPU 失败回退逻辑塞入 SGBM 数学过程。
-
-## 4. 正确性与基准门槛
-
-- 用现有 `custom_sgbm_test` 的合成边界、D、block、梯度和固定点样本扩展 BT OpenCL 与 CPU cost 精确比较。
-- 复用相同 35 对灰度图和校正，逐帧导出/比较 CPU 与 GPU cost、selected、最终 Q4 disparity；然后跑左右一致性、Speckle、深度点数和已有验证工具。
-- GPU 结果若存在合法舍入差异，先定位具体 BT 取整/边界规则；不得降低路径数、D、分辨率或精度门槛来掩盖差异。
-- 基准增加数据后按至少50 warmup + 500 measured；当前只有35帧，须说明不能满足，并采用多次完整循环时防止同一帧缓存/热状态造成偏差。报告 Mean/Median/P95/P99、进程 CPU time、host/device event、内存和未插桩总时延。
-- 分别比较复用/分配 buffer、CPU→GPU、kernel、GPU→CPU 与完整 pipeline；一次性 context/编译不计逐帧，但单列冷启动。
-- 在 RTX 4060 做功能调试后，部署到 RK3576 重新验证 OpenCL 版本、Work Group/local memory、runtime kernel 编译、transfer latency、频率/温度和完整匹配时延。RTX 的算力、显存带宽、驱动和调度均不能代表 RK3576。
-
-## 当前证据导出的选择
-
-BT 本机阶段占约11.8%，单独迁移的理论上限有限，但像素/视差候选并行度高、边界清楚；与 Block 融合后可减少中间往返。路径聚合占32.4%且历史 RK3576 profile 为44.6%，但存在路径序列依赖、状态更新和多方向调度，适合作为第二阶段。建议先做 BT + 行块聚合的最小端到端实验，再依据真实 kernel 与传输总耗时决定是否深入路径聚合。不得预设加速倍数，也不把此建议解释为算法精度或目标板速度承诺。
+本轮实验至此停止，保留未获得收益的版本和原始结果。

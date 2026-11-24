@@ -1,0 +1,16 @@
+{
+  "clbt": {
+    "tile": 32,
+    "layout": 4,
+    "wg": 128,
+    "prefetch": 1,
+    "compact": 0
+  },
+  "clblock": {
+    "tile": 8,
+    "layout": 4,
+    "wg": 128,
+    "prefetch": 1,
+    "compact": 1
+  }
+}

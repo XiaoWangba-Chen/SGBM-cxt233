@@ -1,0 +1,18 @@
+{
+  "command": [
+    "v1.2/build/custom_benchmark",
+    "next-20261123/data-hover35",
+    "1",
+    "1",
+    "1",
+    "1",
+    "128",
+    "clbt",
+    "3",
+    "0"
+  ],
+  "device": "DOES_NOT_EXIST",
+  "expected_exit": 5,
+  "actual_exit": 5,
+  "stderr": "unique_pairs=2 total_replay=2\nparallel=0 kernel=clbt neon_available=0 avx2_available=1 profile=0 K=5 speckle_size=100 speckle_range=2 LR=1.5 sample_step=4\nbackend=clbt paths=3\nactual_custom_kernel=5 avx2_cpu=0\nstereo_depth_trace result=custom_config_failure detail=OpenCL GPU selection failed\n"
+}

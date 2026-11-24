@@ -1,0 +1,21 @@
+[  6%] Building CXX object CMakeFiles/custom_sgbm.dir/reference_sgm.cpp.o
+[ 12%] Building CXX object CMakeFiles/custom_sgbm.dir/custom_sgbm.cpp.o
+[ 18%] Building CXX object CMakeFiles/custom_sgbm.dir/opencl_cost.cpp.o
+[ 25%] Linking CXX static library libcustom_sgbm.a
+[ 25%] Built target custom_sgbm
+[ 37%] Building CXX object CMakeFiles/custom_sgbm_test.dir/custom_sgbm_test.cpp.o
+[ 37%] Building CXX object CMakeFiles/opencl_correctness.dir/opencl_correctness.cpp.o
+[ 43%] Building CXX object CMakeFiles/opencl_sweep.dir/opencl_sweep.cpp.o
+[ 50%] Building CXX object CMakeFiles/custom_benchmark.dir/main.cpp.o
+[ 56%] Linking CXX executable opencl_sweep
+[ 56%] Built target opencl_sweep
+[ 62%] Building CXX object CMakeFiles/upload_bench.dir/upload_bench.cpp.o
+[ 68%] Linking CXX executable opencl_correctness
+[ 75%] Linking CXX executable upload_bench
+[ 75%] Built target opencl_correctness
+[ 81%] Building CXX object CMakeFiles/custom_benchmark.dir/stereo_depth_adapter.cpp.o
+[ 81%] Built target upload_bench
+[ 87%] Linking CXX executable custom_sgbm_test
+[ 87%] Built target custom_sgbm_test
+[ 93%] Linking CXX executable custom_benchmark
+[100%] Built target custom_benchmark

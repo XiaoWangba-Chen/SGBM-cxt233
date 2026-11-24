@@ -1,0 +1,82 @@
+#pragma once
+#include "custom_sgbm_buffer.hpp"
+#include "opencl_cost.hpp"
+#include <memory>
+#include <cstddef>
+#include <cstdint>
+#include <opencv2/core.hpp>
+#include <vector>
+
+namespace ace_unav::sensor {
+// Explicit kernels fail if unavailable; Auto selects AVX2, NEON, then portable.
+enum class SgmKernel { Scalar, Neon, Reference, Avx2, Auto, OpenClBt, OpenClBlock };
+struct CustomSgbmConfig {
+        int minimum_disparity{0}, disparities{128}, block_size{5};
+        int p1{200}, p2{800}, prefilter_cap{63}, uniqueness{10};
+        int speckle_size{100}, speckle_range{2}, paths{3};
+        SgmKernel kernel{SgmKernel::Scalar};
+        int cl_tile{32}, cl_layout{1}, cl_work_group{128}; bool cl_prefetch{true}, cl_compact{false};
+};
+struct SgmTiming {
+        ClMetrics gpu;
+        double preprocess_ms{}, bt_ms{}, window_ms{}, aggregate_ms{}, select_ms{}, speckle_ms{}, convert_ms{};
+};
+struct SgmDebug {
+        // Row-major (y, x, disparity); direction order L, R, U, UL, UR.
+        std::vector<std::int32_t> cost, sum;
+        std::vector<std::vector<std::int32_t>> directions;
+};
+// Prepared features own both x layouts; immutable while a matcher consumes them.
+class SgmFeatures {
+    public:
+        void prepare(const cv::Mat &image, int prefilter_cap);
+        void prepare_match(const cv::Mat &image,int cap,bool reverse){prepare_layouts(image,cap,reverse,false);}
+        const std::vector<std::uint8_t>& planes() const { return planes_; }
+        std::size_t workspace_bytes() const noexcept { return planes_.capacity(); }
+
+    private:
+        friend class CustomSgbm;
+        void prepare_layouts(const cv::Mat &image, int cap, bool reverse_only, bool both);
+        int width_{}, height_{}, cap_{};
+        std::size_t reverse_offset_{};
+        bool natural_{}, reversed_{};
+        std::vector<std::uint8_t> planes_;
+};
+struct SgmDiagnostics {
+        cv::Mat wta, unique; // Q4 maps; invalid=(minimum_disparity-1)*16, including right maps.
+};
+class CustomSgbm {
+    public:
+        explicit CustomSgbm(CustomSgbmConfig config = {});
+        void compute(const cv::Mat &first, const cv::Mat &second, cv::Mat &disparity,
+                     SgmTiming *timing = nullptr, SgmDebug *debug = nullptr,
+                     cv::Mat *selected = nullptr, SgmDiagnostics *diagnostics = nullptr);
+        void compute_prepared(const SgmFeatures &first, const SgmFeatures &second,
+                              cv::Mat &disparity, SgmTiming *timing = nullptr,
+                              SgmDebug *debug = nullptr, cv::Mat *selected = nullptr,
+                              SgmDiagnostics *diagnostics = nullptr);
+        std::size_t workspace_bytes() const noexcept { return workspace_bytes_; }
+        static bool neon_available() noexcept;
+        static bool avx2_available() noexcept;
+
+    private:
+        CustomSgbmConfig config_;
+        std::shared_ptr<OpenClCost> opencl_;
+        // Persistent workspace, excluding caller-owned images, disparity and optional debug.
+        SgmFeatures owned_first_, owned_second_;
+        std::vector<int> previous_min_, current_min_;
+        std::vector<int> row_argmin_;
+        detail::StateBuffer<std::int16_t> ring16_;
+        detail::StateBuffer<std::int16_t> previous16_, current16_, horizontal16_, cost16_, sum16_;
+        detail::StateBuffer<std::int32_t> ring_, vertical_, sum_, previous_, current_, horizontal_,
+            raw_;
+        std::vector<int> labels_, queue_;
+        std::size_t workspace_bytes_{};
+};
+void cpu_bt_volume(const SgmFeatures&, const SgmFeatures&, int,int,int,int,std::vector<std::uint8_t>&);
+// Independent full-volume mathematical implementation; does not call optimized kernels.
+void reference_sgm(const cv::Mat &, const cv::Mat &, const CustomSgbmConfig &, cv::Mat &,
+                   SgmDebug * = nullptr, std::size_t *workspace = nullptr,
+                   cv::Mat *selected = nullptr, cv::Mat *three_path_output = nullptr,
+                   cv::Mat *three_path_selected = nullptr);
+} // namespace ace_unav::sensor

@@ -1,0 +1,25 @@
+[experiment/opencl-bt-block-v1.2 7a6782d] Preserve phase-one OpenCL environment and CPU baseline reports
+ 23 files changed, 1379 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 CPU_PROFILE.md
+ create mode 100644 GPU_TRANSFER.md
+ create mode 100644 NEXT_STEP.md
+ create mode 100644 OPENCL_ENV.md
+ create mode 100644 RESULTS.md
+ create mode 100644 experiment/opencl_smoke.cpp
+ create mode 100644 experiment/results/opencv-816x608-d128-plain.csv
+ create mode 100644 experiment/results/opencv-816x608-d128-plain.json
+ create mode 100644 experiment/results/opencv-816x608-d128-plain.log
+ create mode 100644 experiment/results/opencv-816x608-d128-profile.csv
+ create mode 100644 experiment/results/opencv-816x608-d128-profile.json
+ create mode 100644 experiment/results/opencv-816x608-d128-profile.log
+ create mode 100644 experiment/results/scalar-816x608-d128-plain.csv
+ create mode 100644 experiment/results/scalar-816x608-d128-plain.json
+ create mode 100644 experiment/results/scalar-816x608-d128-plain.log
+ create mode 100644 experiment/results/scalar-816x608-d128-profile.csv
+ create mode 100644 experiment/results/scalar-816x608-d128-profile.json
+ create mode 100644 experiment/results/scalar-816x608-d128-profile.log
+ create mode 100644 experiment/results/transfer.csv
+ create mode 100755 experiment/run_cpu.sh
+ create mode 100644 experiment/run_local.py
+ create mode 100644 experiment/transfer_bench.cpp

@@ -1,5 +1,7 @@
 # CPU 基线与 SGBM 阶段性能分析
 
+> V1.2 更正：原表“Q4转换”实际对应Block cost的int32→int16窄化（`convert_ms`），Q4输出融合在选择阶段。最新CPU/GPU实验见 [CPU_BASELINE_UPDATE.md](CPU_BASELINE_UPDATE.md) 与 [RESULTS.md](RESULTS.md)。
+
 日期：2026-11-24。对象是 `next-20261123/source` 中从 OpenCV SGBM 结构复现的三路径实现，参数保持全尺寸配置：816×608 灰度，D=128，block=5，P1=200、P2=800、prefilterCap=63、uniqueness=10、speckleWindow=100、speckleRange=2，左右两遍匹配，LR=1.5 px，输出采样步长 4。输入是既有 hover35 集的 35 对图像，图像读取/解码在计时前；5 帧预热、30 帧统计。数据不足以完成 50+500 帧，故所有分位数样本数为 30。
 
 ## 构建与 CPU SIMD
@@ -31,7 +33,7 @@
 | SGM 路径代价聚合 | 54.39 | 32.4% |
 | WTA、唯一性、亚像素选择 | 33.13 | 19.8% |
 | Speckle 连通域过滤 | 12.46 | 7.4% |
-| Q4 转换 | 7.60 | 4.5% |
+| Block cost 32→16位窄化 | 7.60 | 4.5% |
 | 校正 remap（两目） | 1.13 | 0.7% |
 | LR 检查、点生成等后处理 | 0.17 | 0.1% |
 

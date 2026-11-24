@@ -1,0 +1,35 @@
+0000000000000430 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]>:
+     443:	0f 8e 49 03 00 00    	jle    792 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x362>
+     44d:	c5 fd 6f 0d 00 00 00 	vmovdqa 0x0(%rip),%ymm1        # 455 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x25>
+     470:	c5 f5 ea 00          	vpminsw (%rax),%ymm1,%ymm0
+     478:	c5 fd 6f c8          	vmovdqa %ymm0,%ymm1
+     47f:	75 ef                	jne    470 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x40>
+     487:	c4 e3 7d 39 c9 01    	vextracti128 $0x1,%ymm1,%xmm1
+     4a3:	0f 8e 70 01 00 00    	jle    619 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e9>
+     4b4:	0f 86 f4 02 00 00    	jbe    7ae <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x37e>
+     4c7:	c4 e2 7d 58 d2       	vpbroadcastd %xmm2,%ymm2
+     4dd:	eb 05                	jmp    4e4 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0xb4>
+     4e4:	c5 fe 6f 01          	vmovdqu (%rcx),%ymm0
+     4eb:	c4 e3 7d 39 c1 01    	vextracti128 $0x1,%ymm0,%xmm1
+     4f1:	c4 e2 7d 23 c0       	vpmovsxwd %xmm0,%ymm0
+     4f6:	c4 e2 7d 23 c9       	vpmovsxwd %xmm1,%ymm1
+     4fb:	c4 e2 75 39 c0       	vpminsd %ymm0,%ymm1,%ymm0
+     500:	c4 e2 6d 39 d0       	vpminsd %ymm0,%ymm2,%ymm2
+     508:	75 d6                	jne    4e0 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0xb0>
+     50a:	c4 e3 7d 39 d0 01    	vextracti128 $0x1,%ymm2,%xmm0
+     537:	0f 84 d8 00 00 00    	je     615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     547:	76 50                	jbe    599 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x169>
+     597:	74 7c                	je     615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     5af:	7e 64                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     5c1:	7e 52                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     5d3:	7e 40                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     5e5:	7e 2e                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     5f7:	7e 1c                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     609:	7e 0a                	jle    615 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x1e5>
+     62a:	c4 e2 7d 79 e4       	vpbroadcastw %xmm4,%ymm4
+     62f:	c4 e2 7d 79 db       	vpbroadcastw %xmm3,%ymm3
+     634:	c4 e2 7d 79 ed       	vpbroadcastw %xmm5,%ymm5
+     63d:	0f 8e ad 00 00 00    	jle    6f0 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x2c0>
+     647:	c5 fd 6f 35 00 00 00 	vmovdqa 0x0(%rip),%ymm6        # 64f <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x21f>
+     656:	c5 fd 6f 3d 00 00 00 	vmovdqa 0x0(%rip),%ymm7        # 65e <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x22e>
+     661:	eb 46                	jmp    6a9 <int ace_unav::sensor::detail::avx_path<short>(short const*, short const*, short*, short*, int, int, int, int, bool, int*) [clone .constprop.0] [clone .isra.0]+0x279>

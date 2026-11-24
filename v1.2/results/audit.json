@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "formal_groups": 8,
+  "formal_frames": 4200,
+  "frames_per_group": 525,
+  "measured_binary_sha256": "f631c69056ef12d4980f427990904d03de29503eacb6ba8010a65d9a7007d737",
+  "q4_selected_backend_frames": 70,
+  "dataset_unchanged": true,
+  "original_nested_worktree_status_unchanged": true,
+  "formal_custom_sample_match_valid_sequences_exact": true,
+  "all_six_reports_and_links_present": true
+}

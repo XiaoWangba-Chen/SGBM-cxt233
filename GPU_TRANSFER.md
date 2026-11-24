@@ -1,5 +1,7 @@
 # GPU 传输与调度基线
 
+> V1.2 更正：旧传输程序以5次循环访问仅4项的size/name数组，存在越界，不能据此把bad_alloc归因于容量不足；旧报告部分大小标签及尺寸算术也不准确。本轮已重写、验证并完成传输/调度测试，请使用 [OPENCL_BT.md](OPENCL_BT.md) 和 `v1.2/results/transfer.csv`。下文保留为历史记录。
+
 设备：NVIDIA GeForce RTX 4060 Laptop GPU，OpenCL 3.0 运行时/OpenCL C 1.2；日期 2026-11-24。测试通过 OpenCL 1.2 `clEnqueueWriteBuffer/ReadBuffer`、event profiling 和 `steady_clock` host 计时。每项预热 2 次、测量 6 次（少量样本，仅作量级基线）；enqueue 后显式等 event。`event` 列是 device command event；`host` 列包含 API enqueue、wait 和 host 同步时间。固定 buffer reuse 与每轮创建/释放 buffer 分开测量。CSV 原始数据在 `experiment/results/transfer.csv`。
 
 ## 实际尺寸
