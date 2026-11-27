@@ -30,6 +30,67 @@ __kernel void NAME(__global const T* C,__global T* S,__global T* rolling, \
 PATH_KERNEL(path16,short)
 PATH_KERNEL(path32,int)
 
+// Mode 1 (Experiment C): compact typed local state, double-buffered reduction
+// (1 barrier/pixel for WG<=16, 2 barriers/pixel for WG>=32), skip redundant
+// entry/exit reductions and dead horizontal rolling writes.
+#define PATH_RED_KERNEL(NAME,T,TMAX) \
+__kernel void NAME(__global const T* C,__global T* S,__global T* rolling, \
+ __global T* debugL,__global int* debugMin,int N,int H,int D,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling) { \
+ int lane=get_local_id(0), wg=get_local_size(0), line=get_group_id(0); \
+ __local T prev[512]; __local T red[2][256]; __local T red2[2][16]; \
+ int side=0, other=256, slot=0, m=0; \
+ int has_pred=(start!=0)||(dir==2&&carry!=0); \
+ if(has_pred){ \
+  T vmin=(T)(TMAX); size_t rbase=(size_t)line*D; \
+  for(int d=lane;d<D;d+=wg){T rv=rolling[rbase+d];prev[d]=rv;vmin=min(vmin,rv);} \
+  if(wg==1){m=(int)vmin;} \
+  else if(wg<=16){ \
+   red[0][lane]=vmin;barrier(CLK_LOCAL_MEM_FENCE); \
+   T acc=red[0][0];for(int i=1;i<wg;++i)acc=min(acc,red[0][i]); \
+   m=(int)acc; \
+  }else{ \
+   red[0][lane]=vmin;barrier(CLK_LOCAL_MEM_FENCE); \
+   int groups=wg>>4; \
+   if(lane<groups){int b16=lane<<4;T acc=red[0][b16];for(int i=1;i<16;++i)acc=min(acc,red[0][b16+i]);red2[0][lane]=acc;} \
+   barrier(CLK_LOCAL_MEM_FENCE); \
+   T acc=red2[0][0];for(int i=1;i<groups;++i)acc=min(acc,red2[0][i]); \
+   m=(int)acc; \
+  } \
+  slot=1; \
+ } \
+ for(int pos=start;pos<stop;++pos){ \
+  int x=dir==2?line:(dir==1?N-1-pos:pos), y=dir==2?pos:line; size_t base=((size_t)y*N+x)*D; \
+  T rmin=(T)(TMAX); int use_pred=(pos!=0)||(dir==2&&carry!=0); \
+  for(int d=lane;d<D;d+=wg){ \
+   int v=(int)C[base+d]; \
+   if(use_pred){int b=min((int)prev[side+d],m+p2);if(d)b=min(b,(int)prev[side+d-1]+p1);if(d+1<D)b=min(b,(int)prev[side+d+1]+p1);v+=b-m;} \
+   prev[other+d]=(T)v; rmin=min(rmin,(T)v); S[base+d]=(T)(dir?(int)S[base+d]+v:v); \
+   if(debug)debugL[((size_t)dir*H*N*D)+base+d]=(T)v; \
+  } \
+  if((pos+1<stop)||debug){ \
+   if(wg==1){m=(int)rmin;} \
+   else if(wg<=16){ \
+    red[slot][lane]=rmin;barrier(CLK_LOCAL_MEM_FENCE); \
+    T acc=red[slot][0];for(int i=1;i<wg;++i)acc=min(acc,red[slot][i]); \
+    m=(int)acc; \
+   }else{ \
+    red[slot][lane]=rmin;barrier(CLK_LOCAL_MEM_FENCE); \
+    int groups=wg>>4; \
+    if(lane<groups){int b16=lane<<4;T acc=red[slot][b16];for(int i=1;i<16;++i)acc=min(acc,red[slot][b16+i]);red2[slot][lane]=acc;} \
+    barrier(CLK_LOCAL_MEM_FENCE); \
+    T acc=red2[slot][0];for(int i=1;i<groups;++i)acc=min(acc,red2[slot][i]); \
+    m=(int)acc; \
+   } \
+   if(debug&&lane==0)debugMin[(size_t)dir*H*N+(size_t)y*N+x]=m; \
+   slot^=1; \
+  } \
+  int tmp=side;side=other;other=tmp; \
+ } \
+ if(save_rolling){size_t rbase=(size_t)line*D;for(int d=lane;d<D;d+=wg)rolling[rbase+d]=prev[side+d];} \
+}
+PATH_RED_KERNEL(path_red16,short,32767)
+PATH_RED_KERNEL(path_red32,int,2147483647)
+
 // layout0: one work-item/pixel. layout1: WG/pixel, stable (cost,index) reduction.
 #define WTA_KERNEL(NAME,T) \
 __kernel void NAME(__global const T*S,__global short*out,__global short*wta, \

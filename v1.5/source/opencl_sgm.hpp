@@ -18,7 +18,7 @@ public:
  const std::vector<int32_t>& sum32()const{return host32_;}
 private:
  std::shared_ptr<OpenClRuntime> runtime_;cl_device_id device_{};cl_context ctx_{};cl_command_queue queue_{};cl_program program_{};
- cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
+ cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},pathRed16_{},pathRed32_{},wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
  cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},sum_{},rolling_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
  std::vector<int16_t>host16_;std::vector<int32_t>host32_;
  std::vector<std::pair<cl_event,int>>events_;
@@ -28,6 +28,7 @@ private:
  int last_feature_min_d_{std::numeric_limits<int>::min()};
  std::uint64_t last_feature_frame_token_{};
  void clear();void buffer(cl_mem&,size_t);void launch(cl_kernel,size_t,size_t,int);
+ void dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int N,int rows_h,int D,int dir,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling,int default_wg);
  void read(cl_mem,void*,size_t,bool=true);void wait();void profile();
 };
 }
