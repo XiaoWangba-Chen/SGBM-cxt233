@@ -20,6 +20,18 @@
 #ifndef SGM_V15_SHARE_CONTEXT
 #define SGM_V15_SHARE_CONTEXT 0
 #endif
+#ifndef SGM_CL_DEFAULT_MODE
+#define SGM_CL_DEFAULT_MODE 0
+#endif
+#ifndef SGM_CL_DEFAULT_SUB_WG
+#define SGM_CL_DEFAULT_SUB_WG 0
+#endif
+#ifndef SGM_CL_DEFAULT_ROLLING_MIN
+#define SGM_CL_DEFAULT_ROLLING_MIN 0
+#endif
+#ifndef SGM_CL_DEFAULT_BIDIR_H
+#define SGM_CL_DEFAULT_BIDIR_H 0
+#endif
 namespace ace_unav::sensor {
 class OpenClRuntime {
 public:
@@ -59,16 +71,32 @@ OpenClSgm::OpenClSgm(){
  cl_uint n;check(clGetPlatformIDs(0,nullptr,&n),"platform count");std::vector<cl_platform_id> ps(n);check(clGetPlatformIDs(n,ps.data(),nullptr),"platforms");const char* want=getenv("SGBM_CL_DEVICE");
  for(auto p:ps){cl_uint m=0;if(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,0,nullptr,&m))continue;std::vector<cl_device_id>ds(m);check(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,m,ds.data(),nullptr),"devices");for(auto d:ds)if((!want&&!device_)||(want&&name(d).find(want)!=std::string::npos)){device_=d;if(!want)break;}if(device_)break;}
  if(!device_)throw std::runtime_error("OpenCL GPU selection failed (SGM; no fallback)");runtime_=make_runtime(device_);ctx_=runtime_->context;program_=runtime_->program;cl_int e;queue_=clCreateCommandQueue(ctx_,device_,CL_QUEUE_PROFILING_ENABLE,&e);check(e,"queue");
- for(auto pair:{std::make_pair(&bt_,"bt"),{&bh_,"box_h"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&pathRed16_,"path_red16"},{&pathRed32_,"path_red32"},{&pathWiScalar16_,"path_wi_scalar16"},{&pathWiScalar32_,"path_wi_scalar32"},{&pathWiVec16_,"path_wi_vec16"},{&pathWiVec32_,"path_wi_vec32"},{&pathSub4_16_,"path_sub4_16"},{&pathSub8_16_,"path_sub8_16"},{&pathSub16_16_,"path_sub16_16"},{&pathSub32_16_,"path_sub32_16"},{&pathSub4_32_,"path_sub4_32"},{&pathSub8_32_,"path_sub8_32"},{&pathSub16_32_,"path_sub16_32"},{&pathSub32_32_,"path_sub32_32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
- std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{bh_,"box_h"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{pathRed16_,"path_red16"},{pathRed32_,"path_red32"},{pathWiScalar16_,"path_wi_scalar16"},{pathWiScalar32_,"path_wi_scalar32"},{pathWiVec16_,"path_wi_vec16"},{pathWiVec32_,"path_wi_vec32"},{pathSub4_16_,"path_sub4_16"},{pathSub8_16_,"path_sub8_16"},{pathSub16_16_,"path_sub16_16"},{pathSub32_16_,"path_sub32_16"},{pathSub4_32_,"path_sub4_32"},{pathSub8_32_,"path_sub8_32"},{pathSub16_32_,"path_sub16_32"},{pathSub32_32_,"path_sub32_32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
+ for(auto pair:{std::make_pair(&bt_,"bt"),{&bh_,"box_h"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&pathRed16_,"path_red16"},{&pathRed32_,"path_red32"},{&pathWiScalar16_,"path_wi_scalar16"},{&pathWiScalar32_,"path_wi_scalar32"},{&pathWiVec16_,"path_wi_vec16"},{&pathWiVec32_,"path_wi_vec32"},{&pathSub4_16_,"path_sub4_16"},{&pathSub8_16_,"path_sub8_16"},{&pathSub16_16_,"path_sub16_16"},{&pathSub32_16_,"path_sub32_16"},{&pathSub4_32_,"path_sub4_32"},{&pathSub8_32_,"path_sub8_32"},{&pathSub16_32_,"path_sub16_32"},{&pathSub32_32_,"path_sub32_32"},{&pathBidirH16_,"path_bidir_h16"},{&pathBidirH32_,"path_bidir_h32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
+ std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{bh_,"box_h"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{pathRed16_,"path_red16"},{pathRed32_,"path_red32"},{pathWiScalar16_,"path_wi_scalar16"},{pathWiScalar32_,"path_wi_scalar32"},{pathWiVec16_,"path_wi_vec16"},{pathWiVec32_,"path_wi_vec32"},{pathSub4_16_,"path_sub4_16"},{pathSub8_16_,"path_sub8_16"},{pathSub16_16_,"path_sub16_16"},{pathSub32_16_,"path_sub32_16"},{pathSub4_32_,"path_sub4_32"},{pathSub8_32_,"path_sub8_32"},{pathSub16_32_,"path_sub16_32"},{pathSub32_32_,"path_sub32_32"},{pathBidirH16_,"path_bidir_h16"},{pathBidirH32_,"path_bidir_h32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
 }
-void OpenClSgm::clear(){for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&sum_,&rolling_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
-OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,bh_,bv_,path16_,path32_,pathRed16_,pathRed32_,pathWiScalar16_,pathWiScalar32_,pathWiVec16_,pathWiVec32_,pathSub4_16_,pathSub8_16_,pathSub16_16_,pathSub32_16_,pathSub4_32_,pathSub8_32_,pathSub16_32_,pathSub32_32_,wta16_,wta32_,wtaTile16_,wtaTile32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
+void OpenClSgm::clear(){for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&sum_,&rolling_,&rolling_min_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
+OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,bh_,bv_,path16_,path32_,pathRed16_,pathRed32_,pathWiScalar16_,pathWiScalar32_,pathWiVec16_,pathWiVec32_,pathSub4_16_,pathSub8_16_,pathSub16_16_,pathSub32_16_,pathSub4_32_,pathSub8_32_,pathSub16_32_,pathSub32_32_,pathBidirH16_,pathBidirH32_,wta16_,wta32_,wtaTile16_,wtaTile32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
 void OpenClSgm::buffer(cl_mem& b,size_t n){cl_int e;b=clCreateBuffer(ctx_,CL_MEM_READ_WRITE,n,nullptr,&e);check(e,"buffer allocation");bytes_+=n;}
 void OpenClSgm::launch(cl_kernel k,size_t count,size_t wg,int kind){size_t global=(count+wg-1)/wg*wg;cl_event event;auto t=Clock::now();cl_event pred=events_.empty()?nullptr:events_.back().first;check(clEnqueueNDRangeKernel(queue_,k,1,nullptr,&global,&wg,pred?1:0,pred?&pred:nullptr,&event),"launch");metrics_.enqueue_ms+=elapsed(t);events_.push_back({event,kind});++metrics_.launches;}
 void OpenClSgm::dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int N,int rows_h,int D,int dir,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling,int default_wg){
- const int mode=env_int("SGBM_SGM_MODE",0);
- const int wg=env_int("SGBM_SGM_WG",default_wg);
+ const int bidir_h=env_int("SGBM_SGM_BIDIR_H",SGM_CL_DEFAULT_BIDIR_H);
+ if(bidir_h&&D==128&&start==0&&stop==N&&(dir==0||dir==1)){
+  if(dir==1)return;
+  const int wg=env_int("SGBM_SGM_WG_H0",env_int("SGBM_SGM_WG",std::max(16,default_wg)));
+  if(wg<16||wg>64||(wg&(wg-1)))throw std::invalid_argument("SGBM_SGM_BIDIR_H requires WG in {16,32,64}");
+  cl_kernel k=narrow?pathBidirH16_:pathBidirH32_;
+  arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,dbgL_);arg(k,3,dbgMin_);
+  arg(k,4,N);arg(k,5,rows_h);arg(k,6,p1);arg(k,7,p2);arg(k,8,int(debug));arg(k,9,rows_h);
+  launch(k,size_t(rows_h)*16,wg,4);
+  return;
+ }
+ const char* dir_mode_env=(dir==0)?"SGBM_SGM_MODE_H0":(dir==1)?"SGBM_SGM_MODE_H1":"SGBM_SGM_MODE_V";
+ const char* dir_wg_env=(dir==0)?"SGBM_SGM_WG_H0":(dir==1)?"SGBM_SGM_WG_H1":"SGBM_SGM_WG_V";
+ const char* dir_sub_env=(dir==0)?"SGBM_SGM_SUB_WG_H0":(dir==1)?"SGBM_SGM_SUB_WG_H1":"SGBM_SGM_SUB_WG_V";
+ const int base_mode=env_int("SGBM_SGM_MODE",SGM_CL_DEFAULT_MODE);
+ const int mode=env_int(dir_mode_env,base_mode);
+ const int base_wg=env_int("SGBM_SGM_WG",default_wg);
+ const int wg=env_int(dir_wg_env,base_wg);
  validate_pow2_wg(wg,"SGM WG");
  const int lines=(dir==2)?N:rows_h;
  if(mode==0){
@@ -91,7 +119,9 @@ void OpenClSgm::dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_bu
   arg(k,11,p1);arg(k,12,p2);arg(k,13,int(debug));arg(k,14,int(carry));arg(k,15,int(save_rolling));arg(k,16,lines);
   launch(k,size_t(lines),wg,4+dir);
  }else if(mode==4){
-  const int sub_wg=env_int("SGBM_SGM_SUB_WG",std::min(wg,16));
+  const int def_sub=SGM_CL_DEFAULT_SUB_WG?SGM_CL_DEFAULT_SUB_WG:std::min(wg,16);
+  const int base_sub=env_int("SGBM_SGM_SUB_WG",def_sub);
+  const int sub_wg=env_int(dir_sub_env,base_sub);
   if(sub_wg!=4&&sub_wg!=8&&sub_wg!=16&&sub_wg!=32)throw std::invalid_argument("invalid SGBM_SGM_SUB_WG: "+std::to_string(sub_wg));
   if(wg<sub_wg||wg>128||(wg%sub_wg)!=0)throw std::invalid_argument("SGBM_SGM_WG must be in [sub_wg,128] and divisible by sub_wg");
   if(D!=128){
@@ -102,12 +132,14 @@ void OpenClSgm::dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_bu
    launch(k,size_t(lines)*sub_wg,sub_wg,4+dir);
    return;
   }
+  const int use_rmin=(dir==2&&rolling_min_!=nullptr)?env_int("SGBM_SGM_ROLLING_MIN",SGM_CL_DEFAULT_ROLLING_MIN):0;
+  cl_mem rmin_buf=rolling_min_?rolling_min_:rolling_buf;
   cl_kernel k=nullptr;
   if(narrow)k=(sub_wg==4)?pathSub4_16_:(sub_wg==8)?pathSub8_16_:(sub_wg==16)?pathSub16_16_:pathSub32_16_;
   else      k=(sub_wg==4)?pathSub4_32_:(sub_wg==8)?pathSub8_32_:(sub_wg==16)?pathSub16_32_:pathSub32_32_;
-  arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,rolling_buf);arg(k,3,dbgL_);arg(k,4,dbgMin_);
-  arg(k,5,N);arg(k,6,rows_h);arg(k,7,dir);arg(k,8,start);arg(k,9,stop);
-  arg(k,10,p1);arg(k,11,p2);arg(k,12,int(debug));arg(k,13,int(carry));arg(k,14,int(save_rolling));arg(k,15,lines);
+  arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,rolling_buf);arg(k,3,rmin_buf);arg(k,4,dbgL_);arg(k,5,dbgMin_);
+  arg(k,6,N);arg(k,7,rows_h);arg(k,8,dir);arg(k,9,start);arg(k,10,stop);
+  arg(k,11,p1);arg(k,12,p2);arg(k,13,int(debug));arg(k,14,int(carry));arg(k,15,int(save_rolling));arg(k,16,lines);arg(k,17,use_rmin);
   launch(k,size_t(lines)*sub_wg,wg,4+dir);
  }else{
   throw std::invalid_argument("unsupported SGBM_SGM_MODE: "+std::to_string(mode));
@@ -153,7 +185,8 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
  // Preserve resident natural feature buffers across left/right invocations. Reallocate
  // only when shape or SGM workspace key changes.
  const int capN=W-D+1;const size_t capCount=size_t(H)*capN*D,capHalo=size_t(rows)*capN*D;
- std::string key="gpu_features,"+std::to_string(W)+","+std::to_string(H)+","+std::to_string(D)+","+std::to_string(K)+","+std::to_string(sz)+","+std::to_string(debug!=nullptr)+",tile="+std::to_string(streamTile)+",ring="+std::to_string(streamRing);
+ const int want_rmin=env_int("SGBM_SGM_ROLLING_MIN",SGM_CL_DEFAULT_ROLLING_MIN);
+ std::string key="gpu_features,"+std::to_string(W)+","+std::to_string(H)+","+std::to_string(D)+","+std::to_string(K)+","+std::to_string(sz)+","+std::to_string(debug!=nullptr)+",tile="+std::to_string(streamTile)+",ring="+std::to_string(streamRing)+",rmin="+std::to_string(want_rmin!=0);
  if(key_!=key){clear();buffer(a_,pixels);buffer(b_,pixels);buffer(feature_a_,6*pixels);buffer(feature_b_,6*pixels);
  if(streaming){const size_t tileRows=std::min(H,streamTile),tileHaloRows=tileRows+2*r;buffer(bt_scratch_,tileHaloRows*size_t(capN)*D);buffer(horizontal_,2*tileHaloRows*size_t(capN)*D);buffer(cost_,tileRows*size_t(N)*D*sz);
 #if !SGM_V15_REUSE_HORIZONTAL_S
@@ -162,6 +195,7 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
  if(!narrow)buffer(sum_,tileRows*size_t(N)*D*sz);
 #endif
  buffer(rolling_,size_t(std::max<int>(tileRows,N))*D*sz);
+ if(want_rmin)buffer(rolling_min_,size_t(std::max<int>(tileRows,std::max(N,capN)))*sizeof(cl_int));
  if(streamRing)buffer(haloRing_,size_t(2*r)*N*D*sizeof(cl_ushort));
  }else{buffer(bt_scratch_,capHalo);buffer(horizontal_,2*capHalo);buffer(cost_,capCount*sz);
 #if !SGM_V15_REUSE_HORIZONTAL_S
