@@ -21,7 +21,7 @@ void test(const cv::Mat&a,const cv::Mat&b,CustomSgbmConfig c,bool small,int inde
  // Small: all structures, WTA layouts and narrow/wide arithmetic. Real: alternating
  // full and tiled scans over all pixels, all path states, not sampled locations.
  int variants=small?4:1;
- for(int variant=0;variant<variants;++variant){auto g=c;g.kernel=std::getenv("SGBM_CORRECTNESS_GPU_FEATURES")?SgmKernel::OpenClSgmWtaGpuFeatures:SgmKernel::OpenClSgmWta;g.cl_layout=4;g.cl_sgm_wg=small?(variant%2?32:64):(std::getenv("SGBM_SGM_WG")?std::stoi(std::getenv("SGBM_SGM_WG")):128);g.cl_sgm_tile=small?(variant>=2?5:0):(index%2?32:0);g.cl_wta_layout=small?variant%2:index%2;
+ for(int variant=0;variant<variants;++variant){auto g=c;g.kernel=std::getenv("SGBM_CORRECTNESS_GPU_FEATURES")?SgmKernel::OpenClSgmWtaGpuFeatures:SgmKernel::OpenClSgmWta;g.cl_layout=4;g.cl_sgm_wg=std::getenv("SGBM_SGM_WG")?std::stoi(std::getenv("SGBM_SGM_WG")):(small?(variant%2?32:64):128);g.cl_sgm_tile=small?(variant>=2?5:0):(index%2?32:0);g.cl_wta_layout=small?variant%2:index%2;
  cv::Mat actual,sel;SgmDebug got;SgmDiagnostics gd;CustomSgbm(g).compute(a,b,actual,nullptr,&got,&sel,&gd);
  vector_equal(expected.cost,got.cost,N,D,x0,c.minimum_disparity,"Block/narrowed input");vector_equal(expected.sum,got.sum,N,D,x0,c.minimum_disparity,"S");
  for(int dir=0;dir<3;++dir){vector_equal(expected.directions[dir],got.directions[dir],N,D,x0,c.minimum_disparity,"Lr dir="+std::to_string(dir));for(size_t p=0;p<size_t(a.rows)*N;++p){int m=*std::min_element(expected.directions[dir].begin()+p*D,expected.directions[dir].begin()+(p+1)*D);if(m!=got.minima[dir*size_t(a.rows)*N+p])throw std::runtime_error("minimum path dir="+std::to_string(dir)+" pixel="+std::to_string(p));++checked;}}
@@ -37,6 +37,13 @@ int main(int argc,char**argv)try{
  if(pattern==3){a.setTo(0);b.setTo(0);a.col(0).setTo(255);b.col(b.cols-1).setTo(255);}if(pattern==4)c.prefilter_cap=1;if(pattern==5){c.disparities=7;c.block_size=3;}if(pattern==6){c.p1=10000;c.p2=100000;c.uniqueness=100;}if(pattern==7){c.disparities=2;c.uniqueness=0;c.p1=0;c.p2=0;}
  if(pattern==8)c.p2=6197;if(pattern==9)c.p2=6198;test(a,b,c,true,id++);}
  for(int mind:{0,-256}){CustomSgbmConfig c;c.minimum_disparity=mind;c.disparities=256;c.block_size=15;c.p1=1800;c.p2=7200;cv::Mat a(5,300,CV_8U),b(a.size(),a.type());rng.fill(a,cv::RNG::UNIFORM,0,256);rng.fill(b,cv::RNG::UNIFORM,0,256);test(a,b,c,true,id++);}
+ // D=128 coverage across narrow (int16) and wide (int32) branches, odd/even/minimal N, and tile boundaries.
+ for(bool wide:{false,true})for(int cols:{129,130,171})for(int mind:{0,-128}){
+  CustomSgbmConfig c;c.disparities=128;c.minimum_disparity=mind;c.block_size=5;c.speckle_size=5;
+  c.p1=wide?1800:200;c.p2=wide?40000:800;
+  cv::Mat a(9,cols,CV_8U),b(a.size(),a.type());rng.fill(a,cv::RNG::UNIFORM,0,256);rng.fill(b,cv::RNG::UNIFORM,0,256);
+  test(a,b,c,true,id++);
+ }
  std::cout<<"PASS synthetic cases="<<id<<"\n";
  if(argc<2)return 0;std::string root=argv[1];std::ifstream pairs(root+"/pairs.txt");if(!pairs)throw std::runtime_error("pairs missing");std::string file;int frames=0;
  while(std::getline(pairs,file)){auto a=cv::imread(root+"/left/"+file,0),b=cv::imread(root+"/right/"+file,0);if(a.empty()||b.empty())throw std::runtime_error("image missing");for(int side=0;side<2;++side){CustomSgbmConfig c;c.minimum_disparity=side?-128:0;test(side?b:a,side?a:b,c,false,id++);}++frames;}
