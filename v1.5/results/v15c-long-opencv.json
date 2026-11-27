@@ -1,0 +1,841 @@
+{
+  "affinity": "0-11 (P cores)",
+  "label": "v15c-long-opencv",
+  "backend": "opencv",
+  "threads": 4,
+  "frames": 525,
+  "warmup": 50,
+  "unique_pairs": 35,
+  "profile": true,
+  "tile": 64,
+  "layout": 4,
+  "wg": 128,
+  "prefetch": 1,
+  "compact": 0,
+  "sgm_wg": 128,
+  "sgm_tile": 0,
+  "wta_layout": 0,
+  "shared_workspace": false,
+  "command": [
+    "taskset",
+    "-c",
+    "0-11",
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/v1.5/build-v15-stream-b/custom_benchmark",
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark/next-20261123/data-hover35",
+    "4",
+    "1",
+    "50",
+    "525",
+    "128",
+    "opencv",
+    "3",
+    "0"
+  ],
+  "exit_code": 0,
+  "wall_s": 24.676299769000025,
+  "binary_sha256": "a7875e105aebb302644e29c1e46522d164193a0e6bae1a8611e8e641ccd76fd5",
+  "kernel_sha256": {
+    "cost.cl": "3751dc95534d318920b7945265433a9051572fe51826645a7e1407433288526d",
+    "sgm.cl": "644edbbfb757f87fc46d402a7c2d5c3ab4b2176f4b9bd5d2aa0c36d7fb81415b"
+  },
+  "processing_ms": {
+    "mean": 42.358592257142845,
+    "median": 41.007467,
+    "p95": 50.09441219999996,
+    "p99": 64.09986683999999,
+    "min": 38.846691,
+    "max": 68.746236
+  },
+  "submit_wait_ms": {
+    "mean": 42.46119005333339,
+    "median": 41.086344,
+    "p95": 50.173324399999956,
+    "p99": 64.21563456,
+    "min": 38.992996,
+    "max": 68.840418
+  },
+  "cpu_ms": {
+    "mean": 144.7772363028573,
+    "median": 140.919519,
+    "p95": 164.25552039999994,
+    "p99": 193.73276331999998,
+    "min": 134.651216,
+    "max": 234.374654
+  },
+  "sampled": {
+    "mean": 31008.0,
+    "median": 31008.0,
+    "p95": 31008.0,
+    "p99": 31008.0,
+    "min": 31008.0,
+    "max": 31008.0
+  },
+  "matched": {
+    "mean": 7692.057142857143,
+    "median": 7714.0,
+    "p95": 9312.0,
+    "p99": 10243.0,
+    "min": 4253.0,
+    "max": 10243.0
+  },
+  "valid": {
+    "mean": 7643.4857142857145,
+    "median": 7694.0,
+    "p95": 9051.0,
+    "p99": 10227.0,
+    "min": 4253.0,
+    "max": 10227.0
+  },
+  "left_positive": {
+    "mean": 10783.228571428572,
+    "median": 10270.0,
+    "p95": 14843.0,
+    "p99": 15586.0,
+    "min": 8072.0,
+    "max": 15586.0
+  },
+  "right_outside": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "lr_candidates": {
+    "mean": 10783.228571428572,
+    "median": 10270.0,
+    "p95": 14843.0,
+    "p99": 15586.0,
+    "min": 8072.0,
+    "max": 15586.0
+  },
+  "lr_rejected": {
+    "mean": 3091.1714285714284,
+    "median": 2380.0,
+    "p95": 5846.0,
+    "p99": 6274.0,
+    "min": 1459.0,
+    "max": 6274.0
+  },
+  "remap_ms": {
+    "mean": 1.1507402914285707,
+    "median": 1.11635,
+    "p95": 1.4727392,
+    "p99": 1.745300319999999,
+    "min": 0.844608,
+    "max": 2.263156
+  },
+  "left_ms": {
+    "mean": 20.587926470476223,
+    "median": 19.801559,
+    "p95": 26.790218799999998,
+    "p99": 32.161068560000004,
+    "min": 18.609857,
+    "max": 34.38112
+  },
+  "right_ms": {
+    "mean": 20.451088899047623,
+    "median": 19.759164,
+    "p95": 25.7616304,
+    "p99": 31.64536544,
+    "min": 18.720543,
+    "max": 34.320861
+  },
+  "pair_ms": {
+    "mean": 41.03951315238092,
+    "median": 39.650404,
+    "p95": 48.640388599999966,
+    "p99": 62.499189399999985,
+    "min": 37.585681,
+    "max": 67.197512
+  },
+  "post_ms": {
+    "mean": 0.16670953523809517,
+    "median": 0.157896,
+    "p95": 0.2237392,
+    "p99": 0.25194027999999996,
+    "min": 0.107645,
+    "max": 0.498149
+  },
+  "left_prep_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_bt_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_window_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_aggregate_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_select_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_speckle_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_convert_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_prep_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_bt_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_window_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_aggregate_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_select_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_speckle_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_convert_ms": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_h2d": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_feature_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_bt_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_block_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_d2h": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_wait": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_enqueue": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_h2d_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_d2h_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_reads": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_waits": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_path0": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_path1": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_path2": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_wta_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_device_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_launches": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_writes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_box_h": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "left_box_v": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_h2d": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_feature_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_bt_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_block_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_d2h": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_wait": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_enqueue": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_h2d_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_d2h_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_reads": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_waits": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_path0": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_path1": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_path2": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_wta_gpu": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_device_bytes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_launches": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_writes": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_box_h": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "right_box_v": {
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "voluntary_cs": {
+    "mean": 13.577142857142857,
+    "median": 13.0,
+    "p95": 16.0,
+    "p99": 16.0,
+    "min": 10.0,
+    "max": 18.0
+  },
+  "involuntary_cs": {
+    "mean": 10.721904761904762,
+    "median": 9.0,
+    "p95": 24.0,
+    "p99": 32.75999999999999,
+    "min": 0.0,
+    "max": 54.0
+  },
+  "fixed_fps": null,
+  "dropped_frames": 0,
+  "completed_fps": null,
+  "cpu_percent_one_core": 340.9636802948994,
+  "rss_mib": 110.00390625,
+  "gpu_util_percent": {
+    "mean": 36.111111111111114,
+    "median": 36.0,
+    "p95": 37.0,
+    "p99": 38.68000000000001,
+    "min": 33.0,
+    "max": 40.0
+  },
+  "gpu_process_peak_mib": 0,
+  "stages": {
+    "prep_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "bt_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "window_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "aggregate_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "select_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "speckle_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "convert_ms": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "h2d": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "feature_gpu": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "bt_gpu": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "block_gpu": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "d2h": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "wait": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "enqueue": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "h2d_bytes": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "d2h_bytes": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "reads": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "waits": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "path0": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "path1": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "path2": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "wta_gpu": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "device_bytes": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "launches": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "writes": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "box_h": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "box_v": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  }
+}

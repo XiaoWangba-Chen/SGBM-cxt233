@@ -1,0 +1,5 @@
+V2.0 input datasets retained at original paths:
+- /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0/data (71 files), tree SHA256 da7aaea64ce3349c1f9f91d606b3a6823ac04bc439b2957530c393cec2136dc6
+- /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0/next-20261123/data-hover35 (72 files), tree SHA256 5f19e81a89fe0af67fd73654054749ff6765b226c02610779f1b81068bfb5356
+- /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0/next-20261123/data-hover497 (996 files), tree SHA256 d065145fd85d0af8518fbc8a2cb16d564e01b0969a2cfa911c24f47a429dfdb5
+Pair list SHA256: 81a99a5c8a1eb5a8902b61fe0c2a51990153703ad0c42e2892c3f2e5d1ebbce5
