@@ -59,11 +59,11 @@ OpenClSgm::OpenClSgm(){
  cl_uint n;check(clGetPlatformIDs(0,nullptr,&n),"platform count");std::vector<cl_platform_id> ps(n);check(clGetPlatformIDs(n,ps.data(),nullptr),"platforms");const char* want=getenv("SGBM_CL_DEVICE");
  for(auto p:ps){cl_uint m=0;if(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,0,nullptr,&m))continue;std::vector<cl_device_id>ds(m);check(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,m,ds.data(),nullptr),"devices");for(auto d:ds)if((!want&&!device_)||(want&&name(d).find(want)!=std::string::npos)){device_=d;if(!want)break;}if(device_)break;}
  if(!device_)throw std::runtime_error("OpenCL GPU selection failed (SGM; no fallback)");runtime_=make_runtime(device_);ctx_=runtime_->context;program_=runtime_->program;cl_int e;queue_=clCreateCommandQueue(ctx_,device_,CL_QUEUE_PROFILING_ENABLE,&e);check(e,"queue");
- for(auto pair:{std::make_pair(&bt_,"bt"),{&bh_,"box_h"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&pathRed16_,"path_red16"},{&pathRed32_,"path_red32"},{&pathWiScalar16_,"path_wi_scalar16"},{&pathWiScalar32_,"path_wi_scalar32"},{&pathWiVec16_,"path_wi_vec16"},{&pathWiVec32_,"path_wi_vec32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
- std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{bh_,"box_h"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{pathRed16_,"path_red16"},{pathRed32_,"path_red32"},{pathWiScalar16_,"path_wi_scalar16"},{pathWiScalar32_,"path_wi_scalar32"},{pathWiVec16_,"path_wi_vec16"},{pathWiVec32_,"path_wi_vec32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
+ for(auto pair:{std::make_pair(&bt_,"bt"),{&bh_,"box_h"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&pathRed16_,"path_red16"},{&pathRed32_,"path_red32"},{&pathWiScalar16_,"path_wi_scalar16"},{&pathWiScalar32_,"path_wi_scalar32"},{&pathWiVec16_,"path_wi_vec16"},{&pathWiVec32_,"path_wi_vec32"},{&pathSub4_16_,"path_sub4_16"},{&pathSub8_16_,"path_sub8_16"},{&pathSub16_16_,"path_sub16_16"},{&pathSub32_16_,"path_sub32_16"},{&pathSub4_32_,"path_sub4_32"},{&pathSub8_32_,"path_sub8_32"},{&pathSub16_32_,"path_sub16_32"},{&pathSub32_32_,"path_sub32_32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
+ std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{bh_,"box_h"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{pathRed16_,"path_red16"},{pathRed32_,"path_red32"},{pathWiScalar16_,"path_wi_scalar16"},{pathWiScalar32_,"path_wi_scalar32"},{pathWiVec16_,"path_wi_vec16"},{pathWiVec32_,"path_wi_vec32"},{pathSub4_16_,"path_sub4_16"},{pathSub8_16_,"path_sub8_16"},{pathSub16_16_,"path_sub16_16"},{pathSub32_16_,"path_sub32_16"},{pathSub4_32_,"path_sub4_32"},{pathSub8_32_,"path_sub8_32"},{pathSub16_32_,"path_sub16_32"},{pathSub32_32_,"path_sub32_32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
 }
 void OpenClSgm::clear(){for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&sum_,&rolling_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
-OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,bh_,bv_,path16_,path32_,pathRed16_,pathRed32_,pathWiScalar16_,pathWiScalar32_,pathWiVec16_,pathWiVec32_,wta16_,wta32_,wtaTile16_,wtaTile32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
+OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,bh_,bv_,path16_,path32_,pathRed16_,pathRed32_,pathWiScalar16_,pathWiScalar32_,pathWiVec16_,pathWiVec32_,pathSub4_16_,pathSub8_16_,pathSub16_16_,pathSub32_16_,pathSub4_32_,pathSub8_32_,pathSub16_32_,pathSub32_32_,wta16_,wta32_,wtaTile16_,wtaTile32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
 void OpenClSgm::buffer(cl_mem& b,size_t n){cl_int e;b=clCreateBuffer(ctx_,CL_MEM_READ_WRITE,n,nullptr,&e);check(e,"buffer allocation");bytes_+=n;}
 void OpenClSgm::launch(cl_kernel k,size_t count,size_t wg,int kind){size_t global=(count+wg-1)/wg*wg;cl_event event;auto t=Clock::now();cl_event pred=events_.empty()?nullptr:events_.back().first;check(clEnqueueNDRangeKernel(queue_,k,1,nullptr,&global,&wg,pred?1:0,pred?&pred:nullptr,&event),"launch");metrics_.enqueue_ms+=elapsed(t);events_.push_back({event,kind});++metrics_.launches;}
 void OpenClSgm::dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int N,int rows_h,int D,int dir,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling,int default_wg){
@@ -84,11 +84,31 @@ void OpenClSgm::dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_bu
   arg(k,11,p1);arg(k,12,p2);arg(k,13,int(debug));arg(k,14,int(carry));arg(k,15,int(save_rolling));
   launch(k,size_t(lines)*wg,wg,4+dir);
  }else if(mode==2||mode==3){
-  cl_kernel k=(mode==2)?(narrow?pathWiScalar16_:pathWiScalar32_):(narrow?pathWiVec16_:pathWiVec32_);
+  const bool use_vec=(mode==3&&D==128);
+  cl_kernel k=use_vec?(narrow?pathWiVec16_:pathWiVec32_):(narrow?pathWiScalar16_:pathWiScalar32_);
   arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,rolling_buf);arg(k,3,dbgL_);arg(k,4,dbgMin_);
   arg(k,5,N);arg(k,6,rows_h);arg(k,7,D);arg(k,8,dir);arg(k,9,start);arg(k,10,stop);
   arg(k,11,p1);arg(k,12,p2);arg(k,13,int(debug));arg(k,14,int(carry));arg(k,15,int(save_rolling));arg(k,16,lines);
   launch(k,size_t(lines),wg,4+dir);
+ }else if(mode==4){
+  const int sub_wg=env_int("SGBM_SGM_SUB_WG",std::min(wg,16));
+  if(sub_wg!=4&&sub_wg!=8&&sub_wg!=16&&sub_wg!=32)throw std::invalid_argument("invalid SGBM_SGM_SUB_WG: "+std::to_string(sub_wg));
+  if(wg<sub_wg||wg>128||(wg%sub_wg)!=0)throw std::invalid_argument("SGBM_SGM_WG must be in [sub_wg,128] and divisible by sub_wg");
+  if(D!=128){
+   cl_kernel k=narrow?pathRed16_:pathRed32_;
+   arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,rolling_buf);arg(k,3,dbgL_);arg(k,4,dbgMin_);
+   arg(k,5,N);arg(k,6,rows_h);arg(k,7,D);arg(k,8,dir);arg(k,9,start);arg(k,10,stop);
+   arg(k,11,p1);arg(k,12,p2);arg(k,13,int(debug));arg(k,14,int(carry));arg(k,15,int(save_rolling));
+   launch(k,size_t(lines)*sub_wg,sub_wg,4+dir);
+   return;
+  }
+  cl_kernel k=nullptr;
+  if(narrow)k=(sub_wg==4)?pathSub4_16_:(sub_wg==8)?pathSub8_16_:(sub_wg==16)?pathSub16_16_:pathSub32_16_;
+  else      k=(sub_wg==4)?pathSub4_32_:(sub_wg==8)?pathSub8_32_:(sub_wg==16)?pathSub16_32_:pathSub32_32_;
+  arg(k,0,cost_buf);arg(k,1,sum_buf);arg(k,2,rolling_buf);arg(k,3,dbgL_);arg(k,4,dbgMin_);
+  arg(k,5,N);arg(k,6,rows_h);arg(k,7,dir);arg(k,8,start);arg(k,9,stop);
+  arg(k,10,p1);arg(k,11,p2);arg(k,12,int(debug));arg(k,13,int(carry));arg(k,14,int(save_rolling));arg(k,15,lines);
+  launch(k,size_t(lines)*sub_wg,wg,4+dir);
  }else{
   throw std::invalid_argument("unsupported SGBM_SGM_MODE: "+std::to_string(mode));
  }

@@ -150,20 +150,8 @@ inline int hmin_i4(int4 v){int2 a=min(v.lo,v.hi);return min(a.x,a.y);}
 
 __kernel void path_wi_vec16(__global const short* C,__global short* S,__global short* rolling,
  __global short* debugL,__global int* debugMin,int N,int H,int D,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling,int lines) {
- int line=(int)get_global_id(0); if(line>=lines)return;
- if(D!=128){
-  short prev[512]; int side=0,other=256,m=0,has_pred=(start!=0)||(dir==2&&carry!=0);
-  if(has_pred){short vmin=32767;size_t rb=(size_t)line*D;for(int d=0;d<D;++d){short rv=rolling[rb+d];prev[d]=rv;vmin=min(vmin,rv);}m=(int)vmin;}
-  for(int pos=start;pos<stop;++pos){
-   int x=dir==2?line:(dir==1?N-1-pos:pos),y=dir==2?pos:line;size_t base=((size_t)y*N+x)*D;
-   short rmin=32767;int use_pred=(pos!=0)||(dir==2&&carry!=0);
-   for(int d=0;d<D;++d){int v=(int)C[base+d];if(use_pred){int b=min((int)prev[side+d],m+p2);if(d)b=min(b,(int)prev[side+d-1]+p1);if(d+1<D)b=min(b,(int)prev[side+d+1]+p1);v+=b-m;}prev[other+d]=(short)v;rmin=min(rmin,(short)v);S[base+d]=(short)(dir?(int)S[base+d]+v:v);if(debug)debugL[((size_t)dir*H*N*D)+base+d]=(short)v;}
-   m=(int)rmin;if(debug)debugMin[(size_t)dir*H*N+(size_t)y*N+x]=m;int t=side;side=other;other=t;
-  }
-  if(save_rolling){size_t rb=(size_t)line*D;for(int d=0;d<D;++d)rolling[rb+d]=prev[side+d];}
-  return;
- }
- if(start>=stop)return;
+ int line=(int)get_global_id(0); if(line>=lines||start>=stop)return;
+ (void)D;
  short8 q0,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,q11,q12,q13,q14,q15;
  short m=0; int pos=start;
  ptrdiff_t step_elems=(dir==2)?((ptrdiff_t)N*128):(dir==1?-128:128);
@@ -243,20 +231,8 @@ __kernel void path_wi_vec16(__global const short* C,__global short* S,__global s
 
 __kernel void path_wi_vec32(__global const int* C,__global int* S,__global int* rolling,
  __global int* debugL,__global int* debugMin,int N,int H,int D,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling,int lines) {
- int line=(int)get_global_id(0); if(line>=lines)return;
- if(D!=128){
-  int prev[512]; int side=0,other=256,m=0,has_pred=(start!=0)||(dir==2&&carry!=0);
-  if(has_pred){int vmin=2147483647;size_t rb=(size_t)line*D;for(int d=0;d<D;++d){int rv=rolling[rb+d];prev[d]=rv;vmin=min(vmin,rv);}m=vmin;}
-  for(int pos=start;pos<stop;++pos){
-   int x=dir==2?line:(dir==1?N-1-pos:pos),y=dir==2?pos:line;size_t base=((size_t)y*N+x)*D;
-   int rmin=2147483647,use_pred=(pos!=0)||(dir==2&&carry!=0);
-   for(int d=0;d<D;++d){int v=C[base+d];if(use_pred){int b=min(prev[side+d],m+p2);if(d)b=min(b,prev[side+d-1]+p1);if(d+1<D)b=min(b,prev[side+d+1]+p1);v+=b-m;}prev[other+d]=v;rmin=min(rmin,v);S[base+d]=dir?S[base+d]+v:v;if(debug)debugL[((size_t)dir*H*N*D)+base+d]=v;}
-   m=rmin;if(debug)debugMin[(size_t)dir*H*N+(size_t)y*N+x]=m;int t=side;side=other;other=t;
-  }
-  if(save_rolling){size_t rb=(size_t)line*D;for(int d=0;d<D;++d)rolling[rb+d]=prev[side+d];}
-  return;
- }
- if(start>=stop)return;
+ int line=(int)get_global_id(0); if(line>=lines||start>=stop)return;
+ (void)D;
  int4 q0,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,q11,q12,q13,q14,q15;
  int4 q16,q17,q18,q19,q20,q21,q22,q23,q24,q25,q26,q27,q28,q29,q30,q31;
  int m=0, pos=start;
@@ -322,6 +298,336 @@ __kernel void path_wi_vec32(__global const int* C,__global int* S,__global int* 
 }
 #undef SGM_WI_STEP_S8
 #undef SGM_WI_STEP_I4
+
+// Mode 4 (Experiments A, B4, E): Contiguous vectorized register-state sub-WG kernels
+// for D=128. SUB_WG lanes (4, 8, 16, or 32) collaborate on one scanline, and each WG
+// packs (wg / SUB_WG) independent scanlines (uniform barriers across active/inactive sub-groups).
+// Predecessor state stays 100% in registers; only boundary halos + lane rmin cross 1 barrier/pixel.
+inline short hmin_s4(short4 v){short2 a=min(v.lo,v.hi);return min(a.x,a.y);}
+inline short red_sub_s16(__local const short* p,int sub_wg){
+ if(sub_wg==4)return hmin_s4(vload4(0,p));
+ if(sub_wg==8)return hmin_s8(vload8(0,p));
+ if(sub_wg==16)return hmin_s8(min(vload8(0,p),vload8(1,p)));
+ return hmin_s8(min(min(vload8(0,p),vload8(1,p)),min(vload8(2,p),vload8(3,p))));
+}
+inline int red_sub_i32(__local const int* p,int sub_wg){
+ if(sub_wg==4)return hmin_i4(vload4(0,p));
+ if(sub_wg==8)return hmin_i4(min(vload4(0,p),vload4(1,p)));
+ if(sub_wg==16)return hmin_i4(min(min(vload4(0,p),vload4(1,p)),min(vload4(2,p),vload4(3,p))));
+ int4 a=min(min(vload4(0,p),vload4(1,p)),min(vload4(2,p),vload4(3,p)));
+ int4 b=min(min(vload4(4,p),vload4(5,p)),min(vload4(6,p),vload4(7,p)));
+ return hmin_i4(min(a,b));
+}
+
+#define SGM_VEC_STEP_S8(IDX,QV,LVAL,RVAL) \
+ {short next_c=QV.s7; \
+  short8 pm1=(short8)((LVAL),QV.s0,QV.s1,QV.s2,QV.s3,QV.s4,QV.s5,QV.s6); \
+  short8 pp1=(short8)(QV.s1,QV.s2,QV.s3,QV.s4,QV.s5,QV.s6,QV.s7,(RVAL)); \
+  short8 best=min(min(QV,vp2),min(pm1+vp1,pp1+vp1)); \
+  short8 cv=vload8((IDX),c_ptr)+(best-vm); \
+  QV=cv; vmin8=min(vmin8,cv); carry_l=next_c; \
+  if(dir)vstore8(vload8((IDX),s_ptr)+cv,(IDX),s_ptr); else vstore8(cv,(IDX),s_ptr); \
+  if(debug)vstore8(cv,(IDX),dbg_ptr);}
+
+#define SGM_VEC_STEP_I4(IDX,QV,LVAL,RVAL) \
+ {int next_c=QV.s3; \
+  int4 pm1=(int4)((LVAL),QV.s0,QV.s1,QV.s2); \
+  int4 pp1=(int4)(QV.s1,QV.s2,QV.s3,(RVAL)); \
+  int4 best=min(min(QV,vp2),min(pm1+vp1,pp1+vp1)); \
+  int4 cv=vload4((IDX),c_ptr)+(best-vm); \
+  QV=cv; vmin4=min(vmin4,cv); carry_l=next_c; \
+  if(dir)vstore4(vload4((IDX),s_ptr)+cv,(IDX),s_ptr); else vstore4(cv,(IDX),s_ptr); \
+  if(debug)vstore4(cv,(IDX),dbg_ptr);}
+
+#define DEFINE_SUBWG_S16(NAME,SUB_WG,DECL_Q,LOAD_ROLL,LOAD_INIT,REDUCE_Q,FIRST_Q,LAST_Q,STEP_Q,STORE_ROLL) \
+__kernel void NAME(__global const short* C,__global short* S,__global short* rolling, \
+ __global short* debugL,__global int* debugMin,int N,int H,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling,int lines) { \
+ if(start>=stop)return; \
+ int lid=(int)get_local_id(0), wg=(int)get_local_size(0); \
+ int sl=lid&(SUB_WG-1), sg_base=lid-sl; \
+ int line=(int)get_group_id(0)*(wg/SUB_WG)+(lid/SUB_WG); \
+ int active=(line<lines); \
+ __local short halo_L[2][128]; __local short halo_R[2][128]; __local short red[2][128]; \
+ DECL_Q \
+ short m=0, left_h=0, right_h=0, rmin=0; \
+ short vp1s=(short)p1, p2mp1=(short)(p2-p1), p2s=(short)p2; \
+ short8 vp1=(short8)(vp1s); \
+ int slot=0, pos=start; \
+ ptrdiff_t step_elems=(dir==2)?((ptrdiff_t)N*128):(dir==1?-128:128); \
+ int safe_line=active?line:0; \
+ int x0_pos=dir==2?safe_line:(dir==1?N-1-pos:pos), y0_pos=dir==2?pos:safe_line; \
+ size_t base0=((size_t)y0_pos*N+x0_pos)*128; \
+ __global const short* c_ptr=C+base0; __global short* s_ptr=S+base0; \
+ __global short* dbg_ptr=debug?(debugL+((size_t)dir*H*N*128)+base0):S; \
+ int has_pred=(start!=0)||(dir==2&&carry!=0); \
+ if(has_pred){ \
+  if(active){__global const short* r_ptr=rolling+(size_t)line*128; LOAD_ROLL REDUCE_Q} \
+  halo_L[0][lid]=FIRST_Q; halo_R[0][lid]=LAST_Q; red[0][lid]=rmin; \
+  barrier(CLK_LOCAL_MEM_FENCE); \
+  m=red_sub_s16(&red[0][sg_base],SUB_WG); \
+  short sent=m+p2mp1; \
+  left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[0][lid+1]:sent; \
+  slot=1; \
+ }else{ \
+  if(active){LOAD_INIT REDUCE_Q} \
+  if((pos+1<stop)||debug){ \
+   halo_L[0][lid]=FIRST_Q; halo_R[0][lid]=LAST_Q; red[0][lid]=rmin; \
+   barrier(CLK_LOCAL_MEM_FENCE); \
+   m=red_sub_s16(&red[0][sg_base],SUB_WG); \
+   short sent=m+p2mp1; \
+   left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[0][lid+1]:sent; \
+   if(debug&&active&&sl==0)debugMin[(size_t)dir*H*N+(size_t)y0_pos*N+x0_pos]=(int)m; \
+   slot=1; \
+  } \
+  ++pos; c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems; \
+ } \
+ for(;pos<stop;++pos){ \
+  if(active){ \
+   short carry_l=left_h; short8 vm=(short8)(m), vp2=(short8)((short)(m+p2s)), vmin8=(short8)(32767); \
+   (void)carry_l;(void)vmin8; \
+   STEP_Q \
+   REDUCE_Q \
+  } \
+  if((pos+1<stop)||debug){ \
+   halo_L[slot][lid]=FIRST_Q; halo_R[slot][lid]=LAST_Q; red[slot][lid]=rmin; \
+   barrier(CLK_LOCAL_MEM_FENCE); \
+   m=red_sub_s16(&red[slot][sg_base],SUB_WG); \
+   short sent=m+p2mp1; \
+   left_h=(sl>0)?halo_R[slot][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[slot][lid+1]:sent; \
+   if(debug&&active&&sl==0){int x=dir==2?line:(dir==1?N-1-pos:pos),y=dir==2?pos:line;debugMin[(size_t)dir*H*N+(size_t)y*N+x]=(int)m;} \
+   slot^=1; \
+  } \
+  c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems; \
+ } \
+ if(save_rolling&&active){__global short* r_ptr=rolling+(size_t)line*128; STORE_ROLL} \
+}
+
+// SUB_WG = 4 (32 disparities = 4 x short8 per lane)
+DEFINE_SUBWG_S16(path_sub4_16, 4,
+ short8 q0=(short8)(0); short8 q1=(short8)(0); short8 q2=(short8)(0); short8 q3=(short8)(0);,
+ {int b=sl*4;q0=vload8(b,r_ptr);q1=vload8(b+1,r_ptr);q2=vload8(b+2,r_ptr);q3=vload8(b+3,r_ptr);},
+ {int b=sl*4;q0=vload8(b,c_ptr);q1=vload8(b+1,c_ptr);q2=vload8(b+2,c_ptr);q3=vload8(b+3,c_ptr);
+  if(dir){vstore8(vload8(b,s_ptr)+q0,b,s_ptr);vstore8(vload8(b+1,s_ptr)+q1,b+1,s_ptr);vstore8(vload8(b+2,s_ptr)+q2,b+2,s_ptr);vstore8(vload8(b+3,s_ptr)+q3,b+3,s_ptr);}
+  else{vstore8(q0,b,s_ptr);vstore8(q1,b+1,s_ptr);vstore8(q2,b+2,s_ptr);vstore8(q3,b+3,s_ptr);}
+  if(debug){vstore8(q0,b,dbg_ptr);vstore8(q1,b+1,dbg_ptr);vstore8(q2,b+2,dbg_ptr);vstore8(q3,b+3,dbg_ptr);}},
+ {rmin=hmin_s8(min(min(q0,q1),min(q2,q3)));},
+ q0.s0, q3.s7,
+ {int b=sl*4; SGM_VEC_STEP_S8(b,q0,carry_l,q1.s0) SGM_VEC_STEP_S8(b+1,q1,carry_l,q2.s0) SGM_VEC_STEP_S8(b+2,q2,carry_l,q3.s0) SGM_VEC_STEP_S8(b+3,q3,carry_l,right_h)},
+ {int b=sl*4;vstore8(q0,b,r_ptr);vstore8(q1,b+1,r_ptr);vstore8(q2,b+2,r_ptr);vstore8(q3,b+3,r_ptr);})
+
+// SUB_WG = 8 (16 disparities = 2 x short8 per lane — exact Mali preferred_multiple=8)
+DEFINE_SUBWG_S16(path_sub8_16, 8,
+ short8 q0=(short8)(0); short8 q1=(short8)(0);,
+ {int b=sl*2;q0=vload8(b,r_ptr);q1=vload8(b+1,r_ptr);},
+ {int b=sl*2;q0=vload8(b,c_ptr);q1=vload8(b+1,c_ptr);
+  if(dir){vstore8(vload8(b,s_ptr)+q0,b,s_ptr);vstore8(vload8(b+1,s_ptr)+q1,b+1,s_ptr);}
+  else{vstore8(q0,b,s_ptr);vstore8(q1,b+1,s_ptr);}
+  if(debug){vstore8(q0,b,dbg_ptr);vstore8(q1,b+1,dbg_ptr);}},
+ {rmin=hmin_s8(min(q0,q1));},
+ q0.s0, q1.s7,
+ {int b=sl*2; SGM_VEC_STEP_S8(b,q0,carry_l,q1.s0) SGM_VEC_STEP_S8(b+1,q1,carry_l,right_h)},
+ {int b=sl*2;vstore8(q0,b,r_ptr);vstore8(q1,b+1,r_ptr);})
+
+// SUB_WG = 16 (8 disparities = 1 x short8 per lane)
+DEFINE_SUBWG_S16(path_sub16_16, 16,
+ short8 q0=(short8)(0);,
+ {q0=vload8(sl,r_ptr);},
+ {q0=vload8(sl,c_ptr);
+  if(dir)vstore8(vload8(sl,s_ptr)+q0,sl,s_ptr); else vstore8(q0,sl,s_ptr);
+  if(debug)vstore8(q0,sl,dbg_ptr);},
+ {rmin=hmin_s8(q0);},
+ q0.s0, q0.s7,
+ {SGM_VEC_STEP_S8(sl,q0,left_h,right_h)},
+ {vstore8(q0,sl,r_ptr);})
+
+// SUB_WG = 32 (4 disparities = 1 x short4 per lane)
+__kernel void path_sub32_16(__global const short* C,__global short* S,__global short* rolling,
+ __global short* debugL,__global int* debugMin,int N,int H,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling,int lines) {
+ if(start>=stop)return;
+ int lid=(int)get_local_id(0), wg=(int)get_local_size(0);
+ int sl=lid&31, sg_base=lid-sl;
+ int line=(int)get_group_id(0)*(wg/32)+(lid/32);
+ int active=(line<lines);
+ __local short halo_L[2][128]; __local short halo_R[2][128]; __local short red[2][128];
+ short4 q0=(short4)(0);
+ short m=0, left_h=0, right_h=0, rmin=0;
+ short vp1s=(short)p1, p2mp1=(short)(p2-p1), p2s=(short)p2;
+ short4 vp1=(short4)(vp1s);
+ int slot=0, pos=start;
+ ptrdiff_t step_elems=(dir==2)?((ptrdiff_t)N*128):(dir==1?-128:128);
+ int safe_line=active?line:0;
+ int x0_pos=dir==2?safe_line:(dir==1?N-1-pos:pos), y0_pos=dir==2?pos:safe_line;
+ size_t base0=((size_t)y0_pos*N+x0_pos)*128;
+ __global const short* c_ptr=C+base0; __global short* s_ptr=S+base0;
+ __global short* dbg_ptr=debug?(debugL+((size_t)dir*H*N*128)+base0):S;
+ int has_pred=(start!=0)||(dir==2&&carry!=0);
+ if(has_pred){
+  if(active){q0=vload4(sl,rolling+(size_t)line*128);rmin=hmin_s4(q0);}
+  halo_L[0][lid]=q0.s0; halo_R[0][lid]=q0.s3; red[0][lid]=rmin;
+  barrier(CLK_LOCAL_MEM_FENCE);
+  m=red_sub_s16(&red[0][sg_base],32);
+  short sent=m+p2mp1;
+  left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<32)?halo_L[0][lid+1]:sent;
+  slot=1;
+ }else{
+  if(active){
+   q0=vload4(sl,c_ptr);
+   if(dir)vstore4(vload4(sl,s_ptr)+q0,sl,s_ptr); else vstore4(q0,sl,s_ptr);
+   if(debug)vstore4(q0,sl,dbg_ptr);
+   rmin=hmin_s4(q0);
+  }
+  if((pos+1<stop)||debug){
+   halo_L[0][lid]=q0.s0; halo_R[0][lid]=q0.s3; red[0][lid]=rmin;
+   barrier(CLK_LOCAL_MEM_FENCE);
+   m=red_sub_s16(&red[0][sg_base],32);
+   short sent=m+p2mp1;
+   left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<32)?halo_L[0][lid+1]:sent;
+   if(debug&&active&&sl==0)debugMin[(size_t)dir*H*N+(size_t)y0_pos*N+x0_pos]=(int)m;
+   slot=1;
+  }
+  ++pos; c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems;
+ }
+ for(;pos<stop;++pos){
+  if(active){
+   short4 vm=(short4)(m), vp2=(short4)((short)(m+p2s));
+   short4 pm1=(short4)(left_h,q0.s0,q0.s1,q0.s2), pp1=(short4)(q0.s1,q0.s2,q0.s3,right_h);
+   short4 best=min(min(q0,vp2),min(pm1+vp1,pp1+vp1));
+   short4 cv=vload4(sl,c_ptr)+(best-vm);
+   q0=cv; rmin=hmin_s4(cv);
+   if(dir)vstore4(vload4(sl,s_ptr)+cv,sl,s_ptr); else vstore4(cv,sl,s_ptr);
+   if(debug)vstore4(cv,sl,dbg_ptr);
+  }
+  if((pos+1<stop)||debug){
+   halo_L[slot][lid]=q0.s0; halo_R[slot][lid]=q0.s3; red[slot][lid]=rmin;
+   barrier(CLK_LOCAL_MEM_FENCE);
+   m=red_sub_s16(&red[slot][sg_base],32);
+   short sent=m+p2mp1;
+   left_h=(sl>0)?halo_R[slot][lid-1]:sent; right_h=(sl+1<32)?halo_L[slot][lid+1]:sent;
+   if(debug&&active&&sl==0){int x=dir==2?line:(dir==1?N-1-pos:pos),y=dir==2?pos:line;debugMin[(size_t)dir*H*N+(size_t)y*N+x]=(int)m;}
+   slot^=1;
+  }
+  c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems;
+ }
+ if(save_rolling&&active)vstore4(q0,sl,rolling+(size_t)line*128);
+}
+
+#define DEFINE_SUBWG_I32(NAME,SUB_WG,DECL_Q,LOAD_ROLL,LOAD_INIT,REDUCE_Q,FIRST_Q,LAST_Q,STEP_Q,STORE_ROLL) \
+__kernel void NAME(__global const int* C,__global int* S,__global int* rolling, \
+ __global int* debugL,__global int* debugMin,int N,int H,int dir,int start,int stop,int p1,int p2,int debug,int carry,int save_rolling,int lines) { \
+ if(start>=stop)return; \
+ int lid=(int)get_local_id(0), wg=(int)get_local_size(0); \
+ int sl=lid&(SUB_WG-1), sg_base=lid-sl; \
+ int line=(int)get_group_id(0)*(wg/SUB_WG)+(lid/SUB_WG); \
+ int active=(line<lines); \
+ __local int halo_L[2][128]; __local int halo_R[2][128]; __local int red[2][128]; \
+ DECL_Q \
+ int m=0, left_h=0, right_h=0, rmin=0, p2mp1=p2-p1; \
+ int4 vp1=(int4)(p1); \
+ int slot=0, pos=start; \
+ ptrdiff_t step_elems=(dir==2)?((ptrdiff_t)N*128):(dir==1?-128:128); \
+ int safe_line=active?line:0; \
+ int x0_pos=dir==2?safe_line:(dir==1?N-1-pos:pos), y0_pos=dir==2?pos:safe_line; \
+ size_t base0=((size_t)y0_pos*N+x0_pos)*128; \
+ __global const int* c_ptr=C+base0; __global int* s_ptr=S+base0; \
+ __global int* dbg_ptr=debug?(debugL+((size_t)dir*H*N*128)+base0):S; \
+ int has_pred=(start!=0)||(dir==2&&carry!=0); \
+ if(has_pred){ \
+  if(active){__global const int* r_ptr=rolling+(size_t)line*128; LOAD_ROLL REDUCE_Q} \
+  halo_L[0][lid]=FIRST_Q; halo_R[0][lid]=LAST_Q; red[0][lid]=rmin; \
+  barrier(CLK_LOCAL_MEM_FENCE); \
+  m=red_sub_i32(&red[0][sg_base],SUB_WG); \
+  int sent=m+p2mp1; \
+  left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[0][lid+1]:sent; \
+  slot=1; \
+ }else{ \
+  if(active){LOAD_INIT REDUCE_Q} \
+  if((pos+1<stop)||debug){ \
+   halo_L[0][lid]=FIRST_Q; halo_R[0][lid]=LAST_Q; red[0][lid]=rmin; \
+   barrier(CLK_LOCAL_MEM_FENCE); \
+   m=red_sub_i32(&red[0][sg_base],SUB_WG); \
+   int sent=m+p2mp1; \
+   left_h=(sl>0)?halo_R[0][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[0][lid+1]:sent; \
+   if(debug&&active&&sl==0)debugMin[(size_t)dir*H*N+(size_t)y0_pos*N+x0_pos]=m; \
+   slot=1; \
+  } \
+  ++pos; c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems; \
+ } \
+ for(;pos<stop;++pos){ \
+  if(active){ \
+   int carry_l=left_h; int4 vm=(int4)(m), vp2=(int4)(m+p2), vmin4=(int4)(2147483647); \
+   (void)carry_l;(void)vmin4; \
+   STEP_Q \
+   REDUCE_Q \
+  } \
+  if((pos+1<stop)||debug){ \
+   halo_L[slot][lid]=FIRST_Q; halo_R[slot][lid]=LAST_Q; red[slot][lid]=rmin; \
+   barrier(CLK_LOCAL_MEM_FENCE); \
+   m=red_sub_i32(&red[slot][sg_base],SUB_WG); \
+   int sent=m+p2mp1; \
+   left_h=(sl>0)?halo_R[slot][lid-1]:sent; right_h=(sl+1<SUB_WG)?halo_L[slot][lid+1]:sent; \
+   if(debug&&active&&sl==0){int x=dir==2?line:(dir==1?N-1-pos:pos),y=dir==2?pos:line;debugMin[(size_t)dir*H*N+(size_t)y*N+x]=m;} \
+   slot^=1; \
+  } \
+  c_ptr+=step_elems; s_ptr+=step_elems; if(debug)dbg_ptr+=step_elems; \
+ } \
+ if(save_rolling&&active){__global int* r_ptr=rolling+(size_t)line*128; STORE_ROLL} \
+}
+
+#define SGM_SUB_INIT_I4(O,Q) if(dir)vstore4(vload4(b+(O),s_ptr)+(Q),b+(O),s_ptr);else vstore4((Q),b+(O),s_ptr); if(debug)vstore4((Q),b+(O),dbg_ptr);
+
+// SUB_WG = 4 (32 disparities = 8 x int4 per lane)
+DEFINE_SUBWG_I32(path_sub4_32, 4,
+ int4 q0=(int4)(0); int4 q1=(int4)(0); int4 q2=(int4)(0); int4 q3=(int4)(0); int4 q4=(int4)(0); int4 q5=(int4)(0); int4 q6=(int4)(0); int4 q7=(int4)(0);,
+ {int b=sl*8;q0=vload4(b,r_ptr);q1=vload4(b+1,r_ptr);q2=vload4(b+2,r_ptr);q3=vload4(b+3,r_ptr);q4=vload4(b+4,r_ptr);q5=vload4(b+5,r_ptr);q6=vload4(b+6,r_ptr);q7=vload4(b+7,r_ptr);},
+ {int b=sl*8;q0=vload4(b,c_ptr);q1=vload4(b+1,c_ptr);q2=vload4(b+2,c_ptr);q3=vload4(b+3,c_ptr);q4=vload4(b+4,c_ptr);q5=vload4(b+5,c_ptr);q6=vload4(b+6,c_ptr);q7=vload4(b+7,c_ptr);
+  SGM_SUB_INIT_I4(0,q0) SGM_SUB_INIT_I4(1,q1) SGM_SUB_INIT_I4(2,q2) SGM_SUB_INIT_I4(3,q3) SGM_SUB_INIT_I4(4,q4) SGM_SUB_INIT_I4(5,q5) SGM_SUB_INIT_I4(6,q6) SGM_SUB_INIT_I4(7,q7)},
+ {rmin=hmin_i4(min(min(min(q0,q1),min(q2,q3)),min(min(q4,q5),min(q6,q7))));},
+ q0.s0, q7.s3,
+ {int b=sl*8; SGM_VEC_STEP_I4(b,q0,carry_l,q1.s0) SGM_VEC_STEP_I4(b+1,q1,carry_l,q2.s0) SGM_VEC_STEP_I4(b+2,q2,carry_l,q3.s0) SGM_VEC_STEP_I4(b+3,q3,carry_l,q4.s0) SGM_VEC_STEP_I4(b+4,q4,carry_l,q5.s0) SGM_VEC_STEP_I4(b+5,q5,carry_l,q6.s0) SGM_VEC_STEP_I4(b+6,q6,carry_l,q7.s0) SGM_VEC_STEP_I4(b+7,q7,carry_l,right_h)},
+ {int b=sl*8;vstore4(q0,b,r_ptr);vstore4(q1,b+1,r_ptr);vstore4(q2,b+2,r_ptr);vstore4(q3,b+3,r_ptr);vstore4(q4,b+4,r_ptr);vstore4(q5,b+5,r_ptr);vstore4(q6,b+6,r_ptr);vstore4(q7,b+7,r_ptr);})
+
+// SUB_WG = 8 (16 disparities = 4 x int4 per lane)
+DEFINE_SUBWG_I32(path_sub8_32, 8,
+ int4 q0=(int4)(0); int4 q1=(int4)(0); int4 q2=(int4)(0); int4 q3=(int4)(0);,
+ {int b=sl*4;q0=vload4(b,r_ptr);q1=vload4(b+1,r_ptr);q2=vload4(b+2,r_ptr);q3=vload4(b+3,r_ptr);},
+ {int b=sl*4;q0=vload4(b,c_ptr);q1=vload4(b+1,c_ptr);q2=vload4(b+2,c_ptr);q3=vload4(b+3,c_ptr);
+  SGM_SUB_INIT_I4(0,q0) SGM_SUB_INIT_I4(1,q1) SGM_SUB_INIT_I4(2,q2) SGM_SUB_INIT_I4(3,q3)},
+ {rmin=hmin_i4(min(min(q0,q1),min(q2,q3)));},
+ q0.s0, q3.s3,
+ {int b=sl*4; SGM_VEC_STEP_I4(b,q0,carry_l,q1.s0) SGM_VEC_STEP_I4(b+1,q1,carry_l,q2.s0) SGM_VEC_STEP_I4(b+2,q2,carry_l,q3.s0) SGM_VEC_STEP_I4(b+3,q3,carry_l,right_h)},
+ {int b=sl*4;vstore4(q0,b,r_ptr);vstore4(q1,b+1,r_ptr);vstore4(q2,b+2,r_ptr);vstore4(q3,b+3,r_ptr);})
+
+// SUB_WG = 16 (8 disparities = 2 x int4 per lane)
+DEFINE_SUBWG_I32(path_sub16_32, 16,
+ int4 q0=(int4)(0); int4 q1=(int4)(0);,
+ {int b=sl*2;q0=vload4(b,r_ptr);q1=vload4(b+1,r_ptr);},
+ {int b=sl*2;q0=vload4(b,c_ptr);q1=vload4(b+1,c_ptr);
+  if(dir){vstore4(vload4(b,s_ptr)+q0,b,s_ptr);vstore4(vload4(b+1,s_ptr)+q1,b+1,s_ptr);}
+  else{vstore4(q0,b,s_ptr);vstore4(q1,b+1,s_ptr);}
+  if(debug){vstore4(q0,b,dbg_ptr);vstore4(q1,b+1,dbg_ptr);}},
+ {rmin=hmin_i4(min(q0,q1));},
+ q0.s0, q1.s3,
+ {int b=sl*2; SGM_VEC_STEP_I4(b,q0,carry_l,q1.s0) SGM_VEC_STEP_I4(b+1,q1,carry_l,right_h)},
+ {int b=sl*2;vstore4(q0,b,r_ptr);vstore4(q1,b+1,r_ptr);})
+
+#undef SGM_SUB_INIT_I4
+
+// SUB_WG = 32 (4 disparities = 1 x int4 per lane)
+DEFINE_SUBWG_I32(path_sub32_32, 32,
+ int4 q0=(int4)(0);,
+ {q0=vload4(sl,r_ptr);},
+ {q0=vload4(sl,c_ptr);
+  if(dir)vstore4(vload4(sl,s_ptr)+q0,sl,s_ptr); else vstore4(q0,sl,s_ptr);
+  if(debug)vstore4(q0,sl,dbg_ptr);},
+ {rmin=hmin_i4(q0);},
+ q0.s0, q0.s3,
+ {SGM_VEC_STEP_I4(sl,q0,left_h,right_h)},
+ {vstore4(q0,sl,r_ptr);})
+
+#undef SGM_VEC_STEP_S8
+#undef SGM_VEC_STEP_I4
+#undef DEFINE_SUBWG_S16
+#undef DEFINE_SUBWG_I32
 
 // layout0: one work-item/pixel. layout1: WG/pixel, stable (cost,index) reduction.
 #define WTA_KERNEL(NAME,T) \

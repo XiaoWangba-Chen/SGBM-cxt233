@@ -18,7 +18,9 @@ public:
  const std::vector<int32_t>& sum32()const{return host32_;}
 private:
  std::shared_ptr<OpenClRuntime> runtime_;cl_device_id device_{};cl_context ctx_{};cl_command_queue queue_{};cl_program program_{};
- cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{},wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
+ cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{};
+ cl_kernel pathSub4_16_{},pathSub8_16_{},pathSub16_16_{},pathSub32_16_{},pathSub4_32_{},pathSub8_32_{},pathSub16_32_{},pathSub32_32_{};
+ cl_kernel wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
  cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},sum_{},rolling_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
  std::vector<int16_t>host16_;std::vector<int32_t>host32_;
  std::vector<std::pair<cl_event,int>>events_;
