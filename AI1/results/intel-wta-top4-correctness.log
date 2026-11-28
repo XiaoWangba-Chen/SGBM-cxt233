@@ -1,0 +1,22 @@
+OpenCL SGM selected=Intel(R) UHD Graphics OpenCL C1.2, explicit no fallback
+OpenCL device version=OpenCL 3.0 NEO  driver=25.18.33578 C=OpenCL C 1.2 
+OpenCL limits compute_units=16 max_wg=512 global_mem=14913499136 max_alloc=4294959104 local_mem=65536 local_type=1 unified=yes max_items=512,512,512
+OpenCL kernel=bt max_wg=512 local_mem=0 private_mem=0 preferred_multiple=32
+OpenCL kernel=bt_vec4 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=box_h max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=box_h_vec4 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=box_v max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=path16 max_wg=512 local_mem=3072 private_mem=0 preferred_multiple=64
+OpenCL kernel=path32 max_wg=512 local_mem=3072 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta16 max_wg=512 local_mem=2048 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta32 max_wg=512 local_mem=2048 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta_top4_16 max_wg=512 local_mem=8192 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta_top4_32 max_wg=512 local_mem=8192 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta_tile16 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta_tile32 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta_tile_top4_16 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=wta_tile_top4_32 max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=box_h_stream max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=feature_center max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+OpenCL kernel=feature_bounds max_wg=512 local_mem=0 private_mem=0 preferred_multiple=64
+PASS crafted WTA pixels=18180 ties=187 negative_subpixel=1569 positive_subpixel=1525 rejected=2620 narrow/wide layouts0/1 exact

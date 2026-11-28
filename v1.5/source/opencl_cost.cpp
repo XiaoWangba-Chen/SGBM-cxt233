@@ -22,11 +22,11 @@ OpenClCost::OpenClCost(){
  std::ifstream f(SGBM_CL_SOURCE);std::string src((std::istreambuf_iterator<char>(f)),{});if(src.empty())throw std::runtime_error("OpenCL kernel source missing");const char*s=src.c_str();
  program_=clCreateProgramWithSource(context_,1,&s,nullptr,&e);check(e,"program");e=clBuildProgram(program_,1,&device_,"-cl-std=CL1.2",nullptr,nullptr);
  if(e){size_t z;clGetProgramBuildInfo(program_,device_,CL_PROGRAM_BUILD_LOG,0,nullptr,&z);std::string log(z,'\0');clGetProgramBuildInfo(program_,device_,CL_PROGRAM_BUILD_LOG,z,log.data(),nullptr);throw std::runtime_error("OpenCL build: "+log);}
- bt_=clCreateKernel(program_,"bt",&e);check(e,"bt kernel");horizontal_=clCreateKernel(program_,"box_h",&e);check(e,"horizontal kernel");vertical_=clCreateKernel(program_,"box_v",&e);check(e,"vertical kernel");
+ bt_=clCreateKernel(program_,"bt",&e);check(e,"bt kernel");btVec4_=clCreateKernel(program_,"bt_vec4",&e);check(e,"bt_vec4 kernel");horizontal_=clCreateKernel(program_,"box_h",&e);check(e,"horizontal kernel");horizontalVec4_=clCreateKernel(program_,"box_h_vec4",&e);check(e,"box_h_vec4 kernel");vertical_=clCreateKernel(program_,"box_v",&e);check(e,"vertical kernel");
  std::cerr<<"OpenCL selected="<<device_name<<" CL1.2 explicit backend\n";
 }
 void OpenClCost::clear_buffers(){for(auto&s:slots_){if(s.ready){clReleaseEvent(s.ready);s.ready=nullptr;}for(auto*p:{&s.raw,&s.horizontal,&s.output})if(*p){clReleaseMemObject(*p);*p=nullptr;}}for(auto*p:{&source_,&target_})if(*p){clReleaseMemObject(*p);*p=nullptr;}device_bytes_=0;}
-OpenClCost::~OpenClCost(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.handle);clear_buffers();if(bt_)clReleaseKernel(bt_);if(horizontal_)clReleaseKernel(horizontal_);if(vertical_)clReleaseKernel(vertical_);if(program_)clReleaseProgram(program_);if(queue_)clReleaseCommandQueue(queue_);if(context_)clReleaseContext(context_);}
+OpenClCost::~OpenClCost(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.handle);clear_buffers();if(bt_)clReleaseKernel(bt_);if(btVec4_)clReleaseKernel(btVec4_);if(horizontal_)clReleaseKernel(horizontal_);if(horizontalVec4_)clReleaseKernel(horizontalVec4_);if(vertical_)clReleaseKernel(vertical_);if(program_)clReleaseProgram(program_);if(queue_)clReleaseCommandQueue(queue_);if(context_)clReleaseContext(context_);}
 void OpenClCost::allocate(int w,int h,int mind,int d,int k,bool block,int tile,bool compact){
  if(w_==w&&h_==h&&min_==mind&&d_==d&&k_==k&&block_==block&&tile_==tile&&compact_==compact)return;
  clear_buffers();w_=w;h_=h;d_=d;k_=k;min_=mind;block_=block;compact_=compact;tile_=tile;x0_=std::max(0,mind+d-1);n_=std::min(w,w+mind)-x0_;if(n_<=0)throw std::runtime_error("OpenCL invalid valid interval");
@@ -37,10 +37,13 @@ void OpenClCost::allocate(int w,int h,int mind,int d,int k,bool block,int tile,b
 void OpenClCost::launch(cl_kernel kernel,size_t count,int kind){size_t l=wg_,g=(count+l-1)/l*l;cl_event ev;auto t=Clock::now();check(clEnqueueNDRangeKernel(queue_,kernel,1,nullptr,&g,&l,0,nullptr,&ev),"launch");metrics_.enqueue_ms+=ms(t);events_.push_back({ev,kind});++metrics_.launches;}
 void OpenClCost::enqueue(int index,int y,bool read){
  auto&s=slots_[index];if(s.ready){clReleaseEvent(s.ready);s.ready=nullptr;}s.y=y;s.rows=std::min(tile_,h_-y);int radius=block_?k_/2:0,rawrows=s.rows+2*radius;
- arg(bt_,0,source_);arg(bt_,1,target_);arg(bt_,2,s.raw);arg(bt_,3,w_);arg(bt_,4,h_);arg(bt_,5,n_);arg(bt_,6,d_);arg(bt_,7,x0_);arg(bt_,8,min_);arg(bt_,9,y);arg(bt_,10,rawrows);arg(bt_,11,radius);arg(bt_,12,layout_);
- const int reverse=0;arg(bt_,13,reverse);
- launch(bt_,size_t(rawrows)*n_*((d_+layout_-1)/layout_),1);
- if(block_){arg(horizontal_,0,s.raw);arg(horizontal_,1,s.horizontal);arg(horizontal_,2,n_);arg(horizontal_,3,d_);arg(horizontal_,4,rawrows);arg(horizontal_,5,radius);launch(horizontal_,size_t(rawrows)*n_*d_,10);
+ const bool ai1bt=std::getenv("AI1_BT_VEC4")&&d_%4==0;
+ if(ai1bt){arg(btVec4_,0,source_);arg(btVec4_,1,target_);arg(btVec4_,2,s.raw);arg(btVec4_,3,w_);arg(btVec4_,4,h_);arg(btVec4_,5,n_);arg(btVec4_,6,d_);arg(btVec4_,7,x0_);arg(btVec4_,8,min_);arg(btVec4_,9,y);arg(btVec4_,10,rawrows);arg(btVec4_,11,radius);arg(btVec4_,12,0);launch(btVec4_,size_t(rawrows)*n_*(d_/4),1);}
+ else {arg(bt_,0,source_);arg(bt_,1,target_);arg(bt_,2,s.raw);arg(bt_,3,w_);arg(bt_,4,h_);arg(bt_,5,n_);arg(bt_,6,d_);arg(bt_,7,x0_);arg(bt_,8,min_);arg(bt_,9,y);arg(bt_,10,rawrows);arg(bt_,11,radius);arg(bt_,12,layout_);
+ const int reverse=0;arg(bt_,13,reverse);launch(bt_,size_t(rawrows)*n_*((d_+layout_-1)/layout_),1);}
+ if(block_){const bool ai1block=std::getenv("AI1_BLOCK_VEC4")&&d_%4==0;
+ if(ai1block){arg(horizontalVec4_,0,s.raw);arg(horizontalVec4_,1,s.horizontal);arg(horizontalVec4_,2,n_);arg(horizontalVec4_,3,d_);arg(horizontalVec4_,4,rawrows);arg(horizontalVec4_,5,radius);launch(horizontalVec4_,size_t(rawrows)*n_*(d_/4),10);}
+ else {arg(horizontal_,0,s.raw);arg(horizontal_,1,s.horizontal);arg(horizontal_,2,n_);arg(horizontal_,3,d_);arg(horizontal_,4,rawrows);arg(horizontal_,5,radius);launch(horizontal_,size_t(rawrows)*n_*d_,10);}
  arg(vertical_,0,s.horizontal);arg(vertical_,1,s.output);arg(vertical_,2,n_);arg(vertical_,3,d_);arg(vertical_,4,s.rows);arg(vertical_,5,radius);arg(vertical_,6,int(compact_));launch(vertical_,size_t(s.rows)*n_*d_,11);}
  if(read){cl_event ev;size_t z=size_t(s.rows)*n_*d_*(block_?(compact_?2:4):1);auto t=Clock::now();check(clEnqueueReadBuffer(queue_,block_?s.output:s.raw,CL_FALSE,0,z,block_?(compact_?static_cast<void*>(s.compact.data()):static_cast<void*>(s.block.data())):static_cast<void*>(s.bt.data()),0,nullptr,&ev),"read");metrics_.enqueue_ms+=ms(t);events_.push_back({ev,3});s.ready=ev;clRetainEvent(ev);metrics_.d2h_bytes+=z;++metrics_.reads;}
 }

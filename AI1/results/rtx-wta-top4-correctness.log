@@ -1,0 +1,22 @@
+OpenCL SGM selected=NVIDIA GeForce RTX 4060 Laptop GPU OpenCL C1.2, explicit no fallback
+OpenCL device version=OpenCL 3.0 CUDA driver=570.211.01 C=OpenCL C 1.2 
+OpenCL limits compute_units=24 max_wg=1024 global_mem=8195211264 max_alloc=2048802816 local_mem=49152 local_type=1 unified=no max_items=1024,1024,64
+OpenCL kernel=bt max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=bt_vec4 max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=box_h max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=box_h_vec4 max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=box_v max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=path16 max_wg=256 local_mem=3076 private_mem=0 preferred_multiple=32
+OpenCL kernel=path32 max_wg=256 local_mem=3076 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta16 max_wg=256 local_mem=2052 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta32 max_wg=256 local_mem=2052 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta_top4_16 max_wg=256 local_mem=8196 private_mem=64 preferred_multiple=32
+OpenCL kernel=wta_top4_32 max_wg=256 local_mem=8196 private_mem=64 preferred_multiple=32
+OpenCL kernel=wta_tile16 max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta_tile32 max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=wta_tile_top4_16 max_wg=256 local_mem=1 private_mem=32 preferred_multiple=32
+OpenCL kernel=wta_tile_top4_32 max_wg=256 local_mem=1 private_mem=32 preferred_multiple=32
+OpenCL kernel=box_h_stream max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=feature_center max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+OpenCL kernel=feature_bounds max_wg=256 local_mem=1 private_mem=0 preferred_multiple=32
+PASS crafted WTA pixels=18180 ties=187 negative_subpixel=1569 positive_subpixel=1525 rejected=2620 narrow/wide layouts0/1 exact

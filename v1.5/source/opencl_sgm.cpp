@@ -57,11 +57,11 @@ OpenClSgm::OpenClSgm(){
  cl_uint n;check(clGetPlatformIDs(0,nullptr,&n),"platform count");std::vector<cl_platform_id> ps(n);check(clGetPlatformIDs(n,ps.data(),nullptr),"platforms");const char* want=getenv("SGBM_CL_DEVICE");
  for(auto p:ps){cl_uint m=0;if(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,0,nullptr,&m))continue;std::vector<cl_device_id>ds(m);check(clGetDeviceIDs(p,CL_DEVICE_TYPE_GPU,m,ds.data(),nullptr),"devices");for(auto d:ds)if((!want&&!device_)||(want&&name(d).find(want)!=std::string::npos)){device_=d;if(!want)break;}if(device_)break;}
  if(!device_)throw std::runtime_error("OpenCL GPU selection failed (SGM; no fallback)");runtime_=make_runtime(device_);ctx_=runtime_->context;program_=runtime_->program;cl_int e;queue_=clCreateCommandQueue(ctx_,device_,CL_QUEUE_PROFILING_ENABLE,&e);check(e,"queue");
- for(auto pair:{std::make_pair(&bt_,"bt"),{&bh_,"box_h"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
- std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{bh_,"box_h"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
+ for(auto pair:{std::make_pair(&bt_,"bt"),{&btVec4_,"bt_vec4"},{&bh_,"box_h"},{&bhVec4_,"box_h_vec4"},{&bv_,"box_v"},{&path16_,"path16"},{&path32_,"path32"},{&wta16_,"wta16"},{&wta32_,"wta32"},{&wtaTop4_16_,"wta_top4_16"},{&wtaTop4_32_,"wta_top4_32"},{&wtaTile16_,"wta_tile16"},{&wtaTile32_,"wta_tile32"},{&wtaTileTop4_16_,"wta_tile_top4_16"},{&wtaTileTop4_32_,"wta_tile_top4_32"},{&bhStream_,"box_h_stream"},{&feature_center_,"feature_center"},{&feature_bounds_,"feature_bounds"}}){*pair.first=clCreateKernel(program_,pair.second,&e);check(e,"kernel");}
+ std::cerr<<"OpenCL SGM selected="<<name(device_)<<" OpenCL C1.2, explicit no fallback\n";report_device(device_);for(auto pair:{std::pair<cl_kernel,const char*>{bt_,"bt"},{btVec4_,"bt_vec4"},{bh_,"box_h"},{bhVec4_,"box_h_vec4"},{bv_,"box_v"},{path16_,"path16"},{path32_,"path32"},{wta16_,"wta16"},{wta32_,"wta32"},{wtaTop4_16_,"wta_top4_16"},{wtaTop4_32_,"wta_top4_32"},{wtaTile16_,"wta_tile16"},{wtaTile32_,"wta_tile32"},{wtaTileTop4_16_,"wta_tile_top4_16"},{wtaTileTop4_32_,"wta_tile_top4_32"},{bhStream_,"box_h_stream"},{feature_center_,"feature_center"},{feature_bounds_,"feature_bounds"}})report_kernel(device_,pair.first,pair.second);if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
 }
 void OpenClSgm::clear(){for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&sum_,&rolling_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
-OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,bh_,bv_,path16_,path32_,wta16_,wta32_,wtaTile16_,wtaTile32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
+OpenClSgm::~OpenClSgm(){if(queue_)clFinish(queue_);for(auto e:events_)clReleaseEvent(e.first);clear();for(auto k:{bt_,btVec4_,bh_,bhVec4_,bv_,path16_,path32_,wta16_,wta32_,wtaTop4_16_,wtaTop4_32_,wtaTile16_,wtaTile32_,wtaTileTop4_16_,wtaTileTop4_32_,bhStream_,feature_center_,feature_bounds_})if(k)clReleaseKernel(k);if(queue_)clReleaseCommandQueue(queue_);runtime_.reset();ctx_=nullptr;program_=nullptr;}
 void OpenClSgm::buffer(cl_mem& b,size_t n){cl_int e;b=clCreateBuffer(ctx_,CL_MEM_READ_WRITE,n,nullptr,&e);check(e,"buffer allocation");bytes_+=n;}
 void OpenClSgm::launch(cl_kernel k,size_t count,size_t wg,int kind){size_t global=(count+wg-1)/wg*wg;cl_event event;auto t=Clock::now();cl_event pred=events_.empty()?nullptr:events_.back().first;check(clEnqueueNDRangeKernel(queue_,k,1,nullptr,&global,&wg,pred?1:0,pred?&pred:nullptr,&event),"launch");metrics_.enqueue_ms+=elapsed(t);events_.push_back({event,kind});++metrics_.launches;}
 void OpenClSgm::read(cl_mem b,void* dst,size_t n,bool measured){cl_event ev;auto t=Clock::now();cl_event pred=events_.empty()?nullptr:events_.back().first;check(clEnqueueReadBuffer(queue_,b,CL_FALSE,0,n,dst,pred?1:0,pred?&pred:nullptr,&ev),"read");metrics_.enqueue_ms+=elapsed(t);events_.push_back({ev,measured?3:9});if(measured){metrics_.d2h_bytes+=n;++metrics_.reads;}}
@@ -137,17 +137,21 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
 #else
  cl_mem sum_buffer=sum_;
 #endif
+ const bool useBtVec4=std::getenv("AI1_BT_VEC4")&&std::string(std::getenv("AI1_BT_VEC4"))=="1"&&D%4==0;
+ const bool useBlockVec4=std::getenv("AI1_BLOCK_VEC4")&&std::string(std::getenv("AI1_BLOCK_VEC4"))=="1"&&D%4==0;
+ const bool useWtaTop4=std::getenv("AI1_WTA_TOP4")&&std::string(std::getenv("AI1_WTA_TOP4"))=="1";
  if(streaming){
   const size_t rollingBytes=size_t(std::max(streamTile,N))*D*sz;const uint8_t zero=0;cl_event init{};cl_event pred=events_.empty()?nullptr:events_.back().first;auto enq=Clock::now();check(clEnqueueFillBuffer(queue_,rolling_,&zero,sizeof(zero),0,rollingBytes,pred?1:0,pred?&pred:nullptr,&init),"stream rolling init");metrics_.enqueue_ms+=elapsed(enq);events_.push_back({init,8});
-  cl_kernel path=narrow?path16_:path32_;cl_kernel wta=narrow?wtaTile16_:wtaTile32_;
+  cl_kernel path=narrow?path16_:path32_;cl_kernel wta=useWtaTop4?(narrow?wtaTileTop4_16_:wtaTileTop4_32_):(narrow?wtaTile16_:wtaTile32_);
   auto copy_device=[&](cl_mem src,size_t srcOffset,cl_mem dst,size_t dstOffset,size_t n){cl_event ev;cl_event p=events_.empty()?nullptr:events_.back().first;auto tic=Clock::now();check(clEnqueueCopyBuffer(queue_,src,dst,srcOffset,dstOffset,n,p?1:0,p?&p:nullptr,&ev),"stream device copy");metrics_.enqueue_ms+=elapsed(tic);events_.push_back({ev,8});metrics_.device_copy_bytes+=n;++metrics_.device_copies;};
   const size_t rowBytes=size_t(N)*D*sizeof(cl_ushort);int tileIndex=0;
   if(debug){debug->cost.resize(count);debug->sum.resize(count);debug->directions.assign(3,std::vector<int32_t>(count));debug->minima.resize(3*size_t(H)*N);}
   for(int rowBase=0;rowBase<H;rowBase+=streamTile,++tileIndex){const int tileRows=std::min(streamTile,H-rowBase);const bool carryHalo=streamRing&&tileIndex>0;const int btRows=tileRows+((!streamRing||tileIndex==0)?2*r:0);const int hRows=btRows;const size_t tileCount=size_t(tileRows)*N*D,tileHalo=size_t(hRows)*N*D;
    if(carryHalo)copy_device(haloRing_,0,horizontal_,0,size_t(2*r)*rowBytes);
-   arg(bt_,0,source_features);arg(bt_,1,target_features);arg(bt_,2,bt_scratch_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,carryHalo?rowBase+2*r:rowBase);arg(bt_,10,btRows);arg(bt_,11,r);arg(bt_,12,layout);arg(bt_,13,1);
-   launch(bt_,size_t(btRows)*N*((D+layout-1)/layout),wg,1);metrics_.bt_rows+=btRows;
+   if(useBtVec4){arg(btVec4_,0,source_features);arg(btVec4_,1,target_features);arg(btVec4_,2,bt_scratch_);arg(btVec4_,3,W);arg(btVec4_,4,H);arg(btVec4_,5,N);arg(btVec4_,6,D);arg(btVec4_,7,x0);arg(btVec4_,8,c.minimum_disparity);arg(btVec4_,9,carryHalo?rowBase+2*r:rowBase);arg(btVec4_,10,btRows);arg(btVec4_,11,r);arg(btVec4_,12,1);launch(btVec4_,size_t(btRows)*N*D/4,wg,1);}
+   else{arg(bt_,0,source_features);arg(bt_,1,target_features);arg(bt_,2,bt_scratch_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,carryHalo?rowBase+2*r:rowBase);arg(bt_,10,btRows);arg(bt_,11,r);arg(bt_,12,layout);arg(bt_,13,1);launch(bt_,size_t(btRows)*N*((D+layout-1)/layout),wg,1);}metrics_.bt_rows+=btRows;
    if(streamRing){arg(bhStream_,0,bt_scratch_);arg(bhStream_,1,horizontal_);arg(bhStream_,2,N);arg(bhStream_,3,D);arg(bhStream_,4,btRows);arg(bhStream_,5,r);arg(bhStream_,6,carryHalo?2*r:0);launch(bhStream_,size_t(btRows)*N*D,wg,10);}
+   else if(useBlockVec4){arg(bhVec4_,0,bt_scratch_);arg(bhVec4_,1,horizontal_);arg(bhVec4_,2,N);arg(bhVec4_,3,D);arg(bhVec4_,4,hRows);arg(bhVec4_,5,r);launch(bhVec4_,tileHalo/4,wg,10);}
    else{arg(bh_,0,bt_scratch_);arg(bh_,1,horizontal_);arg(bh_,2,N);arg(bh_,3,D);arg(bh_,4,hRows);arg(bh_,5,r);launch(bh_,tileHalo,wg,10);}
    metrics_.horizontal_rows+=btRows;if(!streamRing&&tileIndex>0)metrics_.halo_repeat_rows+=2*r;
    arg(bv_,0,horizontal_);arg(bv_,1,cost_);arg(bv_,2,N);arg(bv_,3,D);arg(bv_,4,tileRows);arg(bv_,5,r);arg(bv_,6,int(narrow));launch(bv_,tileCount,wg,11);
@@ -166,9 +170,10 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
   if(diag)diag->unique=disp.clone();
   return metrics_;
  }
- arg(bt_,0,source_features);arg(bt_,1,target_features);arg(bt_,2,bt_scratch_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,0);arg(bt_,10,rows);arg(bt_,11,r);arg(bt_,12,layout);arg(bt_,13,1);
- launch(bt_,size_t(rows)*N*((D+layout-1)/layout),wg,1);
- arg(bh_,0,bt_scratch_);arg(bh_,1,horizontal_);arg(bh_,2,N);arg(bh_,3,D);arg(bh_,4,rows);arg(bh_,5,r);launch(bh_,halo,wg,10);
+ if(useBtVec4){arg(btVec4_,0,source_features);arg(btVec4_,1,target_features);arg(btVec4_,2,bt_scratch_);arg(btVec4_,3,W);arg(btVec4_,4,H);arg(btVec4_,5,N);arg(btVec4_,6,D);arg(btVec4_,7,x0);arg(btVec4_,8,c.minimum_disparity);arg(btVec4_,9,0);arg(btVec4_,10,rows);arg(btVec4_,11,r);arg(btVec4_,12,1);launch(btVec4_,size_t(rows)*N*D/4,wg,1);}
+ else{arg(bt_,0,source_features);arg(bt_,1,target_features);arg(bt_,2,bt_scratch_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,0);arg(bt_,10,rows);arg(bt_,11,r);arg(bt_,12,layout);arg(bt_,13,1);launch(bt_,size_t(rows)*N*((D+layout-1)/layout),wg,1);}
+ if(useBlockVec4){arg(bhVec4_,0,bt_scratch_);arg(bhVec4_,1,horizontal_);arg(bhVec4_,2,N);arg(bhVec4_,3,D);arg(bhVec4_,4,rows);arg(bhVec4_,5,r);launch(bhVec4_,halo/4,wg,10);}
+ else{arg(bh_,0,bt_scratch_);arg(bh_,1,horizontal_);arg(bh_,2,N);arg(bh_,3,D);arg(bh_,4,rows);arg(bh_,5,r);launch(bh_,halo,wg,10);}
  arg(bv_,0,horizontal_);arg(bv_,1,cost_);arg(bv_,2,N);arg(bv_,3,D);arg(bv_,4,H);arg(bv_,5,r);arg(bv_,6,int(narrow));launch(bv_,count,wg,11);
  cl_kernel path=narrow?path16_:path32_;arg(path,0,cost_);arg(path,1,sum_buffer);
 #if SGBM_V14_REUSE_BT_SCRATCH
@@ -178,7 +183,7 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
 #endif
  arg(path,3,dbgL_);arg(path,4,dbgMin_);arg(path,5,N);arg(path,6,H);arg(path,7,D);arg(path,11,c.p1);arg(path,12,c.p2);arg(path,13,int(debug!=nullptr));arg(path,14,0);
  for(int dir=0;dir<3;++dir){int length=dir==2?H:N,lines=dir==2?N:H,step=c.cl_sgm_tile?c.cl_sgm_tile:length;arg(path,8,dir);for(int start=0;start<length;start+=step){arg(path,9,start);arg(path,10,std::min(length,start+step));launch(path,size_t(lines)*c.cl_sgm_wg,c.cl_sgm_wg,4+dir);}}
- cl_kernel wta=narrow?wta16_:wta32_;arg(wta,0,sum_buffer);arg(wta,1,out_);arg(wta,2,dbgWta_);arg(wta,3,W);arg(wta,4,H);arg(wta,5,N);arg(wta,6,D);arg(wta,7,x0);arg(wta,8,c.minimum_disparity);arg(wta,9,c.uniqueness);arg(wta,10,c.cl_wta_layout);arg(wta,11,int(diag!=nullptr));launch(wta,pixels*(c.cl_wta_layout?c.cl_sgm_wg:1),c.cl_wta_layout?c.cl_sgm_wg:c.cl_work_group,7);read(out_,disp.data,2*pixels);wait();profile();
+ cl_kernel wta=useWtaTop4?(narrow?wtaTop4_16_:wtaTop4_32_):(narrow?wta16_:wta32_);arg(wta,0,sum_buffer);arg(wta,1,out_);arg(wta,2,dbgWta_);arg(wta,3,W);arg(wta,4,H);arg(wta,5,N);arg(wta,6,D);arg(wta,7,x0);arg(wta,8,c.minimum_disparity);arg(wta,9,c.uniqueness);arg(wta,10,c.cl_wta_layout);arg(wta,11,int(diag!=nullptr));launch(wta,pixels*(c.cl_wta_layout?c.cl_sgm_wg:1),c.cl_wta_layout?c.cl_sgm_wg:c.cl_work_group,7);read(out_,disp.data,2*pixels);wait();profile();
  if(debug){auto decode=[&](cl_mem b,std::vector<int32_t>&dst,size_t n){dst.resize(n);if(narrow){std::vector<int16_t>tmp(n);read(b,tmp.data(),n*2,false);wait();profile();std::copy(tmp.begin(),tmp.end(),dst.begin());}else{read(b,dst.data(),n*4,false);wait();profile();}};decode(cost_,debug->cost,count);decode(sum_buffer,debug->sum,count);std::vector<int32_t>paths;decode(dbgL_,paths,3*count);debug->directions.resize(3);for(int dir=0;dir<3;++dir)debug->directions[dir].assign(paths.begin()+dir*count,paths.begin()+(dir+1)*count);debug->minima.resize(3*size_t(H)*N);read(dbgMin_,debug->minima.data(),debug->minima.size()*4,false);wait();profile();}
  if(diag){diag->wta.create(H,W,CV_16S);read(dbgWta_,diag->wta.data,2*pixels,false);wait();profile();}
  return metrics_;
@@ -212,10 +217,14 @@ ClMetrics OpenClSgm::run(const uint8_t*a,const uint8_t*b,int W,int H,const Custo
 #else
  cl_mem sum_buffer=sum_;
 #endif
+ const bool useBtVec4=std::getenv("AI1_BT_VEC4")&&std::string(std::getenv("AI1_BT_VEC4"))=="1"&&D%4==0;
+ const bool useBlockVec4=std::getenv("AI1_BLOCK_VEC4")&&std::string(std::getenv("AI1_BLOCK_VEC4"))=="1"&&D%4==0;
+ const bool useWtaTop4=std::getenv("AI1_WTA_TOP4")&&std::string(std::getenv("AI1_WTA_TOP4"))=="1";
  for(auto p:{std::make_pair(a_,a),std::make_pair(b_,b)}){cl_event ev;auto t=Clock::now();check(clEnqueueWriteBuffer(queue_,p.first,CL_FALSE,0,6*pixels,p.second,0,nullptr,&ev),"features upload");metrics_.enqueue_ms+=elapsed(t);metrics_.h2d_bytes+=6*pixels;++metrics_.writes;events_.push_back({ev,0});}
- arg(bt_,0,a_);arg(bt_,1,b_);arg(bt_,2,raw_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,0);arg(bt_,10,rows);arg(bt_,11,r);arg(bt_,12,c.cl_layout);arg(bt_,13,0);
- launch(bt_,size_t(rows)*N*((D+c.cl_layout-1)/c.cl_layout),c.cl_work_group,1);
- arg(bh_,0,raw_);arg(bh_,1,horizontal_);arg(bh_,2,N);arg(bh_,3,D);arg(bh_,4,rows);arg(bh_,5,r);launch(bh_,halo,c.cl_work_group,10);
+ if(useBtVec4){arg(btVec4_,0,a_);arg(btVec4_,1,b_);arg(btVec4_,2,raw_);arg(btVec4_,3,W);arg(btVec4_,4,H);arg(btVec4_,5,N);arg(btVec4_,6,D);arg(btVec4_,7,x0);arg(btVec4_,8,c.minimum_disparity);arg(btVec4_,9,0);arg(btVec4_,10,rows);arg(btVec4_,11,r);arg(btVec4_,12,0);launch(btVec4_,size_t(rows)*N*D/4,c.cl_work_group,1);}
+ else{arg(bt_,0,a_);arg(bt_,1,b_);arg(bt_,2,raw_);arg(bt_,3,W);arg(bt_,4,H);arg(bt_,5,N);arg(bt_,6,D);arg(bt_,7,x0);arg(bt_,8,c.minimum_disparity);arg(bt_,9,0);arg(bt_,10,rows);arg(bt_,11,r);arg(bt_,12,c.cl_layout);arg(bt_,13,0);launch(bt_,size_t(rows)*N*((D+c.cl_layout-1)/c.cl_layout),c.cl_work_group,1);}
+ if(useBlockVec4){arg(bhVec4_,0,raw_);arg(bhVec4_,1,horizontal_);arg(bhVec4_,2,N);arg(bhVec4_,3,D);arg(bhVec4_,4,rows);arg(bhVec4_,5,r);launch(bhVec4_,halo/4,c.cl_work_group,10);}
+ else{arg(bh_,0,raw_);arg(bh_,1,horizontal_);arg(bh_,2,N);arg(bh_,3,D);arg(bh_,4,rows);arg(bh_,5,r);launch(bh_,halo,c.cl_work_group,10);}
  arg(bv_,0,horizontal_);arg(bv_,1,cost_);arg(bv_,2,N);arg(bv_,3,D);arg(bv_,4,H);arg(bv_,5,r);arg(bv_,6,int(narrow));launch(bv_,count,c.cl_work_group,11);
  // Narrow case box_v writes ushort bits, proven <=32767 by original CPU guard.
  // These bits are read as signed short by path16: exact CPU int32->int16 conversion.
@@ -228,7 +237,7 @@ ClMetrics OpenClSgm::run(const uint8_t*a,const uint8_t*b,int W,int H,const Custo
 #endif
  arg(path,3,dbgL_);arg(path,4,dbgMin_);arg(path,5,N);arg(path,6,H);arg(path,7,D);arg(path,11,c.p1);arg(path,12,c.p2);arg(path,13,int(debug!=nullptr));arg(path,14,0);
  for(int dir=0;dir<3;++dir){int length=dir==2?H:N,lines=dir==2?N:H,step=tile?tile:length;arg(path,8,dir);for(int start=0;start<length;start+=step){arg(path,9,start);arg(path,10,std::min(length,start+step));launch(path,size_t(lines)*wg,wg,4+dir);}}
- if(full){cl_kernel wta=narrow?wta16_:wta32_;arg(wta,0,sum_buffer);arg(wta,1,out_);arg(wta,2,dbgWta_);arg(wta,3,W);arg(wta,4,H);arg(wta,5,N);arg(wta,6,D);arg(wta,7,x0);arg(wta,8,c.minimum_disparity);arg(wta,9,c.uniqueness);arg(wta,10,c.cl_wta_layout);arg(wta,11,int(diag!=nullptr));launch(wta,pixels*(c.cl_wta_layout?wg:1),c.cl_wta_layout?wg:c.cl_work_group,7);read(out_,disp.data,2*pixels);}
+ if(full){cl_kernel wta=useWtaTop4?(narrow?wtaTop4_16_:wtaTop4_32_):(narrow?wta16_:wta32_);arg(wta,0,sum_buffer);arg(wta,1,out_);arg(wta,2,dbgWta_);arg(wta,3,W);arg(wta,4,H);arg(wta,5,N);arg(wta,6,D);arg(wta,7,x0);arg(wta,8,c.minimum_disparity);arg(wta,9,c.uniqueness);arg(wta,10,c.cl_wta_layout);arg(wta,11,int(diag!=nullptr));launch(wta,pixels*(c.cl_wta_layout?wg:1),c.cl_wta_layout?wg:c.cl_work_group,7);read(out_,disp.data,2*pixels);}
  else {if(narrow){host16_.resize(count);read(sum_buffer,host16_.data(),count*2);}else{host32_.resize(count);read(sum_buffer,host32_.data(),count*4);}}
  wait();profile();
  // Debug-only downloads, never called in benchmark's formal performance path.
@@ -241,7 +250,7 @@ cv::Mat OpenClSgm::debug_wta(const std::vector<int32_t>& scores,int D,int mind,i
  buffer(sum_,scores.size()*(narrow?2:4));buffer(out_,pixels*2);buffer(dbgWta_,pixels*2);
  if(narrow){std::vector<int16_t> v(scores.begin(),scores.end());check(clEnqueueWriteBuffer(queue_,sum_,CL_TRUE,0,v.size()*2,v.data(),0,nullptr,nullptr),"test upload");}
  else check(clEnqueueWriteBuffer(queue_,sum_,CL_TRUE,0,scores.size()*4,scores.data(),0,nullptr,nullptr),"test upload");
- auto k=narrow?wta16_:wta32_;arg(k,0,sum_);arg(k,1,out_);arg(k,2,dbgWta_);arg(k,3,int(pixels));arg(k,4,1);arg(k,5,int(pixels));arg(k,6,D);arg(k,7,0);arg(k,8,mind);arg(k,9,uniqueness);arg(k,10,layout);arg(k,11,1);
+ bool top4=std::getenv("AI1_WTA_TOP4")&&std::string(std::getenv("AI1_WTA_TOP4"))=="1";auto k=top4?(narrow?wtaTop4_16_:wtaTop4_32_):(narrow?wta16_:wta32_);arg(k,0,sum_);arg(k,1,out_);arg(k,2,dbgWta_);arg(k,3,int(pixels));arg(k,4,1);arg(k,5,int(pixels));arg(k,6,D);arg(k,7,0);arg(k,8,mind);arg(k,9,uniqueness);arg(k,10,layout);arg(k,11,1);
  launch(k,pixels*(layout?64:1),64,7);cv::Mat out(1,pixels,CV_16S);best.create(1,pixels,CV_16S);read(out_,out.data,pixels*2,false);read(dbgWta_,best.data,pixels*2,false);wait();profile();return out;
 }
 

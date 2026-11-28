@@ -34,7 +34,7 @@ class OpenClCost {
  struct Slot {cl_mem raw{},horizontal{},output{};cl_event ready{};int y=-1,rows=0;std::vector<std::uint8_t> bt;std::vector<std::int32_t> block;std::vector<std::uint16_t> compact;};
  struct Event {cl_event handle{};int kind=0;};
  cl_device_id device_{};cl_context context_{};cl_command_queue queue_{};cl_program program_{};
- cl_kernel bt_{},horizontal_{},vertical_{};cl_mem source_{},target_{};
+ cl_kernel bt_{},btVec4_{},horizontal_{},horizontalVec4_{},vertical_{};cl_mem source_{},target_{};
  std::array<Slot,2> slots_{};std::vector<Event> events_;
  int w_=0,h_=0,n_=0,d_=0,k_=0,min_=0,x0_=0,tile_=0,layout_=1,wg_=128,next_=0;
  bool block_=false,prefetch_=true,compact_=false;std::size_t device_bytes_=0;ClMetrics metrics_{};
