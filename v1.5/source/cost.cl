@@ -96,6 +96,27 @@ __kernel void box_h_stream(__global const uchar*raw,__global ushort*out,int N,in
  for(int dx=-radius;dx<=radius;++dx)sum+=(int)raw[srcBase+clamp(x+dx,0,N-1)*D+d];
  out[dstBase+x*D+d]=(ushort)sum;
 }
+// Short per-work-item horizontal scans for the streaming ring path. A work-item
+// owns one (row, disparity, x-block), initializes the clamped window once, then
+// advances by subtracting the leaving byte and adding the entering byte.
+// D remains the contiguous work-item dimension and output layout is unchanged.
+__kernel void box_h_stream_slide(__global const uchar*raw,__global ushort*out,
+ int N,int D,int rows,int radius,int dstRow,int xBlock){
+ size_t gid=get_global_id(0);int groups=(N+xBlock-1)/xBlock;
+ if(gid>=(size_t)rows*groups*D)return;
+ int d=(int)(gid%D),xb=(int)((gid/D)%groups),row=(int)(gid/(D*groups));
+ int x0=xb*xBlock,xend=min(N,x0+xBlock);size_t srcBase=(size_t)row*N*D;
+ size_t dstBase=(size_t)(dstRow+row)*N*D;int sum=0;
+ for(int dx=-radius;dx<=radius;++dx)
+  sum+=(int)raw[srcBase+(size_t)clamp(x0+dx,0,N-1)*D+d];
+ for(int x=x0;x<xend;++x){
+  out[dstBase+(size_t)x*D+d]=(ushort)sum;
+  if(x+1<xend){
+   sum-=(int)raw[srcBase+(size_t)clamp(x-radius,0,N-1)*D+d];
+   sum+=(int)raw[srcBase+(size_t)clamp(x+radius+1,0,N-1)*D+d];
+  }
+ }
+}
 __kernel void box_v(__global const ushort*h,__global uchar*out,int N,int D,int rows,int radius,int compact){
  size_t i=get_global_id(0);if(i>=(size_t)rows*N*D)return;
  int sum=0;for(int dy=0;dy<2*radius+1;++dy)sum+=(int)h[i+(size_t)dy*N*D];if(compact)((__global ushort*)out)[i]=(ushort)sum;else((__global int*)out)[i]=sum;
