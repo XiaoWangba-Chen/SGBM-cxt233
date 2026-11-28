@@ -10,7 +10,7 @@ V2.2 独立实验树中已验证的本机候选为 `AI1_BT_BLOCK_REGISTER_X=16`�
 
 ## 风险与平台状态
 
-设备为 RTX 4060 Laptop GPU，OpenCL C 1.2。Intel UHD 之前仅有高波动探索数据，尚无同条件有效候选对照。RK3576 本轮明确未连接、未构建、未测量；历史 RK3576 V2.0 的 1931.524 ms 不可用于推断这些候选效果。融合 A2/A3/A4 尚属 opt-in 原型，未获同配置 hover35 性能与全量验证前不集成。
+设备为 RTX 4060 Laptop GPU 与 Intel UHD，OpenCL C 1.2。Intel UHD A4 synthetic correctness、5+20候选与紧邻A0对照已完成；非锁频短筛仅作探索性结果，未完成Intel hover35全量。RK3576 本轮明确未连接、未构建、未测量；历史 RK3576 V2.0 的 1931.524 ms 不可用于推断这些候选效果。融合 A2/A3退化；A4在RTX通过，Intel/RK仍待更完整验证。
 
 ## 测试复现
 

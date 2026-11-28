@@ -14,6 +14,8 @@ V2.2 新增短筛（5 warmup+20）：streaming Block vec4 为 E2E 125.396 ms、B
 
 最终融合候选为 BT register16+水平 Block融合、垂直 y4、WTA4。5+70：E2E mean/p95 117.803/119.324 ms，CPU122.183 ms；融合4.569 ms、垂直4.590 ms、WTA1.402 ms。50+525：117.913/119.455 ms，CPU122.060 ms；融合4.570 ms、垂直4.590 ms、WTA1.403 ms。峰值buffer23,989,000 B、launch232。融合 Event 单独统计（BT和水平Block字段为0），不能把 Event 4.570误读成整个Block耗时；BT raw+水平Block合并后加垂直 Block 共9.160 ms。原始 JSON 位于 `v1.5/results/v22-a4reg16-y4-wta4-{formal70,final525}.json`。
 
+Intel UHD 上 A4 5+20 exploratory 筛选 E2E mean/p95=2799.633/3107.570 ms，CPU mean1016.722 ms；融合/垂直/WTA Event分别444.905/387.464/306.907 ms，232 launches。紧邻同锁A0为3968.567/4268.006 ms，BT/Block/WTA事件为467.825/1206.598/652.421 ms，270 launches。E2E mean差约−29.5%；但GPU频率未锁，顺序运行且非交叉AB，因此只能视作探索信号。Intel A4仅完成synthetic正确性，尚未完整hover35验证。
+
 ## 资源和模型
 
 水平 x8 rolling 将 K=5 raw 字节读取从每输出 5 次降至平均 `(5+2×7)/8=2.375` 次；这是无缓存假设的读次数模型。Block x8/y4 都只改执行方式，buffer peak 仍 23,989,000 B，启动数仍 270。WTA4 对 WG16 每组4像素、每像素4条 disparity lane，最小值与次优合法候选分两阶段；设备报告 196 B local、0 B private、6 个 barrier 调用点。驱动的资源数字与实际 occupancy 并非同义。

@@ -28,7 +28,7 @@
 - 垂直 y4 在 synthetic 32组及最终组合 hover35 验证通过，短筛与正式 Event 都约4.58 ms，优于原垂直约9.25 ms。
 - WTA协作4-lane 在正式组 WTA Event 1.402 ms，精确保留 tie/uniqueness/Q4 语义。
 - BT直接融合、local tile融合、register stripe融合均实现为 opt-in 原型并通过 synthetic。A2/A3 短筛分别137.321/137.991 ms，退化；A4 register16短筛124.804 ms，进入全量验证。A4+y4+WTA4通过 hover35 全量验证及5+70、50+525正式测试。A5完整二维融合未实现：直接组合会做 K×K 次 BT 计算/输出（K5时25次），不符合避免大量重复BT工作的要求。
-- Intel UHD 曾跑低内存 A0 探索组，但处理 mean 3800.601 ms、p95 5095.346 ms且波动大；本轮未取得可信的 V2.2 Intel 候选 A/B，故不声称 Intel 加速。
+- Intel UHD A4候选 T5 synthetic 32组 exact；5+20筛选E2E mean/p95 2799.6/3107.6 ms、CPU mean1016.7 ms。紧邻的同锁同条件 A0 为3968.6/4268.0 ms，A4 mean低约29.5%；目标BT/Block/WTA Event总和由约2326.8降至1139.3 ms。两组均未锁定GPU频率，且非随机交叉顺序，因此只作探索性信号；不将RTX数值外推。
 
 ## 限制
 

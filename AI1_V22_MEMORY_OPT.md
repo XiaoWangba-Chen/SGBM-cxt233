@@ -43,3 +43,9 @@ flowchart LR
 本轮未实现左右侧 raw/Block cost 复用。对现有 streaming BT 索引，左侧 `mind=0` 的样本是 `a[x]` 对 `b[x-d]`。右侧输入交换，`mind=-128`，内部索引 `d_R` 的样本是 `b[x_R]` 对 `a[x_R+128-d_R]`。角色交换后，非零左视差 `d=1..127` 的候选映射为 `x_R=x-d`、`d_R=128-d`；原始 BT cost 的 symmetric min 形式可在这个映射下相等。
 
 这个关系不能直接复用现有体积：左侧 `d=0` 映射需要右侧索引128，超出 D=128；左右有效横坐标宽度及 `x0` 不同，`x_R` 只在交集内有效；横向五点 Block 的 `clamp` 边界在不同有效坐标域，靠近边缘时邻域不再一一对应。要实现必须处理部分 disparity overlap 并重新布置/裁切数据，还可能需要保留跨两次匹配生命周期的大型中间量。因当前低内存目标且缺少证明所有边界一致的实现，未尝试复用。
+
+## 理论全局访问量（不含缓存命中）
+
+每次 BT `cost_at` 源码读12个 byte feature 地址（左右图各自 intensity/gradient center/low/high）。K5基线每输出做1次BT并写1 byte raw，水平Block再读5个raw byte并写1个ushort；因此 BT+水平Block逻辑量为17 byte reads + 3 bytes writes/output（读写按地址宽度计）。A4 X16 完整stripe做`(16+4)/16=1.25`次BT计算；按本图左右有效宽度689和688计入末尾短stripe，平均约1.253次，即约15.04 byte feature loads + 2 bytes水平写/output。raw volume 写和K5次raw读消失。按该无缓存地址模型，水平阶段读数减少约11.5%、写数少1 byte/output。实际合并访问、缓存和复用会改变DRAM事务数；这不是内存控制器实测。
+
+垂直 y4 baseline 每输出读取K=5个ushort。y4 stripe 先加载5个、再对每个后续输出加载离开/进入两行，理论 `(5+2×3)/4=2.75` 次ushort读/output，约少45%。WTA合作扫描仍需两遍每个 disparity 的sum读（best与competitor），但把相邻 disparity 访问分给lane；其收益来自并行度而非理论读取次数减少。
