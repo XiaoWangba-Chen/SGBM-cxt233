@@ -29,3 +29,7 @@
 RTX 驱动查询 cooperative kernel：最大 WG 256、local memory 196 B、private memory 0 B、preferred multiple 32。WG16 小于该设备报告的 preferred multiple；4 lane 映射是本设备短筛结果，Mali 映射仍待板测。
 
 最终源代码版本下，Block x8 + WTA4 完成 hover35 两侧逐元素验证，`37,599,100,299` 个 cost、sum、SGM path/min、WTA、uniqueness/subpixel、pre-speckle 与最终 Q4 比较，0 mismatch。合成测试覆盖 D=2…256、int16/int32、tie/边界/唯一性条件，并使用 T=5 多 tile ring 验证 tile 交接。详见 [`AI1_V22/wta-results`](AI1_V22/wta-results/)。
+
+加入垂直 rolling y4 后，组合在 T32 ring hover35 两侧仍为37,599,100,299项、0 mismatch。x8+y4+WTA4 的5+70正式测量：E2E mean/p95 119.701/121.133 ms，WTA Event 1.402 ms，CPU mean124.078 ms。此前同低内存配置下 A0 为132.258/134.116 ms；这是约9.5%的主机端完整处理均值降低，不是RK3576结论。新组合原始结果见 `v1.5/results/v22-x8-y4-wta4-formal70.json`。
+
+最终采用的 BT-register16融合+垂直y4+WTA4 组保留相同WTA Cooperative4 kernel和正确性语义。5+70/50+525 WTA Event 均值1.402/1.403 ms；完整组合全量校验0 mismatch。最终整条流水线E2E为117.803/117.913 ms (5+70/50+525)。

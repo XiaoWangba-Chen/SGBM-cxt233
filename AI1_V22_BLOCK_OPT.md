@@ -19,7 +19,8 @@
 | 方案 | Processing mean / p95 | CPU mean | BT Event | Block Event (H/V) | WTA Event | Buffer | Launches |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | A0 scalar 基线，20 帧复测 | 132.708 / 133.746 | 137.637 | 3.185 | 17.673 (8.462 / 9.211) | 3.727 | 23,989,000 B | 270 |
-| A1 BT4 + 请求 Block4，20 帧 | 133.002 / 134.292 | 137.787 | 3.062 | 17.759 (8.501 / 9.257) | 3.747 | 23,989,000 B | 270 |
+| A1 旧 BT4 + 请求 Block4 标记，20 帧 | 133.002 / 134.292 | 137.787 | 3.062 | 17.759 (8.501 / 9.257) | 3.747 | 23,989,000 B | 270 |
+| A1 V2.2 BT4 + streaming Block4，20 帧 | 125.446 / 126.629 | 129.643 | 3.052 | 11.614 (2.364 / 9.250) | 3.739 | 23,989,000 B | 270 |
 | x2，20 帧 | 131.944 / 132.911 | 136.924 | 3.203 | 16.499 (7.241 / 9.256) | 3.744 | 23,989,000 B | 270 |
 | x4，20 帧 | 128.045 / 129.367 | 132.367 | 3.197 | 13.703 (4.451 / 9.252) | 3.740 | 23,989,000 B | 270 |
 | x8，20 帧 | 127.643 / 129.546 | 132.653 | 3.203 | 12.432 (3.175 / 9.258) | 3.747 | 23,989,000 B | 270 |
@@ -31,9 +32,15 @@ x8 的 70 帧 processing mean 比 A0 低 3.9%，p95 低 3.9%，CPU mean 低 3.8%
 
 x16 在短筛最优，但未完成其自身 hover35 全量校验，暂不作为已验证候选；x8 完成了正式对照和全量正确性验证。
 
+V2.2将BT4与适配ring路径的Block4同时启用，T5合成正确性32组通过。短筛相比同轮A0信号更快，但不如BT+Block register融合的A4最终候选；未投入hover35全量。
+
 ## 正确性和资源
 
 x8 在多 tile 测试（stream tile=5，故覆盖跨 tile ring halo）及 hover35 左右两侧通过。结果逐元素比较 raw Block cost、sum、三个方向状态/最小值、WTA、uniqueness/subpixel、pre-speckle 与最终 Q4：37,599,100,299 个比较，0 mismatch。合成组包含窄边界、奇偶/不同宽度、D=2…256、K=3…15，以及 int16/int32 路径。
+
+V2.2 垂直 rolling y4 与水平 x8 联用，T=5 ring 合成32组及 T32 hover35 左右双侧逐中间量校验均通过；hover35 组合比较 37,599,100,299 项，0 mismatch。y4 单 kernel 将垂直 Block Event 从约9.25 ms 降至4.577 ms。x8+y4+WTA4 的5+70正式组为 E2E mean/p95 119.701/121.133 ms，CPU 124.078 ms，BT 3.195 ms，Block 7.746 ms（H 3.169、V 4.577）。峰值设备分配仍23,989,000 B，启动数270。原始数据在 `v1.5/results/v22-x8-y4-wta4-formal70.json`。
+
+最终 A4 BT register16 与水平 Block 融合后，垂直 y4 Event 4.590 ms；融合水平核另报4.570 ms。组合5+70 E2E 117.803/119.324 ms，50+525为117.913/119.455 ms，232 launches。相对 x8+y4独立水平/BT方案，融合省两侧每个tile上的BT与水平Block启动。buffer allocation保持23,989,000 B，因为BT scratch仍被 SGM路径使用。详见 `AI1_V22_FUSION_OPT.md`。
 
 编译器查询记录 `box_h_stream_slide`：最大 WG 256、reported local memory 1 B、private memory 0 B、preferred multiple 32；这是驱动查询值，不代表对所有 GPU 的资源占用推断。此 kernel 不用显式 local memory 或 barrier。GPU 数据来自锁内实测。Intel UHD 只跑了共同基线短筛（processing mean 3800.601 ms、p95 5095.346 ms，波动较大），尚无可靠候选 A/B；未用 Intel 数据支持收益结论。
 

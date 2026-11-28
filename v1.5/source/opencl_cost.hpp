@@ -7,7 +7,7 @@
 #include <vector>
 namespace ace_unav::sensor {
 struct ClMetrics {
- double h2d_ms{}, feature_ms{}, bt_ms{}, block_ms{}, d2h_ms{}, wait_ms{}, enqueue_ms{};
+ double h2d_ms{}, feature_ms{}, bt_ms{}, block_ms{}, bt_block_fused_ms{}, d2h_ms{}, wait_ms{}, enqueue_ms{};
  double box_h_ms{}, box_v_ms{};
  double path0_ms{}, path1_ms{}, path2_ms{}, wta_ms{};
  std::uint64_t device_bytes{}, launches{}, bt_rows{}, horizontal_rows{}, halo_repeat_rows{}, device_copy_bytes{}, device_copies{};

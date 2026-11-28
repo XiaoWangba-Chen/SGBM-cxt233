@@ -118,7 +118,7 @@ int main(int argc, char **argv) {
     for (auto side : {"left", "right"})
         for (auto stage : {"prep", "bt", "window", "aggregate", "select", "speckle", "convert"})
             std::cout << ',' << side << '_' << stage << "_ms";
-    for(auto side:{"left","right"})for(auto field:{"h2d","feature_gpu","bt_gpu","block_gpu","d2h","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies"})std::cout<<','<<side<<'_'<<field;
+    for(auto side:{"left","right"})for(auto field:{"h2d","feature_gpu","bt_gpu","block_gpu","bt_block_fused","d2h","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies"})std::cout<<','<<side<<'_'<<field;
     std::cout << ",voluntary_cs,involuntary_cs\n";
     const char* fixed_env=std::getenv("SGBM_FIXED_FPS");const double fixed_fps=fixed_env?std::stod(fixed_env):0.0;
     if(fixed_fps<0||fixed_fps>120)return 2;
@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
                       << ',' << p.remap_ms << ',' << p.left_ms << ',' << p.right_ms << ',' << p.pair_ms << ',' << p.post_ms;
             for (const auto &t : {p.left, p.right})
                 std::cout << ',' << t.preprocess_ms << ',' << t.bt_ms << ',' << t.window_ms << ',' << t.aggregate_ms << ',' << t.select_ms << ',' << t.speckle_ms << ',' << t.convert_ms;
-            for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.d2h_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies;}
+            for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.bt_block_fused_ms<<','<<g.d2h_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies;}
             std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << '\n';
         }
         if(q4dir){

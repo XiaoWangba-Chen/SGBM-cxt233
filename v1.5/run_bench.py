@@ -49,7 +49,8 @@ def run(label,backend,threads=4,frames=30,warmup=5,profile=True,tile=64,layout=4
  e['gpu_util_percent']=stats([float(t['gpu'].split(',')[1]) for t in telemetry if 'gpu'in t and len(t['gpu'].split(','))>=5]) if telemetry else None
  e['gpu_process_peak_mib']=max([float(line.split(',')[1].strip()) for t in telemetry for line in t.get('compute','').splitlines() if len(line.split(','))>=2 and line.split(',')[0].strip()==str(p.pid) and line.split(',')[1].strip().replace('.','',1).isdigit()] or [0])
  e['stages']={}
- for k in ['prep_ms','bt_ms','window_ms','aggregate_ms','select_ms','speckle_ms','convert_ms','h2d','feature_gpu','bt_gpu','block_gpu','d2h','wait','enqueue','h2d_bytes','d2h_bytes','reads','waits','path0','path1','path2','wta_gpu','device_bytes','launches','writes','box_h','box_v','bt_rows','horizontal_rows','halo_repeat_rows','device_copy_bytes','device_copies']:
+ for k in ['prep_ms','bt_ms','window_ms','aggregate_ms','select_ms','speckle_ms','convert_ms','h2d','feature_gpu','bt_gpu','block_gpu','bt_block_fused','d2h','wait','enqueue','h2d_bytes','d2h_bytes','reads','waits','path0','path1','path2','wta_gpu','device_bytes','launches','writes','box_h','box_v','bt_rows','horizontal_rows','halo_repeat_rows','device_copy_bytes','device_copies']:
+  if 'left_'+k not in rows[0]:e['stages'][k]=stats([0.0]*len(rows));continue
   e['stages'][k]=stats([max(float(r['left_'+k]),float(r['right_'+k])) if k=='device_bytes' and shared_workspace else float(r['left_'+k])+float(r['right_'+k]) for r in rows])
  (O/(label+'.json')).write_text(json.dumps(e,indent=2));print(label,round(e['processing_ms']['mean'],3),round(e['cpu_ms']['mean'],3),flush=True);return e
 if __name__=='__main__':
