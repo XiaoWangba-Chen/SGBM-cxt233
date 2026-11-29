@@ -550,6 +550,10 @@ def check_competing_processes() -> dict[str, Any]:
         "wta_correctness",
         "feature_correctness",
         "v23_buffer_switch_test",
+        "ai1_gpu_safety",
+        "ai1_adapter_safety",
+        "ai1_worker_safety",
+        "sgm_micro",
     }
     sgbm_collisions = []
     top_cpu = []

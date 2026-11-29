@@ -191,6 +191,10 @@ def cmd_build_all(args: argparse.Namespace) -> None:
         "v24-build",
         ["cmake", "--build", str(cm.BUILD_V24), "--clean-first", f"-j{args.jobs}"],
     )
+    records["steps"]["v24_build_sgm_micro"] = run_logged(
+        "v24-build-sgm-micro",
+        ["cmake", "--build", str(cm.BUILD_V24), "--target", "sgm_micro", f"-j{args.jobs}"],
+    )
 
     # 2. Clean Release build of AI2 independent producer & deterministic contract test
     records["steps"]["ai2_configure"] = run_logged(
