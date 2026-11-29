@@ -7,11 +7,14 @@
 #include <vector>
 namespace ace_unav::sensor {
 struct ClMetrics {
- double h2d_ms{}, feature_ms{}, bt_ms{}, block_ms{}, d2h_ms{}, wait_ms{}, enqueue_ms{};
- double box_h_ms{}, box_v_ms{};
+ double h2d_ms{}, feature_ms{}, bt_ms{}, block_ms{}, bt_block_fused_ms{}, d2h_ms{}, wait_ms{}, enqueue_ms{};
+ double box_h_ms{}, box_v_ms{}, device_copy_ms{};
  double path0_ms{}, path1_ms{}, path2_ms{}, wta_ms{};
  std::uint64_t device_bytes{}, launches{}, bt_rows{}, horizontal_rows{}, halo_repeat_rows{}, device_copy_bytes{}, device_copies{};
  std::uint64_t h2d_bytes{}, d2h_bytes{}; int reads{}, waits{}, writes{};
+ bool events_profiled{false}, bt_scratch_allocated{true}, fast_queue_active{false};
+ int active_fmode{0}, active_fuse_sub_wg{0}, active_bt_fusion_x{1}, active_slide_x{1}, active_slide_y{1}, active_wta_coop{0};
+ int active_bidir_h{0}, active_mode_h0{0}, active_mode_h1{0}, active_mode_v{0}, active_ring{0};
 };
 // A persistent, explicitly selected OpenCL 1.2 cost producer. No CPU fallback.
 class OpenClCost {
@@ -34,7 +37,7 @@ class OpenClCost {
  struct Slot {cl_mem raw{},horizontal{},output{};cl_event ready{};int y=-1,rows=0;std::vector<std::uint8_t> bt;std::vector<std::int32_t> block;std::vector<std::uint16_t> compact;};
  struct Event {cl_event handle{};int kind=0;};
  cl_device_id device_{};cl_context context_{};cl_command_queue queue_{};cl_program program_{};
- cl_kernel bt_{},horizontal_{},vertical_{};cl_mem source_{},target_{};
+ cl_kernel bt_{},btVec4_{},horizontal_{},horizontalVec4_{},vertical_{};cl_mem source_{},target_{};
  std::array<Slot,2> slots_{};std::vector<Event> events_;
  int w_=0,h_=0,n_=0,d_=0,k_=0,min_=0,x0_=0,tile_=0,layout_=1,wg_=128,next_=0;
  bool block_=false,prefetch_=true,compact_=false;std::size_t device_bytes_=0;ClMetrics metrics_{};

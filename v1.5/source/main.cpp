@@ -89,7 +89,8 @@ int main(int argc, char **argv) {
     if(auto*p=std::getenv("SGBM_SGM_TILE"))config.cl_sgm_tile=std::stoi(p);
     if(auto*p=std::getenv("SGBM_WTA_LAYOUT"))config.cl_wta_layout=std::stoi(p);
     config.custom_parallel = std::stoi(argv[9]);
-    config.profile_stages = std::getenv("SGBM_PROFILE") != nullptr;
+    const char *prof_env = std::getenv("SGBM_PROFILE");
+    config.profile_stages = prof_env != nullptr && std::strcmp(prof_env, "0") != 0 && prof_env[0] != '\0';
     const char *reference_dir = std::getenv("SGBM_REFERENCE_DIR");
     const char* q4dir=std::getenv("SGBM_Q4_DIR");
     config.retain_debug_images = reference_dir != nullptr || q4dir!=nullptr;
@@ -114,11 +115,11 @@ int main(int argc, char **argv) {
               << " size=" << calib.camera0.image_width << 'x' << calib.camera0.image_height
               << " disparities=" << config.number_of_disparities << '\n';
     std::cout << std::setprecision(12);
-    std::cout << "frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid,left_positive,right_outside,lr_candidates,lr_rejected,remap_ms,left_ms,right_ms,pair_ms,post_ms";
+    std::cout << "frame,processing_ms,submit_wait_ms,cpu_ms,sampled,matched,valid,left_positive,right_outside,lr_candidates,lr_rejected,remap_ms,left_ms,right_ms,pair_ms,lr_ms,depth_ms,post_ms";
     for (auto side : {"left", "right"})
         for (auto stage : {"prep", "bt", "window", "aggregate", "select", "speckle", "convert"})
             std::cout << ',' << side << '_' << stage << "_ms";
-    for(auto side:{"left","right"})for(auto field:{"h2d","feature_gpu","bt_gpu","block_gpu","d2h","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies"})std::cout<<','<<side<<'_'<<field;
+    for(auto side:{"left","right"})for(auto field:{"h2d","feature_gpu","bt_gpu","block_gpu","bt_block_fused","d2h","device_copy_ms","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies","events_profiled","bt_scratch_allocated","fast_queue_active","active_fmode","active_fuse_sub_wg","active_bt_fusion_x","active_slide_y","active_wta_coop","active_bidir_h","active_mode_h0","active_mode_h1","active_mode_v","active_ring"})std::cout<<','<<side<<'_'<<field;
     std::cout << ",voluntary_cs,involuntary_cs\n";
     const char* fixed_env=std::getenv("SGBM_FIXED_FPS");const double fixed_fps=fixed_env?std::stod(fixed_env):0.0;
     if(fixed_fps<0||fixed_fps>120)return 2;
@@ -144,10 +145,10 @@ int main(int argc, char **argv) {
                       << output.valid_returns;
             const auto &p = adapter.last_profile();
             std::cout << ',' << p.left_positive << ',' << p.right_outside << ',' << p.lr_candidates << ',' << p.lr_rejected
-                      << ',' << p.remap_ms << ',' << p.left_ms << ',' << p.right_ms << ',' << p.pair_ms << ',' << p.post_ms;
+                      << ',' << p.remap_ms << ',' << p.left_ms << ',' << p.right_ms << ',' << p.pair_ms << ',' << p.lr_ms << ',' << p.depth_ms << ',' << p.post_ms;
             for (const auto &t : {p.left, p.right})
                 std::cout << ',' << t.preprocess_ms << ',' << t.bt_ms << ',' << t.window_ms << ',' << t.aggregate_ms << ',' << t.select_ms << ',' << t.speckle_ms << ',' << t.convert_ms;
-            for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.d2h_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies;}
+            for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.bt_block_fused_ms<<','<<g.d2h_ms<<','<<g.device_copy_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies<<','<<int(g.events_profiled)<<','<<int(g.bt_scratch_allocated)<<','<<int(g.fast_queue_active)<<','<<g.active_fmode<<','<<g.active_fuse_sub_wg<<','<<g.active_bt_fusion_x<<','<<g.active_slide_y<<','<<g.active_wta_coop<<','<<g.active_bidir_h<<','<<g.active_mode_h0<<','<<g.active_mode_h1<<','<<g.active_mode_v<<','<<g.active_ring;}
             std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << '\n';
         }
         if(q4dir){

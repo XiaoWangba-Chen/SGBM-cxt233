@@ -62,6 +62,8 @@ add_executable(wta_correctness wta_correctness.cpp)
 target_link_libraries(wta_correctness PRIVATE custom_sgbm)
 add_executable(feature_correctness feature_correctness.cpp)
 target_link_libraries(feature_correctness PRIVATE custom_sgbm)
+add_executable(v23_buffer_switch_test v23_buffer_switch_test.cpp)
+target_link_libraries(v23_buffer_switch_test PRIVATE custom_sgbm)
 
 if(SGBM_V15_REUSE_HORIZONTAL_S)
   target_compile_definitions(custom_sgbm PUBLIC SGM_V15_REUSE_HORIZONTAL_S=1)

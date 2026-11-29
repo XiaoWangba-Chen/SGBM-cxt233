@@ -3,14 +3,16 @@
 #include <limits>
 namespace ace_unav::sensor {
 class OpenClRuntime;
-// Persistent full-volume prototype; no intermediate readbacks in full WTA mode.
+// Persistent full-volume and streaming OpenCL SGM/WTA pipeline (V2.3 integrated).
 class OpenClSgm {
 public:
  struct SgmEnvPlan {
-  int host_opt{},light_events{},profile{};
+  int host_opt{},light_events{},profile{},omit_bt_scratch{};
   int bidir_h{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},want_rmin{},min_wgs_per_cu{6};
   int mode_d[3]{},wg_d[3]{},sub_d[3]{},wg_bidir{};
   bool sub_v_explicit{false};
+  int ai1_bt_vec4{},ai1_block_vec4{},ai1_wta_top4{},ai1_bt_h_fused{},ai1_bt_local8{};
+  int ai1_bt_reg_x{1},ai1_slide_x{1},ai1_slide_y{1},ai1_wta_coop{0};
  };
  struct KernelResInfo {
   size_t max_wg{256},pref_multiple{8};
@@ -37,16 +39,23 @@ private:
  struct UdWtaArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},out{},rawOut{},dbgL{},dbgMin{}; int W{-1},N{-1},rows_h{-1},x0{-1},mind{-99999},uniq{-1},rowBase{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},diag_wta{-1},carry{-1},save_roll{-1},use_rmin{-1},flags{-1}; } udwta_cache_{};
  struct UdGrpArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},grp{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},carry{-1},save_roll{-1},use_rmin{-1},flags{-1}; } udgrp_cache_{};
  struct WtaSlimArgCache { cl_kernel k{}; cl_mem grp{},out{},rawOut{}; int W{-1},N{-1},x0{-1},mind{-99999},uniq{-1},tileRows{-1},rowBase{-1},diag_wta{-1},grp_lanes{-1}; } wtaslim_cache_{};
- cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{};
+ // AI1 BT / Block / standalone WTA kernels + baseline kernels
+ cl_kernel bt_{},btVec4_{},btHfused_{},btHlocal_{},btHregister_{};
+ cl_kernel bh_{},bhVec4_{},bhStream_{},bhStreamVec4_{},bhStreamSlide_{};
+ cl_kernel bv_{},bvStreamSlide_{};
+ cl_kernel feature_center_{},feature_bounds_{};
+ cl_kernel wta16_{},wta32_{},wtaTop4_16_{},wtaTop4_32_{};
+ cl_kernel wtaTile16_{},wtaTile32_{},wtaTileTop4_16_{},wtaTileTop4_32_{},wtaTileCoop16_{},wtaTileCoop32_{};
+ // AI2 SGM / Fused SGM+WTA / Slim WTA kernels + baseline path kernels
+ cl_kernel path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{};
  cl_kernel pathSub4_16_{},pathSub8_16_{},pathSub16_16_{},pathSub32_16_{},pathSub4_32_{},pathSub8_32_{},pathSub16_32_{},pathSub32_32_{},pathBidirH16_{},pathBidirH32_{};
  cl_kernel transposeCost16_{},transposeCost32_{},pathSub8Coal16_{},pathSub8Coal32_{},pathBidirCoalH16_{},pathBidirCoalH32_{};
  cl_kernel pathUdWta8_16_{},pathUdWta16_16_{},pathUdWta8_32_{};
  cl_kernel pathUdGrp8_16_{},pathUdGrp16_16_{},pathUdGrp8_32_{},wtaSlim16_{},wtaSlim32_{};
- cl_kernel wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
  cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},cost_t_{},sum_{},rolling_{},rolling_min_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
  std::vector<int16_t>host16_;std::vector<int32_t>host32_;
  std::vector<std::pair<cl_event,int>>events_;
- size_t bytes_{};std::string key_;ClMetrics metrics_;
+ size_t bytes_{};std::string key_,last_cfg_trace_;ClMetrics metrics_;
  bool resident_features_{false};
  const uint8_t *host_left_{},*host_right_{};
  int last_feature_min_d_{std::numeric_limits<int>::min()};

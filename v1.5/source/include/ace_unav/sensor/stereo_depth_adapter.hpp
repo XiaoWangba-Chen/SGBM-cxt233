@@ -98,7 +98,7 @@ struct StereoDepthSubmitResult {
 
 struct StereoDepthProfile {
         SgmTiming left, right;
-        double remap_ms{}, left_ms{}, right_ms{}, pair_ms{}, post_ms{};
+        double remap_ms{}, left_ms{}, right_ms{}, pair_ms{}, lr_ms{}, depth_ms{}, post_ms{};
         std::uint64_t left_positive{}, right_outside{}, lr_rejected{}, lr_candidates{};
         cv::Mat rectified0, rectified1, disparity, right_disparity, lr_decisions;
 };

@@ -38,6 +38,7 @@ int main(int argc,char**argv)try{
  cv::Mat ref,cpu,actual;reference_sgm(a,b,c,ref);CustomSgbm(c).compute(a,b,cpu);equal(ref,cpu,"reference/scalar");
  for(auto kernel:{CpuVectorKernel,SgmKernel::OpenClBt,SgmKernel::OpenClBlock}){c.kernel=kernel;c.cl_tile=8;c.cl_compact=true;CustomSgbm(c).compute(a,b,actual);equal(cpu,actual,"synthetic backend");}++tests;}
  for(int mind:{0,-256}){CustomSgbmConfig c;c.minimum_disparity=mind;c.disparities=256;c.block_size=15;c.p1=1800;c.p2=7200;cv::Mat a(5,300,CV_8U),b(a.size(),a.type());rng.fill(a,cv::RNG::UNIFORM,0,256);rng.fill(b,cv::RNG::UNIFORM,0,256);check_cost(a,b,c,1,4,128,gpu);cv::Mat expected,actual;reference_sgm(a,b,c,expected);c.kernel=SgmKernel::OpenClBlock;c.cl_compact=true;c.cl_tile=1;CustomSgbm(c).compute(a,b,actual);equal(expected,actual,"K15/D256 compact");++tests;}
+ if(argc>1&&std::string(argv[1])=="--synthetic-only"){std::cout<<"PASS synthetic_reference_cases="<<tests<<" BT/Block/feature mismatches=0\n";return 0;}
  std::cout<<"synthetic_reference_cases="<<tests<<" raw/block/feature mismatches=0\n";
  std::ifstream pairs(std::string(argv[1])+"/pairs.txt");std::string name;int frames=0;
  CustomSgbmConfig base;CustomSgbm scalar(base);auto c=base;c.kernel=CpuVectorKernel;CustomSgbm avx(c);c.kernel=SgmKernel::OpenClBt;CustomSgbm bt(c);c.kernel=SgmKernel::OpenClBlock;CustomSgbm block(c);

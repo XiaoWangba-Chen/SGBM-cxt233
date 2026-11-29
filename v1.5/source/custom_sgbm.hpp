@@ -21,6 +21,7 @@ struct CustomSgbmConfig {
         bool share_opencl_workspace{false};
         int streaming_tile{};
         bool streaming_ring{};
+        bool profile_cpu_stages{true};
         std::uint64_t gpu_feature_frame_token{};
 };
 struct SgmTiming {

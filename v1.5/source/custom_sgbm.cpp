@@ -317,11 +317,11 @@ void CustomSgbm::compute(const cv::Mat &a, const cv::Mat &b, cv::Mat &disp, SgmT
         reference_sgm(a, b, config_, disp, debug, &workspace_bytes_, selected);
         return;
     }
-    auto start = timing ? Clock::now() : Clock::time_point{};
+    auto start = (timing && config_.profile_cpu_stages) ? Clock::now() : Clock::time_point{};
     const bool gpu_features=config_.kernel==SgmKernel::OpenClSgmWtaGpuFeatures||config_.kernel==SgmKernel::OpenClSgmStreaming;
     if(!gpu_features){owned_first_.prepare_layouts(a, config_.prefilter_cap, false, false);owned_second_.prepare_layouts(b, config_.prefilter_cap, true, false);}
     else {owned_first_.width_=a.cols;owned_first_.height_=a.rows;owned_first_.cap_=config_.prefilter_cap;owned_first_.natural_=true;owned_first_.raw_image_=a.ptr<std::uint8_t>();owned_second_.width_=b.cols;owned_second_.height_=b.rows;owned_second_.cap_=config_.prefilter_cap;owned_second_.reversed_=true;owned_second_.raw_image_=b.ptr<std::uint8_t>();}
-    double prep = timing ? elapsed(start) : 0.;
+    double prep = (timing && config_.profile_cpu_stages) ? elapsed(start) : 0.;
     compute_prepared(owned_first_, owned_second_, disp, timing, debug, selected, diagnostics);
     if (timing)
         timing->preprocess_ms = prep;
@@ -396,6 +396,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         debug->directions.assign(config_.paths, debug->cost);
     }
     SgmTiming t;
+    const bool cpu_row_timers = (timing != nullptr) && config_.profile_cpu_stages;
     const bool neon = config_.kernel == SgmKernel::Neon;
     const bool avx = config_.kernel == SgmKernel::Avx2 || ((opencl_ || opencl_sgm_) && avx2_available());
     auto cpu_config=config_;
@@ -409,7 +410,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     std::array<int, 15> ring_y;
     ring_y.fill(-1);
     auto make_row_impl = [&](auto *ring, int yy, int slot) {
-        auto tic = timing ? Clock::now() : Clock::time_point{};
+        auto tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
         int y = std::clamp(yy, 0, H - 1);
         if (SGM_OPT_WINDOW || SGM_WINDOW_REUSE) {
             int cached = -1;
@@ -426,7 +427,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
                     dst[j] = src[j];
                 }
                 ring_y[slot] = y;
-                if (timing)
+                if (cpu_row_timers)
                     t.window_ms += elapsed(tic);
                 return;
             }
@@ -464,9 +465,9 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             bt_row(dst + d, bv + d, bl + d, bh + d, tv + d, tlow + d, thigh + d, av, al, ah, gv, gl,
                    gh, D - d);
         }
-        if (timing)
+        if (cpu_row_timers)
             t.bt_ms += elapsed(tic);
-        tic = timing ? Clock::now() : Clock::time_point{};
+        tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
         auto *target = ring + std::size_t(slot) * row;
         // Reuse horizontal vector for window totals.
         std::fill(horizontal_.begin(), horizontal_.begin() + D, 0);
@@ -479,7 +480,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             detail::avx_window_row(vertical_.data(), target, horizontal_.data(), raw_.data(),
                                    N, D, x0, x1, r);
             ring_y[slot] = y;
-            if (timing) t.window_ms += elapsed(tic);
+            if (cpu_row_timers) t.window_ms += elapsed(tic);
             return;
         }
 #endif
@@ -500,7 +501,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             window_pixel(x, std::clamp(x0 + x - r, x0, x1 - 1),
                          std::clamp(x0 + x + r + 1, x0, x1 - 1));
         ring_y[slot] = y;
-        if (timing)
+        if (cpu_row_timers)
             t.window_ms += elapsed(tic);
     };
     auto make_row = [&](int yy, int slot) {
@@ -524,7 +525,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     for (int y = 0; y < H; ++y) {
         if(!opencl_sgm_ && config_.kernel==SgmKernel::OpenClBlock){const auto*p=opencl_->block_row(y);std::copy(p,p+row,vertical_.begin());}
         else if (!opencl_sgm_ && y) make_row(y+r,(y-1)%K);
-        auto tic = timing ? Clock::now() : Clock::time_point{};
+        auto tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
         auto aggregate = [&](const auto *cost, auto *scores, auto &prev, auto &curr,
                              auto *horizontal) {
 #if defined(__x86_64__) || defined(__i386__)
@@ -547,11 +548,11 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             else std::copy(opencl_sgm_->sum32().data()+std::size_t(y)*row,opencl_sgm_->sum32().data()+std::size_t(y+1)*row,sum_.begin());
         } else if (narrow) {
             std::copy(vertical_.begin(), vertical_.end(), cost16_.begin());
-            if (timing) { t.convert_ms += elapsed(tic); tic = Clock::now(); }
+            if (cpu_row_timers) { t.convert_ms += elapsed(tic); tic = Clock::now(); }
             aggregate(cost16_.data(), sum16_.data(), previous16_, current16_, horizontal16_.data());
         } else
             aggregate(vertical_.data(), sum_.data(), previous_, current_, horizontal_.data());
-        if (timing && !opencl_sgm_)
+        if (cpu_row_timers && !opencl_sgm_)
             t.aggregate_ms += elapsed(tic);
         if (debug && !opencl_sgm_) {
             std::copy(vertical_.begin(), vertical_.end(),
@@ -561,7 +562,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             else
                 std::copy(sum_.begin(), sum_.end(), debug->sum.data() + std::size_t(y) * row);
         }
-        tic = timing ? Clock::now() : Clock::time_point{};
+        tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
 #if SGM_AVX_SELECT_ROW
 #define SGM_SELECT_INLINE __attribute__((always_inline))
 #else
@@ -649,7 +650,7 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         else
             select_row(sum_.data());
 #undef SGM_SELECT_INLINE
-        if (timing)
+        if (cpu_row_timers)
             t.select_ms += elapsed(tic);
     }
     if (diagnostics)

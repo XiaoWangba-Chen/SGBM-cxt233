@@ -94,6 +94,8 @@ struct StereoDepthAdapter::Implementation {
         double rectified_cy{0.0};
         double baseline_m{0.0};
         bool configured{false};
+        struct MatchedSample { int u; int v; double disparity; };
+        std::vector<MatchedSample> matched_samples;
         StereoDepthProfile profile;
         std::unique_ptr<FixedWorker> right_worker, left_worker;
 };
@@ -260,6 +262,7 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
             custom.share_opencl_workspace=SGM_V14_SHARE_WORKSPACE!=0;
             custom.streaming_tile=config_.custom_stream_tile;
             custom.streaming_ring=config_.custom_stream_ring;
+            custom.profile_cpu_stages=config_.profile_stages;
             custom.cl_sgm_wg=config_.cl_sgm_wg;custom.cl_sgm_tile=config_.cl_sgm_tile;custom.cl_wta_layout=config_.cl_wta_layout;custom.cl_tile=config_.cl_tile;custom.cl_layout=config_.cl_layout;custom.cl_work_group=config_.cl_work_group;custom.cl_prefetch=config_.cl_prefetch;custom.cl_compact=config_.cl_compact;
             std::cerr<<"actual_custom_kernel="<<int(custom.kernel)<<" avx2_cpu="<<(custom.kernel==SgmKernel::Avx2)<<"\n";
             if(SGM_V14_SHARE_WORKSPACE){implementation_->shared_opencl=std::make_unique<CustomSgbm>(custom);implementation_->custom_left.reset();implementation_->custom_right.reset();}
@@ -450,7 +453,7 @@ void StereoDepthAdapter::process_pending() {
             }
             auto left = [&] {
                 const auto t = ProfileClock::now();
-                auto *timing = config_.profile_stages ? &profile.left : nullptr;
+                auto *timing = &profile.left;
                 if(implementation_->shared_opencl){implementation_->shared_opencl->mutable_config_for_experiment().minimum_disparity=config_.minimum_disparity;implementation_->shared_opencl->mutable_config_for_experiment().gpu_feature_frame_token=pair->frame_sequence;if(config_.custom_kernel>=6){SgmDebug d;implementation_->shared_opencl->compute(rectified0,rectified1,disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}else implementation_->shared_opencl->compute_prepared(implementation_->custom_features_left,implementation_->custom_features_right,disparity_fixed,timing);}
                 else
                 if(config_.custom_kernel>=6){SgmDebug d;implementation_->custom_left->compute(rectified0,rectified1,disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}
@@ -463,7 +466,7 @@ void StereoDepthAdapter::process_pending() {
             };
             auto right = [&] {
                 const auto t = ProfileClock::now();
-                auto *timing = config_.profile_stages ? &profile.right : nullptr;
+                auto *timing = &profile.right;
                 if(implementation_->shared_opencl){implementation_->shared_opencl->mutable_config_for_experiment().minimum_disparity=-config_.minimum_disparity-config_.number_of_disparities;implementation_->shared_opencl->mutable_config_for_experiment().gpu_feature_frame_token=pair->frame_sequence;if(config_.custom_kernel>=6){SgmDebug d;implementation_->shared_opencl->compute(rectified1,rectified0,right_disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}else implementation_->shared_opencl->compute_prepared(implementation_->custom_features_right,implementation_->custom_features_left,right_disparity_fixed,timing);}
                 else
                 if(config_.custom_kernel>=6){SgmDebug d;implementation_->custom_right->compute(rectified1,rectified0,right_disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}
@@ -509,12 +512,15 @@ void StereoDepthAdapter::process_pending() {
             ((static_cast<std::size_t>(roi.height) + config_.sample_step - 1) /
              config_.sample_step);
         frame.hit_points_c0.reserve(approximate_samples / 2);
+        implementation_->matched_samples.clear();
+        implementation_->matched_samples.reserve(approximate_samples / 2);
         std::uint64_t sampled = 0;
         std::uint64_t matched = 0;
         const std::size_t roi_end_y = static_cast<std::size_t>(roi.y + roi.height);
         const std::size_t roi_end_x = static_cast<std::size_t>(roi.x + roi.width);
         if(config_.retain_debug_images)profile.lr_decisions=cv::Mat::zeros(disparity_fixed.size(),CV_8U);
-        // 遍历 ROI 区域，计算视差
+        const auto lr_start = ProfileClock::now();
+        // 遍历 ROI 区域，计算左右一致性筛选
         for (std::size_t v = static_cast<std::size_t>(roi.y); v < roi_end_y;
              v += config_.sample_step) {
 
@@ -554,23 +560,29 @@ void StereoDepthAdapter::process_pending() {
                 }
                 if(config_.retain_debug_images)profile.lr_decisions.at<uchar>(v,u)=3;
                 ++matched;
-                // 计算深度
-                const double z = focal_baseline / disparity;
-                // 若深度小于最小深度或大于最大深度，则认为深度无效
-                if (z < config_.minimum_depth_m || z > config_.maximum_depth_m) {
-
-                    continue;
-                }
-                const Eigen::Vector3d point_rectified{
-                    (static_cast<double>(u) - implementation_->rectified_cx) * z /
-                        implementation_->rectified_fx,
-                    (static_cast<double>(v) - implementation_->rectified_cy) * z /
-                        implementation_->rectified_fy,
-                    z};
-                const Eigen::Vector3d point_camera0 = rectified_to_camera0 * point_rectified;
-                frame.hit_points_c0.emplace_back(point_camera0.cast<float>());
+                implementation_->matched_samples.push_back(
+                    {static_cast<int>(u), static_cast<int>(v), disparity});
             }
         }
+        profile.lr_ms = ms(lr_start);
+        const auto depth_start = ProfileClock::now();
+        for (const auto &s : implementation_->matched_samples) {
+            // 计算深度
+            const double z = focal_baseline / s.disparity;
+            // 若深度小于最小深度或大于最大深度，则认为深度无效
+            if (z < config_.minimum_depth_m || z > config_.maximum_depth_m) {
+                continue;
+            }
+            const Eigen::Vector3d point_rectified{
+                (static_cast<double>(s.u) - implementation_->rectified_cx) * z /
+                    implementation_->rectified_fx,
+                (static_cast<double>(s.v) - implementation_->rectified_cy) * z /
+                    implementation_->rectified_fy,
+                z};
+            const Eigen::Vector3d point_camera0 = rectified_to_camera0 * point_rectified;
+            frame.hit_points_c0.emplace_back(point_camera0.cast<float>());
+        }
+        profile.depth_ms = ms(depth_start);
         frame.sampled_pixels = static_cast<std::uint32_t>(sampled);
         frame.matched_pixels = static_cast<std::uint32_t>(matched);
         frame.valid_returns = static_cast<std::uint32_t>(frame.hit_points_c0.size());
