@@ -69,3 +69,11 @@ Raw中间写读消除、垂直滑窗、SGM寄存器前驱、减少barrier、BIDI
 RTX J7 T32：Speckle约12.33ms，与水平SGM约12.33ms并列，后处理值得集成；Intel BT/Block约229ms占56%，Speckle仅约3%。先做独立可关的Speckle，再做单GPU workspace、单常驻worker、单帧在途重叠。重叠最多隐藏左侧Speckle，并不消除CPU工作量；不能从理论上界许诺实测收益。正确性门禁通过后才跑P0/P1/P2/P3。最后根据内存证据再决定惰性CPU工作空间，不盲改所有模块。
 
 缺失：当前板端复测、V2.0二进制与冻结源码可证明映射、真实深度参考、连续功耗/带宽/寄存器资源报告、产品最终更新频率、VIO+导航并行数据。上述缺失不以桌面倍率补造。
+
+## 后续核验补记
+
+全部109组历史记录（V23 106组、RK历史3组）均找到原始CSV并复算，无缺失。AI1独立Speckle ABBA重算每版本1050帧：原Speckle12.440534ms、Processing119.062181ms、CPU122.641971ms；候选10.004131/116.459448/120.073101ms，与报告一致，但不是联合V2.4测量。
+
+已查询[OpenCV 4.5.4官方源码](https://github.com/opencv/opencv/blob/4.5.4/modules/calib3d/src/stereosgbm.cpp)：calcPixelCostBT也使用上下行加权的水平梯度及灰度，并分别构造BT插值区间。故V23“OpenCV仅[-1,0,1]、自研计算约2倍”的主要依据不成立。两者仍有边界范围、条带、内部左右检查、整型与唯一性等语义差别，不宣称完全等价或谁更精确。官方源码未单独证明发行版二进制没有补丁，板端复现时需保存发行包版本/补丁清单。
+
+V24 实际构建环境与历史RTX主机设备可见性不同：无/dev/dri和/dev/nvidia0，nvidia-smi失败，OpenCL正确性程序报platform count:-1001。当前可完成CPU和源码验证，GPU验收、性能消融、GPU进程RSS/PSS均受阻。未修改产品及历史工作树内容。

@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline/v2.4-tools/run_v24.py", line 114, in <module>
+    if __name__=='__main__':main()
+  File "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline/v2.4-tools/run_v24.py", line 98, in main
+    if not stamp.exists():raise RuntimeError('GPU correctness gate missing; run verify first. CPU tests do not satisfy this gate.')
+RuntimeError: GPU correctness gate missing; run verify first. CPU tests do not satisfy this gate.

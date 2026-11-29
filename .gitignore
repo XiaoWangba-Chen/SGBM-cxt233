@@ -2,3 +2,6 @@
 experiment-build/
 opencl_smoke
 transfer_bench
+
+# Python local verification caches
+__pycache__/

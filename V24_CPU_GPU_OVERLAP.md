@@ -1,0 +1,17 @@
+# 单帧CPU/GPU重叠候选
+
+状态：实现、编译及CPU调度测试通过；实际OpenCL路径尚未验证，默认关闭，不能视为性能验收通过。
+
+顺序：主线程left matcher返回（含D2H wait）→常驻worker执行left Speckle；主线程执行right matcher（含D2H wait）→wait左worker→主线程right Speckle→LR/Depth。两个GPU调用仍在同一线程，共用原有唯一OpenClSgm与大型workspace；未复制代价体。worker仅使用独立左Mat、标量阈值与外部SpeckleWorkspace，不访问matcher、queue、event、feature cache或可变minimum_disparity。
+
+CustomSgbm defer_speckle时不准备内部Speckle容量；adapter仅保留一个外部workspace，左worker完成后右侧复用。左右Mat独立，GPU run_with_gpu_features中read/wait在返回前完成。rectified图像、frame token和原matcher特征缓存仍沿用V23生命周期；pending、丢帧、发布时间及LR/Depth浮点顺序未改。
+
+run_single_frame_pipeline保障right matcher异常时先drain左worker后重抛，worker异常通过wait传回；left matcher异常发生在submit之前。右Speckle只在left join之后执行。FixedWorker原析构可能跳过尚未开始的pending job，已修复为停止时仍排空pending任务；workspace声明早于worker，销毁逆序先join。没有新取消API，帧任务一旦提交即drain；不添加多帧排队或每帧线程。
+
+CPU测试以promise制造确定性重叠，不靠忙等；覆盖右异常、worker异常后复用、析构排空以及80组左右CPU matcher输出与独立reference。该测试验证调度结构，不证明OpenCL驱动并发安全或实际资源竞争。真实配置切换、分辨率变化仍遵循adapter原配置生命周期，不能新增并发configure；workspace通过变尺寸CPU用例验证。
+
+指标worker_wait_ms是主线程join等待；host_overlap_ms是左Speckle与right matcher整个Host调用区间交集（含右侧CPU准备/入队/wait）。它不等于实际GPU执行重叠。actual_gpu_overlap_ms仍标null，后续应以硬件时间戳与主机时钟相关性或系统追踪计算。不能把左右分位数相加或把GPU wait叠加Event。
+
+理论模型只在无额外竞争时隐藏min(S_left,G_right)，不消除CPU工作量，不能把CPU核心占用下降作为必然结果。GPU不可见，本轮没有P2/P3加速比或板端预测。
+
+异常补强：CustomSgbm捕获OpenClSgm调用异常时，先在帧Host缓冲仍存活期间clFinish两个队列，释放残余event并失效feature/参数缓存，然后重抛，由pipeline继续drain左worker。正常帧不走该路径。真实GPU入队/readback失败与设备丢失尚未故障注入；clFinish自身失败时不能承诺设备可恢复，原始异常保留。Debug内部临时读回容器的既有异常安全仍需专项故障注入，本候选不宣称覆盖驱动任意故障。

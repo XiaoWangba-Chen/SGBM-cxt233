@@ -1,0 +1,57 @@
+[
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0-baseline",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.1-cost-wta",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.1-cost-wta-old",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.1-sgm-path",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.2-cost-memory",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.2-sgm-fusion",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.2-sgm-path",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.3-ai1-ready",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.3-cpu-post",
+    "head_unchanged": true,
+    "status_unchanged": true
+  },
+  {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.3-integrated",
+    "head_unchanged": true,
+    "status_unchanged": true
+  }
+]
