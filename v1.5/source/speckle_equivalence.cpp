@@ -41,6 +41,7 @@ static void original(cv::Mat& disp, short invalid, int size, int range) {
 int main() try {
  cv::RNG rng(73723); std::vector<uint8_t> seen; std::vector<int> queue;
  uint64_t pixels=0; int cases=0;
+ detail::SpeckleWorkspace base_workspace,opt_workspace;
  for(int k=0;k<2200;++k) {
   const int W=1+rng.uniform(0,100),H=1+rng.uniform(0,90);
   const int mind=std::array<int,5>{-256,-128,0,3,256}[k%5];
@@ -62,7 +63,13 @@ int main() try {
    }
    input.at<short>(y,x)=short(v);
   }
+  auto baseline=input.clone(),candidate=input.clone();
+  base_workspace.prepare(input.total(),false);
+  base_workspace.apply(baseline,invalid,size,range,false);
+  opt_workspace.prepare(input.total(),true);
+  opt_workspace.apply(candidate,invalid,size,range,true);
   auto expected=input.clone(); original(expected,invalid,size,range);
+  if(cv::countNonZero(baseline!=expected)||cv::countNonZero(candidate!=expected)) throw std::runtime_error("workspace differs");
   // Alternate contiguous maps and non-contiguous ROIs; workspace persists
   // across shape/minD/range changes and enabled/disabled filtering.
   auto packed=input.clone();cv::Mat actual=k%2?input:packed;

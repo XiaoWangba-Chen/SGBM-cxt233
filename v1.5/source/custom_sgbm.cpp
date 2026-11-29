@@ -381,16 +381,12 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     }
     horizontal_.resize(2 * std::size_t(SGM4_LAYOUT ? (D + 7) / 8 * 8 : D));
     raw_.resize(std::size_t(W) * D);
-    const char* speckle_env = std::getenv("V24_SPECKLE_OPT");
-    const bool speckle_opt = speckle_env ? std::string(speckle_env) == "1" : AI1_SPECKLE_OPT != 0;
-    if (!speckle_opt) labels_.assign(pixels, 0);
-    else if (config_.speckle_size) speckle_seen_.resize(pixels);
-    queue_.clear();
-    queue_.reserve(pixels);
+    const bool speckle_opt = detail::speckle_optimized();
+    if (!config_.defer_speckle) speckle_.prepare(pixels, speckle_opt);
     workspace_bytes_ =
         sizeof(int) * (ring_.capacity() + vertical_.capacity() + sum_.capacity() +
                        previous_.capacity() + current_.capacity() + horizontal_.capacity() +
-                       raw_.capacity() + labels_.capacity() + queue_.capacity()) + speckle_seen_.capacity() +
+                       raw_.capacity()) + speckle_.bytes() +
         owned_first_.workspace_bytes() + owned_second_.workspace_bytes() +
         sizeof(int) *
             (previous_min_.capacity() + current_min_.capacity() + row_argmin_.capacity()) +
@@ -666,40 +662,9 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         *selected = disp.clone();
     auto tic = timing ? Clock::now() : Clock::time_point{};
     const short invalid = short((minD - 1) * 16);
-    if (speckle_opt)
-        detail::speckle_equivalent(disp, invalid, config_.speckle_size,
-                                   config_.speckle_range, speckle_seen_, queue_);
-    else if (config_.speckle_size)
-        for (int y = 0; y < H; ++y)
-            for (int x = 0; x < W; ++x) {
-                int origin = y * W + x;
-                if (labels_[origin] || disp.ptr<short>(y)[x] == invalid)
-                    continue;
-                queue_.clear();
-                queue_.push_back(origin);
-                labels_[origin] = 1;
-                for (std::size_t i = 0; i < queue_.size(); ++i) {
-                    int p = queue_[i], py = p / W, px = p % W;
-                    short v = disp.ptr<short>(py)[px];
-                    for (auto delta :
-                         std::array<std::pair<int, int>, 4>{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}}) {
-                        int nx = px + delta.first, ny = py + delta.second;
-                        if (nx < 0 || nx >= W || ny < 0 || ny >= H)
-                            continue;
-                        int n = ny * W + nx;
-                        short z = disp.ptr<short>(ny)[nx];
-                        if (!labels_[n] && z != invalid &&
-                            std::abs(int(v) - z) <= config_.speckle_range * 16) {
-                            labels_[n] = 1;
-                            queue_.push_back(n);
-                        }
-                    }
-                }
-                if (queue_.size() <= std::size_t(config_.speckle_size))
-                    for (int p : queue_)
-                        disp.ptr<short>(p / W)[p % W] = invalid;
-            }
-    if(timing) t.speckle_ms=elapsed(tic);
+    if (!config_.defer_speckle)
+        speckle_.apply(disp, invalid, config_.speckle_size, config_.speckle_range, speckle_opt);
+    if(timing) t.speckle_ms=config_.defer_speckle?0.:elapsed(tic);
     if(opencl_) t.gpu=opencl_->finish();
     if (timing) {
         *timing = t;

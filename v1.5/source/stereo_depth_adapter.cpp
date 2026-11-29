@@ -2,6 +2,7 @@
 #include "custom_sgbm.hpp"
 #include "custom_sgbm_options.hpp"
 #include "fixed_worker.hpp"
+#include "single_frame_pipeline.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -98,6 +99,10 @@ struct StereoDepthAdapter::Implementation {
         std::vector<MatchedSample> matched_samples;
         StereoDepthProfile profile;
         std::unique_ptr<FixedWorker> right_worker, left_worker;
+        bool overlap{false}, speckle_opt{false};
+        detail::SpeckleWorkspace post_workspace;
+        std::unique_ptr<FixedWorker> post_worker; // Destroy/join before workspace.
+
 };
 
 #ifndef SGBM_V14_SHARE_WORKSPACE
@@ -259,6 +264,13 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
             custom.speckle_range = config_.speckle_range;
             custom.paths = config_.custom_paths;
             custom.kernel = config_.custom_kernel==1 ? SgmKernel::Avx2 : config_.custom_kernel==2 ? SgmKernel::OpenClBt : config_.custom_kernel==3 ? SgmKernel::OpenClBlock : config_.custom_kernel==4 ? SgmKernel::OpenClSgm : config_.custom_kernel==7 ? SgmKernel::OpenClSgmStreaming : config_.custom_kernel==6 ? SgmKernel::OpenClSgmWtaGpuFeatures : config_.custom_kernel==5 ? SgmKernel::OpenClSgmWta : config_.custom_neon ? SgmKernel::Neon : SgmKernel::Scalar;
+            const char* overlap_env=std::getenv("V24_CPU_GPU_OVERLAP");
+            implementation_->overlap=overlap_env && std::string(overlap_env)=="1";
+            implementation_->speckle_opt=detail::speckle_optimized();
+            if(implementation_->overlap && (!SGM_V14_SHARE_WORKSPACE || config_.custom_kernel!=7 || config_.custom_parallel!=0))
+                throw std::invalid_argument("V24 overlap requires shared serial GPU streaming backend");
+            custom.defer_speckle=implementation_->overlap;
+            if(implementation_->overlap) implementation_->post_worker=std::make_unique<FixedWorker>();
             custom.share_opencl_workspace=SGM_V14_SHARE_WORKSPACE!=0;
             custom.streaming_tile=config_.custom_stream_tile;
             custom.streaming_ring=config_.custom_stream_ring;
@@ -279,6 +291,8 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
                   << " search_near_m=" << implementation_->rectified_fx*implementation_->baseline_m/
                          (config_.minimum_disparity+config_.number_of_disparities-1)
                   << " ROI=" << implementation_->valid_roi << '\n';
+        std::cerr<<"v24_active_config overlap="<<implementation_->overlap
+                 <<" speckle_opt="<<detail::speckle_optimized()<<" shared="<<bool(implementation_->shared_opencl)<<'\n';
         implementation_->configured = true;
     } catch (const cv::Exception &error) {
         diagnostics::error_line(std::string{"stereo_depth_trace result=opencv_config_failure "
@@ -477,8 +491,36 @@ void StereoDepthAdapter::process_pending() {
                 else implementation_->custom_right->compute(rectified1, rectified0, right_disparity_fixed, timing);
                 profile.right_ms = ms(t);
             };
-            if(implementation_->shared_opencl){left();right();}
+            if(implementation_->overlap) {
+                // Both GPU calls remain on this thread; read/wait completes before compute returns.
+                const bool optimized=implementation_->speckle_opt;
+                const int size=config_.speckle_window_size, range=config_.speckle_range;
+                const int left_min=config_.minimum_disparity, right_min=-left_min-config_.number_of_disparities;
+                auto post=[&](cv::Mat& disparity, int min_d, SgmTiming& timing) {
+                    const auto begin=ProfileClock::now();
+                    auto& workspace=implementation_->post_workspace;
+                    workspace.prepare(disparity.total(), optimized);
+                    workspace.apply(disparity, short((min_d-1)*16), size, range, optimized);
+                    timing.speckle_ms=ms(begin);
+                };
+                // Worker touches only the left Mat and its own post workspace; all are drained before scope exit.
+                auto submit_left_post=[&] {
+                    auto owned=disparity_fixed;
+                    post(owned,left_min,profile.left);
+                };
+                auto right_post=[&] { post(right_disparity_fixed,right_min,profile.right); };
+                const auto measured=run_single_frame_pipeline(*implementation_->post_worker,left,right,submit_left_post,right_post);
+                profile.worker_wait_ms=measured.worker_wait_ms;
+                profile.host_overlap_ms=measured.host_overlap_ms;
+                profile.speckle_workspace_bytes=implementation_->post_workspace.bytes();
+            }
+            else if(implementation_->shared_opencl){left();right();}
+
             else run_pair(implementation_->right_worker.get(), implementation_->left_worker.get(), left, right);
+        }
+        if(implementation_->shared_opencl) {
+            profile.cpu_workspace_bytes=implementation_->shared_opencl->workspace_bytes();
+            if(!implementation_->overlap) profile.speckle_workspace_bytes=implementation_->shared_opencl->speckle_workspace_bytes();
         }
         profile.pair_ms = ms(pair_start);
         if (config_.retain_debug_images) {

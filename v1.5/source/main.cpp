@@ -120,7 +120,7 @@ int main(int argc, char **argv) {
         for (auto stage : {"prep", "bt", "window", "aggregate", "select", "speckle", "convert"})
             std::cout << ',' << side << '_' << stage << "_ms";
     for(auto side:{"left","right"})for(auto field:{"h2d","feature_gpu","bt_gpu","block_gpu","bt_block_fused","d2h","device_copy_ms","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies","events_profiled","bt_scratch_allocated","fast_queue_active","active_fmode","active_fuse_sub_wg","active_bt_fusion_x","active_slide_y","active_wta_coop","active_bidir_h","active_mode_h0","active_mode_h1","active_mode_v","active_ring"})std::cout<<','<<side<<'_'<<field;
-    std::cout << ",voluntary_cs,involuntary_cs\n";
+    std::cout << ",voluntary_cs,involuntary_cs,worker_wait_ms,host_overlap_ms,cpu_workspace_bytes,speckle_workspace_bytes\n";
     const char* fixed_env=std::getenv("SGBM_FIXED_FPS");const double fixed_fps=fixed_env?std::stod(fixed_env):0.0;
     if(fixed_fps<0||fixed_fps>120)return 2;
     const auto feed_start=Clock::now();std::uint64_t submitted_inputs=0,dropped_inputs=0,completed_inputs=0;
@@ -149,7 +149,7 @@ int main(int argc, char **argv) {
             for (const auto &t : {p.left, p.right})
                 std::cout << ',' << t.preprocess_ms << ',' << t.bt_ms << ',' << t.window_ms << ',' << t.aggregate_ms << ',' << t.select_ms << ',' << t.speckle_ms << ',' << t.convert_ms;
             for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.bt_block_fused_ms<<','<<g.d2h_ms<<','<<g.device_copy_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies<<','<<int(g.events_profiled)<<','<<int(g.bt_scratch_allocated)<<','<<int(g.fast_queue_active)<<','<<g.active_fmode<<','<<g.active_fuse_sub_wg<<','<<g.active_bt_fusion_x<<','<<g.active_slide_y<<','<<g.active_wta_coop<<','<<g.active_bidir_h<<','<<g.active_mode_h0<<','<<g.active_mode_h1<<','<<g.active_mode_v<<','<<g.active_ring;}
-            std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << '\n';
+            std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << ',' << p.worker_wait_ms << ',' << p.host_overlap_ms << ',' << p.cpu_workspace_bytes << ',' << p.speckle_workspace_bytes << '\n';
         }
         if(q4dir){
             // Exact ordered depth coordinates plus LR counters; after timed work.

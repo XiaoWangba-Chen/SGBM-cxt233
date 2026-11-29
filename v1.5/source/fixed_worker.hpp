@@ -19,7 +19,7 @@ public:
         std::unique_lock<std::mutex> lock(mutex_);
         for (;;) {
             cv_.wait(lock, [this] { return pending_ || stopping_; });
-            if (stopping_) return;
+            if (stopping_ && !pending_) return;
             auto job = std::move(job_);
             lock.unlock();
             std::exception_ptr error;

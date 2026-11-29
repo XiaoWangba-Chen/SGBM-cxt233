@@ -1,6 +1,7 @@
 #pragma once
 #include "custom_sgbm_buffer.hpp"
 #include "opencl_cost.hpp"
+#include "speckle_filter.hpp"
 #include <memory>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,7 @@ struct CustomSgbmConfig {
         int streaming_tile{};
         bool streaming_ring{};
         bool profile_cpu_stages{true};
+        bool defer_speckle{false}; // Adapter owns the sole postprocessing workspace when true.
         std::uint64_t gpu_feature_frame_token{};
 };
 struct SgmTiming {
@@ -65,6 +67,7 @@ class CustomSgbm {
                               SgmDebug *debug = nullptr, cv::Mat *selected = nullptr,
                               SgmDiagnostics *diagnostics = nullptr);
         std::size_t workspace_bytes() const noexcept { return workspace_bytes_; }
+        std::size_t speckle_workspace_bytes() const noexcept { return speckle_.bytes(); }
         static bool neon_available() noexcept;
         static bool avx2_available() noexcept;
         static bool debug_gpu_features(const cv::Mat&,int,SgmDebug*);
@@ -83,8 +86,7 @@ class CustomSgbm {
         detail::StateBuffer<std::int16_t> previous16_, current16_, horizontal16_, cost16_, sum16_;
         detail::StateBuffer<std::int32_t> ring_, vertical_, sum_, previous_, current_, horizontal_,
             raw_;
-        std::vector<int> labels_, queue_;
-        std::vector<std::uint8_t> speckle_seen_;
+        detail::SpeckleWorkspace speckle_;
         std::size_t workspace_bytes_{};
 };
 void cpu_bt_volume(const SgmFeatures&, const SgmFeatures&, int,int,int,int,std::vector<std::uint8_t>&);

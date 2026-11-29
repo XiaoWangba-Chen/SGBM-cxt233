@@ -87,3 +87,7 @@ add_executable(speckle_equivalence speckle_equivalence.cpp)
 target_include_directories(speckle_equivalence PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(speckle_equivalence PRIVATE ${OpenCV_LIBS})
 add_test(NAME speckle_equivalence COMMAND speckle_equivalence)
+
+add_executable(pipeline_correctness pipeline_correctness.cpp)
+target_link_libraries(pipeline_correctness PRIVATE custom_sgbm Threads::Threads)
+add_test(NAME single_frame_pipeline COMMAND pipeline_correctness)
