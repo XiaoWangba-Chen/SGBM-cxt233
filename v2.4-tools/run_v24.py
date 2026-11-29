@@ -11,6 +11,20 @@ BUILD=ROOT/'experiment-build/host-v24'; OUT=ROOT/'experiment-build/v2.4-results'
 DATA=old.DATA_DIR; LOCK=Path('/tmp/sgbm-local-benchmark.lock')
 J8={**old.ENV_J4_FUSE1,'SGBM_OMIT_BT_SCRATCH':1}
 VARIANTS={'P0':(0,0),'P1':(1,0),'P2':(0,1),'P3':(1,1)}
+# The existing matrix is useful evidence, but does not cover the entire requested
+# GPU exception/lifecycle acceptance. Never certify those cases from CPU tests.
+PENDING_GPU_ACCEPTANCE=[
+ 'gpu_fault_injection_and_transfer_drain',
+ 'worker_fault_injection_with_gpu_adapter',
+ 'overlap_adapter_resolution_and_lifecycle_changes',
+ 'original_v23_binary_crosscheck',
+]
+def require_full_gpu_acceptance(accepted,binary_hash,devices):
+ if accepted.get('binary_sha256')!=binary_hash or not set(devices)<=set(accepted.get('devices',[])):
+  raise RuntimeError('Stale binary/device correctness gate')
+ if accepted.get('full_acceptance') is not True or not all(accepted.get('coverage',{}).get(k) is True for k in PENDING_GPU_ACCEPTANCE):
+  raise RuntimeError('Full GPU exception/lifecycle acceptance incomplete; matrix-only verification cannot authorize performance acceptance')
+
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def clean():return {k:v for k,v in os.environ.items() if not k.startswith(('SGBM_','AI1_','V24_'))}
 def environment(device,variant,profile=0,tile=32):
@@ -94,10 +108,16 @@ def main():
    execute(f'verify-{dev}-hover35-intermediates',[str(BUILD/'sgm_correctness'),str(DATA)],{**env,'SGBM_CORRECTNESS_STREAMING':'1'},args.affinity)
    passed.append(dev)
   if before!={p.name:sha(p) for p in gold.iterdir()}:raise RuntimeError('Golden integrity changed')
-  stamp.write_text(json.dumps({'binary_sha256':binary_hash,'devices':passed,'golden':before},indent=2));return
+  # Reserve GPU_ACCEPTANCE.json for the full expanded suite, not this matrix.
+  matrix=OUT/'GPU_VERIFY_MATRIX.json'
+  matrix.write_text(json.dumps({'binary_sha256':binary_hash,'devices':passed,'golden':before,
+   'full_acceptance':False,'coverage_scope':'existing GPU matrix only',
+   'pending_gpu_acceptance':PENDING_GPU_ACCEPTANCE},indent=2))
+  print(f'Existing GPU matrix passed: {matrix}. Full acceptance pending; GPU_ACCEPTANCE.json was NOT generated.',flush=True)
+  return
  if not stamp.exists():raise RuntimeError('GPU correctness gate missing; run verify first. CPU tests do not satisfy this gate.')
  accepted=json.loads(stamp.read_text())
- if accepted['binary_sha256']!=binary_hash or not set(args.devices)<=set(accepted['devices']):raise RuntimeError('Stale binary/device correctness gate')
+ require_full_gpu_acceptance(accepted,binary_hash,args.devices)
  frames,warmup={'screen':(20,5),'formal':(70,5),'final':(525,50),'tiles':(70,5),'paced':(70,5)}[args.phase]
  for dev in args.devices:
   sequence=list(VARIANTS) if args.phase in ['screen','formal'] else [v for candidate in args.candidates for v in ['P0',candidate,candidate,'P0']] if args.phase=='final' else args.candidates

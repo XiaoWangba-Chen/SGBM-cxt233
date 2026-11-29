@@ -15,3 +15,7 @@ CPU测试以promise制造确定性重叠，不靠忙等；覆盖右异常、work
 理论模型只在无额外竞争时隐藏min(S_left,G_right)，不消除CPU工作量，不能把CPU核心占用下降作为必然结果。GPU不可见，本轮没有P2/P3加速比或板端预测。
 
 异常补强：CustomSgbm捕获OpenClSgm调用异常时，先在帧Host缓冲仍存活期间clFinish两个队列，释放残余event并失效feature/参数缓存，然后重抛，由pipeline继续drain左worker。正常帧不走该路径。真实GPU入队/readback失败与设备丢失尚未故障注入；clFinish自身失败时不能承诺设备可恢复，原始异常保留。Debug内部临时读回容器的既有异常安全仍需专项故障注入，本候选不宣称覆盖驱动任意故障。
+
+## GPU环境复查更新（2026-11-29）
+
+本轮未增加算法代码或重复CPU实验。当前/dev隔离导致无法验证真实GPU窗口、GPU/worker故障路径、同adapter生命周期和共享带宽竞争。现有代码未实现clGetDeviceAndHostTimer或其他已校验的时钟相关性采集；host_overlap_ms及左右span和均不足以计算实际重叠/GPU空闲窗口。后续需要同一Host时基的左右提交/readback/Speckle起止，加可用的设备Host相关时间戳与误差界；设备不支持时需可靠系统追踪，不能擅设offset或把Host wait当GPU执行。当前actual_gpu_overlap_ms保持null。

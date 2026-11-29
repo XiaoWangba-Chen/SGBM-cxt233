@@ -1,0 +1,129 @@
+{
+  "utc": "2026-11-29T07:44:34Z",
+  "uname": {
+    "system": "Linux",
+    "node": "cxt-ASUS-TUF-Gaming-F16-FX607JV-FX607JV",
+    "release": "6.8.0-149-generic",
+    "version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "machine": "x86_64",
+    "processor": "x86_64"
+  },
+  "uid": 1000,
+  "gid": 1000,
+  "groups": [
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    65534,
+    1000
+  ],
+  "device_nodes": [],
+  "pid1": "codex-linux-san\n",
+  "uid_map": "      1000          0          1\n",
+  "gid_map": "      1000          0          1\n",
+  "dev_mounts": [
+    "7380 7379 0:5 / /dev ro,nosuid,nodev,relatime master:2 - devtmpfs udev rw,size=7878572k,nr_inodes=1969643,mode=755,inode64",
+    "7557 7380 0:98 / /dev rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000,inode64"
+  ],
+  "nvidia_kernel": "NVRM version: NVIDIA UNIX x86_64 Kernel Module  570.211.01  Tue Nov 25 16:36:36 UTC 2025\nGCC version:  gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.3) \n",
+  "sysfs_render_nodes": {
+    "/sys/class/drm/renderD128": "226:128\n",
+    "/sys/class/drm/renderD129": "226:129\n"
+  },
+  "icd_files": {
+    "/etc/OpenCL/vendors/nvidia.icd": "libnvidia-opencl.so.1\n",
+    "/etc/OpenCL/vendors/intel.icd": "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so\n"
+  },
+  "commands": [
+    {
+      "command": [
+        "id"
+      ],
+      "returncode": 0,
+      "stdout": "uid=1000(cxt) gid=1000(cxt) 组=1000(cxt),65534(nogroup)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "nvidia-smi"
+      ],
+      "returncode": 9,
+      "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\n\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "clinfo",
+        "-l"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "getent",
+        "group",
+        "video",
+        "render"
+      ],
+      "returncode": 0,
+      "stdout": "video:x:44:cxt\nrender:x:110:cxt\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/usr/bin/clinfo"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffc5419e000)\n\tlibOpenCL.so.1 => /usr/local/cuda-11.8/lib64/libOpenCL.so.1 (0x00007c3700c00000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007c3700fd6000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007c3700800000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007c3700fd1000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007c370102a000)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffcb4573000)\n\tlibigdgmm.so.12 => /lib/x86_64-linux-gnu/libigdgmm.so.12 (0x00007d3e24a9b000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007d3e22c00000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007d3e22f19000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007d3e24a7b000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007d3e22800000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007d3e24b8c000)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/lib/x86_64-linux-gnu/libnvidia-opencl.so.1"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffc66918000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007d0b2f5e9000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007d0b2b200000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007d0b2f5e4000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007d0b2f5df000)\n\tlibrt.so.1 => /lib/x86_64-linux-gnu/librt.so.1 (0x00007d0b2f5d8000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007d0b2f6fb000)\n",
+      "stderr": ""
+    }
+  ],
+  "opencl_loaders": [
+    {
+      "library": "libOpenCL.so.1",
+      "returncode": -1001,
+      "platform_count": 0,
+      "platforms": []
+    },
+    {
+      "library": "/lib/x86_64-linux-gnu/libOpenCL.so.1",
+      "returncode": -1001,
+      "platform_count": 0,
+      "platforms": []
+    },
+    {
+      "library": "/usr/local/cuda-11.8/lib64/libOpenCL.so.1",
+      "returncode": -1001,
+      "platform_count": 0,
+      "platforms": []
+    }
+  ]
+}

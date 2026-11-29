@@ -16,9 +16,14 @@
 示例（在GPU可见环境选择可用的同一CPU集合）：
 ```bash
 python3 v2.4-tools/run_v24.py verify --affinity 0-11
+# 以下仅在补齐故障/生命周期测试并获得真实完整GPU_ACCEPTANCE.json后执行
 python3 v2.4-tools/run_v24.py screen --affinity 0-11
 python3 v2.4-tools/run_v24.py formal --affinity 0-11
 python3 v2.4-tools/run_v24.py final --affinity 0-11 --candidates P1 P3
 ```
 
 上述final候选仅为语法示例，不是本轮选择结论。对未锁频硬件只做交叉测量并附遥测；共享包功耗/监控采样有扰动，不能宣称严格无竞争。
+
+## 本轮状态更新
+
+设备隔离仍在，未执行任何短筛/正式/长测，也未复跑CPU对照。既有verify现在仅产生矩阵记录，不能自动放行上述性能命令；缺失完整GPU故障和生命周期验证时性能入口保持关闭。宿主诊断及矩阵命令见V24_RESULTS.md。P0为当前V24二进制关闭两个开关，独立原V23二进制的当轮受控对照仍待补，不能把P0直接重命名成原V23实测。

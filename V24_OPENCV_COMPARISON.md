@@ -18,3 +18,7 @@ OpenCV实际4.5.4、3WAY、1/4/8 OpenCV线程，左右串行；自研AVX2 Stage4
 OpenCV calcPixelCostBT也使用上下行加权梯度和灰度，V23“自研BT算术约2倍”推论撤回。3WAY条带、边界有效范围、内部disp12检查、定点递推与唯一性处理等可造成结果差异。自研有效点约7249.8、OpenCV7643.5，不能据此推断真实精度或鲁棒性。没有真实深度参考，质量指标只能作为LR一致性、覆盖率、视差/深度分布和时间波动等代理；本轮未新做质量评估。
 
 [OpenCV4.5.4官方实现](https://github.com/opencv/opencv/blob/4.5.4/modules/calib3d/src/stereosgbm.cpp)；本机和板端库的编译信息必须分别保存，NEON生效证据与桌面AVX2分开解释。
+
+## GPU环境复查更新（2026-11-29）
+
+本轮未复跑OpenCV、AVX2或任何CPU实验；未生成新的V24 P0–P3 GPU性能条目。已有表格仍为历史对照，线程、Profile、样本数与平台必须保留。当前P0是同一V24二进制的开关基线，独立原V23二进制受控复测尚未完成。RK3576历史值按V24_RK3576_BASELINE.md引用，不连接目标板，不认为2T无绑核OpenCV已达到最终极限。

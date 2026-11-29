@@ -19,3 +19,7 @@ OpenCV SGBM NEON先比较1/2/4线程，明确左右串行；自研NEON串行及�
 正确性通过后5+20→5+70→50+525 ABBA，Profile0主验收、Profile1单独诊断。记录CPU核时/user/system、处理Mean/P50/P95/P99、左右Speckle、actual buffer/launch、Host wait/worker wait、RSS/PSS、温度频率与进出帧计数。实际GPU重叠需时钟相关性证据，host_overlap仅代理。
 
 固定输入5/10/15/20 FPS先作为探索；使用独立producer，记录单pending替换和帧年龄，不使用串行paced回放冒充产品验收。最后分VIO单独、深度单独、VIO+深度、VIO+深度+导航，比较VIO延迟、深度新鲜度/输出FPS、CPU核时、内存竞争、丢帧与热稳态。只有板端真实数据决定最终默认配置；本轮不作任何板端毫秒预测或产品默认切换。
+
+## GPU环境复查更新（2026-11-29）
+
+当前具备源码候选、历史基线和板测计划，但尚未达到完成桌面GPU验收后冻结候选的条件。缺口包括GPU故障/生命周期验证、V24消融与资源实测、设备/Host时间线相关性以及独立producer。环境故障已定位到当前沙箱/dev设备暴露，不能以此推断RK3576兼容性。仍不连接板端、不执行SSH；不新建V2.5或开展桌面大规模独立算法优化。

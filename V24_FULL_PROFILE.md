@@ -13,3 +13,7 @@ RTX T32 Speckle与水平SGM都约12.3ms，T64 Speckle权重更高；Intel BT/Blo
 H2D/D2H历史小于1ms，不继续微调零拷贝。GPU wait与Event、span相互包含，不相加。左右span和不含中间CPU Speckle，现有GPU gap不能直接表示全帧GPU空闲。host_overlap_ms仅主机区间代理，实际GPU overlap指标为空。
 
 Remap当前每帧局部Mat；可能复用但debug图生命周期要求独立，尚未修改。LR/Depth有明确计时且数学顺序保持，约0.2ms级，不优先改。Intel不再开展X/Y/WG大规模扫描。GPU环境恢复后优先P1与P3系统收益、CPU核时、尾延迟及RSS/PSS，而不是新增Kernel数量。
+
+## GPU环境复查更新（2026-11-29）
+
+本轮无新的V24系统剖面。/sys与内核可见GPU，当前/dev沙箱隔离使三种Loader均无平台；详见V24_RESULTS.md及环境证据JSON。上表全部保持历史V23标签，不能改称当前V24最大瓶颈。GPU事件/Host时钟尚未可靠对齐，禁止用Host overlap代理或重叠阶段相加构建端到端加速比。

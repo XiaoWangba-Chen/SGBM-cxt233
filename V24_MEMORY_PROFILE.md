@@ -11,3 +11,7 @@
 run_v24.py在benchmark子进程运行时采样smaps_rollup、status，每轮保存sample.smaps及/usr/bin/time -v。监控在外部Python进程，不计入benchmark的进程CPU核时，但仍有系统扰动。PSS为周期样本，不能冒充精确峰值；Peak RSS由time提供。无可见GPU，本轮没有这些GPU样本，历史原始目录未找到可用smaps来倒推各项占比。
 
 未做F1惰性CPU workspace或Remap复用修改：当前GPU性能门禁未通过，缺少受控端到端证据。源码显示GPU-only路径仍分配CPU raw/ring/vertical等，值得后续少量独立实验；理论可省仅数MiB，不足单独解释GPU与OpenCV约182MiB RSS差值。不得把残差全部归因于驱动。
+
+## GPU环境复查更新（2026-11-29）
+
+本轮仅复查环境，未采集GPU进程RSS/PSS，未改变算法workspace。内核可见GPU而设备节点被隔离，历史约291MiB仍不能分摊成可靠Runtime/匿名页/共享库份额。恢复设备后按P0–P3同条件采样，分别标注Peak RSS与采样最大PSS；smaps映射名只能识别映射归属，匿名页不能仅按映射名区分回放与算法对象，需结合容量账本和生命周期差分，不能把剩余匿名RSS一律归驱动。
