@@ -82,3 +82,8 @@ if(SGBM_V15_SHARE_CONTEXT)
 else()
   target_compile_definitions(custom_sgbm PUBLIC SGM_V15_SHARE_CONTEXT=0)
 endif()
+
+add_executable(speckle_equivalence speckle_equivalence.cpp)
+target_include_directories(speckle_equivalence PRIVATE ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(speckle_equivalence PRIVATE ${OpenCV_LIBS})
+add_test(NAME speckle_equivalence COMMAND speckle_equivalence)

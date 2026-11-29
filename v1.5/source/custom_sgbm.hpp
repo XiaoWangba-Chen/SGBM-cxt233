@@ -84,6 +84,7 @@ class CustomSgbm {
         detail::StateBuffer<std::int32_t> ring_, vertical_, sum_, previous_, current_, horizontal_,
             raw_;
         std::vector<int> labels_, queue_;
+        std::vector<std::uint8_t> speckle_seen_;
         std::size_t workspace_bytes_{};
 };
 void cpu_bt_volume(const SgmFeatures&, const SgmFeatures&, int,int,int,int,std::vector<std::uint8_t>&);

@@ -1,4 +1,8 @@
 #include "opencl_sgm.hpp"
+#include "speckle_filter.hpp"
+#ifndef AI1_SPECKLE_OPT
+#define AI1_SPECKLE_OPT 0
+#endif
 #include "custom_sgbm.hpp"
 #include "custom_sgbm_avx2.hpp"
 #include "custom_sgbm_neon.hpp"
@@ -377,13 +381,16 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     }
     horizontal_.resize(2 * std::size_t(SGM4_LAYOUT ? (D + 7) / 8 * 8 : D));
     raw_.resize(std::size_t(W) * D);
-    labels_.assign(pixels, 0);
+    const char* speckle_env = std::getenv("V24_SPECKLE_OPT");
+    const bool speckle_opt = speckle_env ? std::string(speckle_env) == "1" : AI1_SPECKLE_OPT != 0;
+    if (!speckle_opt) labels_.assign(pixels, 0);
+    else if (config_.speckle_size) speckle_seen_.resize(pixels);
     queue_.clear();
     queue_.reserve(pixels);
     workspace_bytes_ =
         sizeof(int) * (ring_.capacity() + vertical_.capacity() + sum_.capacity() +
                        previous_.capacity() + current_.capacity() + horizontal_.capacity() +
-                       raw_.capacity() + labels_.capacity() + queue_.capacity()) +
+                       raw_.capacity() + labels_.capacity() + queue_.capacity()) + speckle_seen_.capacity() +
         owned_first_.workspace_bytes() + owned_second_.workspace_bytes() +
         sizeof(int) *
             (previous_min_.capacity() + current_min_.capacity() + row_argmin_.capacity()) +
@@ -659,7 +666,10 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         *selected = disp.clone();
     auto tic = timing ? Clock::now() : Clock::time_point{};
     const short invalid = short((minD - 1) * 16);
-    if (config_.speckle_size)
+    if (speckle_opt)
+        detail::speckle_equivalent(disp, invalid, config_.speckle_size,
+                                   config_.speckle_range, speckle_seen_, queue_);
+    else if (config_.speckle_size)
         for (int y = 0; y < H; ++y)
             for (int x = 0; x < W; ++x) {
                 int origin = y * W + x;
