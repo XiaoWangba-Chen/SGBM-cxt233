@@ -243,7 +243,8 @@ struct OutputRecord {
     double cum_worker_cpu_ms{0.0};
     long cum_vcsw{0};
     long cum_ivcsw{0};
-    int golden_check_rc{0};
+    int golden_check_rc{-1};
+    std::string golden_check_status{"not_run"};
 };
 
 int verify_golden_frame_readonly(const std::string &q4dir, size_t pair_idx,
@@ -509,10 +510,14 @@ int main(int argc, char **argv) {
                 const size_t pair_idx = static_cast<size_t>((f.frame_sequence - 1) % unique_pairs);
                 rec.golden_check_rc =
                     verify_golden_frame_readonly(args.verify_golden_dir, pair_idx, f, prof);
+                rec.golden_check_status = (rec.golden_check_rc == 0) ? "pass" : "fail";
                 if (rec.golden_check_rc != 0) {
                     int expected = 0;
                     first_golden_error.compare_exchange_strong(expected, rec.golden_check_rc);
                 }
+            } else {
+                rec.golden_check_rc = -1;
+                rec.golden_check_status = "not_run";
             }
 
             outputs.push_back(rec);
@@ -735,7 +740,7 @@ int main(int argc, char **argv) {
                  "right_wait_ms,device_bytes,cpu_workspace_bytes,speckle_workspace_bytes,launches,"
                  "events_profiled,bt_scratch_allocated,fast_queue_active,active_fmode,"
                  "active_bt_fusion_x,active_slide_y,active_bidir_h,active_ring,cum_proc_cpu_ms,"
-                 "cum_worker_cpu_ms,cum_vcsw,cum_ivcsw,golden_check_rc\n";
+                 "cum_worker_cpu_ms,cum_vcsw,cum_ivcsw,golden_check_rc,golden_check_status\n";
             for (size_t idx = 0; idx < outputs.size(); ++idx) {
                 const auto &o = outputs[idx];
                 const auto &sr = supplies[static_cast<size_t>(o.seq - 1)];
@@ -782,7 +787,8 @@ int main(int argc, char **argv) {
                   << o.fast_queue_active << ',' << o.active_fmode << ',' << o.active_bt_fusion_x
                   << ',' << o.active_slide_y << ',' << o.active_bidir_h << ',' << o.active_ring
                   << ',' << o.cum_proc_cpu_ms << ',' << o.cum_worker_cpu_ms << ',' << o.cum_vcsw
-                  << ',' << o.cum_ivcsw << ',' << o.golden_check_rc << '\n';
+                  << ',' << o.cum_ivcsw << ',' << o.golden_check_rc << ',' << o.golden_check_status
+                  << '\n';
             }
         }
 
@@ -847,10 +853,56 @@ int main(int argc, char **argv) {
             (meas_accepted ==
              meas_overwritten + meas_failed + meas_produced + meas_unfinished + meas_unknown);
 
+        const bool golden_enabled = !args.verify_golden_dir.empty();
+        const std::string golden_status =
+            !golden_enabled ? "not_run" : (golden_err == 0 ? "pass" : "fail");
+        uint64_t golden_verified_total = 0;
+        uint64_t golden_verified_measured = 0;
+        std::vector<size_t> verified_pairs_all;
+        std::vector<size_t> verified_pairs_measured;
+        if (golden_enabled) {
+            for (const auto &o : outputs) {
+                if (o.golden_check_status == "pass") {
+                    ++golden_verified_total;
+                    const auto &sr = supplies[static_cast<size_t>(o.seq - 1)];
+                    verified_pairs_all.push_back(sr.pair_idx);
+                    if (sr.is_measured) {
+                        ++golden_verified_measured;
+                        verified_pairs_measured.push_back(sr.pair_idx);
+                    }
+                }
+            }
+            std::sort(verified_pairs_all.begin(), verified_pairs_all.end());
+            verified_pairs_all.erase(
+                std::unique(verified_pairs_all.begin(), verified_pairs_all.end()),
+                verified_pairs_all.end());
+            std::sort(verified_pairs_measured.begin(), verified_pairs_measured.end());
+            verified_pairs_measured.erase(
+                std::unique(verified_pairs_measured.begin(), verified_pairs_measured.end()),
+                verified_pairs_measured.end());
+        }
+        const char *ov_env = std::getenv("V24_CPU_GPU_OVERLAP");
+        const bool overlap_active =
+            (backend != "opencv") && (ov_env != nullptr) && (std::string(ov_env) == "1");
+        const size_t covered_unique_ws_bytes =
+            overlap_active ? (max_cpu_ws_bytes + max_speckle_ws_bytes) : max_cpu_ws_bytes;
+        const char *speckle_ws_rel =
+            (backend == "opencv") ? "not_applicable"
+            : overlap_active      ? "external_addend"
+                                  : "included_subset";
+
         {
+            auto write_idx_vec = [](std::ostream &os, const std::vector<size_t> &v) {
+                os << '[';
+                for (size_t k = 0; k < v.size(); ++k) {
+                    if (k > 0) os << ',';
+                    os << v[k];
+                }
+                os << ']';
+            };
             std::ofstream sf(out_dir / "producer_summary.json");
             sf << std::setprecision(12) << "{\n";
-            sf << "  \"schema\": \"sgbm-v24-ai2-fixed-rate-producer-v1\",\n";
+            sf << "  \"schema\": \"sgbm-v24-ai2-fixed-rate-producer-v2\",\n";
             sf << "  \"config\": {\"backend\":\"" << backend << "\",\"fps\":" << args.fps
                << ",\"threads\":" << args.threads << ",\"scale\":" << args.scale
                << ",\"disparities\":" << args.disparities << ",\"paths\":" << args.paths
@@ -858,9 +910,26 @@ int main(int argc, char **argv) {
                << ",\"warmup_inputs\":" << args.warmup_inputs
                << ",\"measured_inputs\":" << args.measured_inputs
                << ",\"unique_pairs\":" << unique_pairs
-               << ",\"raw_preload_pixel_bytes\":" << raw_preload_pixel_bytes << "},\n";
+               << ",\"raw_preload_pixel_bytes\":" << raw_preload_pixel_bytes
+               << ",\"verify_golden_enabled\":" << (golden_enabled ? "true" : "false") << "},\n";
             sf << "  \"drained_cleanly\": " << (drained ? "true" : "false") << ",\n";
-            sf << "  \"golden_check_rc\": " << golden_err << ",\n";
+            sf << "  \"golden_verification_enabled\": " << (golden_enabled ? "true" : "false")
+               << ",\n";
+            sf << "  \"golden_check_status\": \"" << golden_status << "\",\n";
+            sf << "  \"golden_check_rc\": ";
+            if (golden_enabled) sf << golden_err;
+            else sf << "null";
+            sf << ",\n";
+            sf << "  \"golden_verification_summary\": {\"status\":\"" << golden_status
+               << "\",\"verified_outputs_total\":" << golden_verified_total
+               << ",\"verified_outputs_measured\":" << golden_verified_measured
+               << ",\"verified_unique_pair_indices_all\":";
+            write_idx_vec(sf, verified_pairs_all);
+            sf << ",\"verified_unique_pair_indices_measured\":";
+            write_idx_vec(sf, verified_pairs_measured);
+            sf << ",\"unverified_overwritten_inputs_total\":" << st.overwritten_pairs
+               << ",\"unverified_overwritten_inputs_measured\":" << meas_overwritten
+               << ",\"scope_note\":\"Overwritten inputs in single-slot pending_ never execute matching and produce no output; golden verification checks strictly the actually produced frames against frame((seq-1)%unique_pairs) Q4/LR/7counts/ordered-Depth.\"},\n";
             sf << "  \"total_conservation_ok\": " << (total_conservation_ok ? "true" : "false")
                << ",\n";
             sf << "  \"measured_conservation_ok\": "
@@ -931,6 +1000,9 @@ int main(int argc, char **argv) {
             sf << "    \"device_bytes_max\": " << max_device_bytes << ",\n";
             sf << "    \"cpu_workspace_bytes_max\": " << max_cpu_ws_bytes << ",\n";
             sf << "    \"speckle_workspace_bytes_max\": " << max_speckle_ws_bytes << ",\n";
+            sf << "    \"speckle_workspace_relation\": \"" << speckle_ws_rel << "\",\n";
+            sf << "    \"covered_unique_cpu_workspace_bytes_max\": " << covered_unique_ws_bytes
+               << ",\n";
             sf << "    \"producer_lateness_ms\": ";
             write_stat_json(sf, meas_lateness_ms);
             sf << ",\n    \"submit_call_ms\": ";

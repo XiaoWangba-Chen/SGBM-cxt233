@@ -814,6 +814,26 @@ def parse_process_time_file(path: Path) -> dict[str, Any]:
     return out
 
 
+def compute_covered_workspace_bytes(
+    cpu_ws_bytes: int | None,
+    spk_ws_bytes: int | None,
+    overlap_enabled: bool,
+) -> tuple[int | None, str]:
+    """Deduplicate CustomSgbm::workspace_bytes_ and SpeckleWorkspace::bytes():
+    - When overlap_enabled is False (serial P0/P1), CustomSgbm::workspace_bytes_ ALREADY includes
+      internal speckle_.bytes(); speckle_workspace_bytes is an included subset and MUST NOT be added again.
+    - When overlap_enabled is True (overlap P2/P3), CustomSgbm::defer_speckle skips internal speckle_
+      and StereoDepthAdapter uses external post_workspace; unique covered capacity is cpu_ws + spk_ws.
+    """
+    if cpu_ws_bytes is None:
+        return None, "not_recorded_in_v23_csv"
+    if cpu_ws_bytes == 0 and (spk_ws_bytes is None or spk_ws_bytes == 0):
+        return 0, "not_applicable_opencv"
+    if overlap_enabled:
+        return cpu_ws_bytes + (spk_ws_bytes or 0), "external_addend"
+    return cpu_ws_bytes, "included_subset"
+
+
 def parse_smaps_breakdown(
     smaps_text: str,
     known_ledger_bytes: dict[str, int] | None = None,
@@ -942,17 +962,18 @@ def parse_smaps_breakdown(
         anon_rss_kib = buckets["anonymous_heap_and_arenas"]["rss_kib"]
         anon_pss_kib = buckets["anonymous_heap_and_arenas"]["pss_kib"]
         anon_accounting = {
-            "known_in_process_buffers_kib": {
+            "known_in_process_capacity_kib": {
                 k: round(val / 1024.0, 2) for k, val in known_ledger_bytes.items()
             },
-            "known_in_process_sum_kib": round(known_sum_kib, 2),
+            "known_in_process_capacity_sum_kib": round(known_sum_kib, 2),
             "sampled_anonymous_heap_rss_kib": anon_rss_kib,
             "sampled_anonymous_heap_pss_kib": anon_pss_kib,
-            "unattributed_anonymous_rss_kib": round(max(0.0, anon_rss_kib - known_sum_kib), 2),
+            "anonymous_rss_minus_known_capacity_kib": round(anon_rss_kib - known_sum_kib, 2),
             "note": (
-                "Anonymous heap VMAs include preload vectors, remap LUTs, SGBM/Speckle CPU workspaces, "
-                "OpenCL host runtime arenas, and allocator metadata; unattributed residual is kept explicit "
-                "and NOT wholly attributed to GPU drivers."
+                "Known buffer figures are std::vector/cv::Mat allocated capacities (not guaranteed faulted/resident RSS) "
+                "and exclude rectified Mats, Q4/LR/Depth outputs, temporary buffers, allocator metadata, and OpenCL host "
+                "runtime arenas. Therefore anonymous_rss_minus_known_capacity_kib is a capacity-reference difference "
+                "with estimation bounds, NOT an exact resident attribution."
             ),
         }
 
@@ -1425,9 +1446,12 @@ def summarize_benchmark_run(folder: Path, expected_frames: int | None = None) ->
             for f in gpu_event_fields:
                 stats_by_col[f"{side}_{f}"] = None
 
+    has_col = lambda k: k in rows[0]
     dev_bytes = int(max(max(col("left_device_bytes")), max(col("right_device_bytes"))))
-    cpu_ws_bytes = int(max(col("cpu_workspace_bytes")))
-    spk_ws_bytes = int(max(col("speckle_workspace_bytes")))
+    cpu_ws_bytes = int(max(col("cpu_workspace_bytes"))) if has_col("cpu_workspace_bytes") else None
+    spk_ws_bytes = (
+        int(max(col("speckle_workspace_bytes"))) if has_col("speckle_workspace_bytes") else None
+    )
     steady_wall_ms = sum(col("submit_wait_ms"))
     steady_cpu_ms = sum(col("cpu_ms"))
     steady_vcsw = int(sum(col("voluntary_cs")))
@@ -1457,15 +1481,20 @@ def summarize_benchmark_run(folder: Path, expected_frames: int | None = None) ->
         "total_process_wall_ms": round(total_wall_ms, 3),
     }
 
-    # Re-run smaps accounting with exact known in-process buffer sizes if sample.smaps exists
+    # Re-run smaps accounting with deduplicated known in-process buffer capacities if sample.smaps exists
+    v24_obs = meta.get("active_config_observed", {}).get("v24_active_config") or {}
+    overlap_enabled = bool(v24_obs.get("overlap", 0) == 1)
+    covered_ws_bytes, spk_rel = compute_covered_workspace_bytes(
+        cpu_ws_bytes, spk_ws_bytes, overlap_enabled
+    )
     smaps_summary = None
     if (folder / "sample.smaps").is_file():
-        known_ledger = {
+        known_ledger: dict[str, int] = {
             "replay_preload_35pairs_raw_pixels": 35 * 2 * 816 * 608,
             "rectify_remap_luts_4x_float32": 4 * 816 * 608 * 4,
-            "sgbm_cpu_workspace": cpu_ws_bytes,
-            "speckle_cpu_workspace": spk_ws_bytes,
         }
+        if covered_ws_bytes is not None:
+            known_ledger["covered_unique_sgbm_and_speckle_workspace_capacity"] = covered_ws_bytes
         smaps_summary = parse_smaps_breakdown(
             (folder / "sample.smaps").read_text(errors="replace"), known_ledger
         )
@@ -1492,8 +1521,8 @@ def summarize_benchmark_run(folder: Path, expected_frames: int | None = None) ->
         ),
         "left_speckle_ms": stats_by_col["left_speckle_ms"],
         "right_speckle_ms": stats_by_col["right_speckle_ms"],
-        "worker_wait_ms": stats_by_col["worker_wait_ms"],
-        "host_overlap_ms": stats_by_col["host_overlap_ms"],
+        "worker_wait_ms": stats_by_col.get("worker_wait_ms"),
+        "host_overlap_ms": stats_by_col.get("host_overlap_ms"),
         "actual_gpu_overlap_ms": None,
         "enqueue_pair_ms": stat_dict(
             [float(r["left_enqueue"]) + float(r["right_enqueue"]) for r in rows]
@@ -1506,6 +1535,8 @@ def summarize_benchmark_run(folder: Path, expected_frames: int | None = None) ->
         "device_mib": round(dev_bytes / (1024.0 ** 2), 4),
         "cpu_workspace_bytes": cpu_ws_bytes,
         "speckle_workspace_bytes": spk_ws_bytes,
+        "speckle_workspace_relation": spk_rel,
+        "covered_unique_workspace_bytes": covered_ws_bytes,
         "peak_rss_kib": ptime.get("max_rss_kib"),
         "peak_rss_mib": (
             round(ptime["max_rss_kib"] / 1024.0, 3) if "max_rss_kib" in ptime else None

@@ -1,0 +1,210 @@
+{
+  "schema": "sgbm-v24-ai2-v23-crosscheck-v1",
+  "utc": "2026-11-29T09:10:49Z",
+  "v23_commit": "3035646ed035f3601e59a4f30abcaf7a8f53329f",
+  "v24_git_head": "06aa4926455d2cc5c6f16be3e70731bd96e055d3",
+  "v23_executable_sha256": "d342d1f70b933f34606fd52c739e0d92c38b0ade3ebda930165555c4da4cfa36",
+  "v24_executable_sha256": "ba762dc343dcb3ab48cbc957b4cb7ce934a259afb4f73cc9629d9c42b3f59496",
+  "devices_passed": [
+    "Intel",
+    "RTX"
+  ],
+  "device_reports": {
+    "RTX": {
+      "passed": true,
+      "frames_compared": 70,
+      "golden_140_exact": true,
+      "per_frame_counts_and_device_bytes_identical": true,
+      "v23_run": {
+        "folder": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/verify-v23-crosscheck/runs/crosscheck-RTX-V23-3035646-hover70",
+        "executable_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v23-ref/custom_benchmark",
+        "executable_sha256": "d342d1f70b933f34606fd52c739e0d92c38b0ade3ebda930165555c4da4cfa36",
+        "active_config": {
+          "opencl_selected_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "opencl_driver_version": "570.211.01",
+          "opencl_device_version": "OpenCL 3.0 CUDA",
+          "v24_active_config": null,
+          "v23_active_config": {
+            "streaming": 1,
+            "tile": 32,
+            "ring": 1,
+            "D": 128,
+            "K": 5,
+            "narrow": 1,
+            "bt_scratch_alloc": 0,
+            "device_bytes": 20816844,
+            "bt_fusion": 16,
+            "slide_x": 1,
+            "slide_y": 4,
+            "bidir_h": 1,
+            "mode_h0": -1,
+            "mode_h1": -1,
+            "mode_v": 11,
+            "fmode_req": 1,
+            "fmode_eff": 1,
+            "fuse_sub_wg": 8,
+            "wta_mode": -1,
+            "host_opt": 1,
+            "fast_q": 1,
+            "track_events": 0
+          },
+          "csv_verified_flags": {
+            "events_profiled": 0,
+            "fast_queue_active": 1,
+            "active_ring": 1,
+            "active_fmode": 1,
+            "bt_scratch_allocated": 0
+          }
+        },
+        "metadata_sha256": "44b13e1667f2286a18a69c0c13e2b825c937d0c90aed2e2c0849f7685a20a5dc",
+        "stdout_sha256": "722f584691f2c3f92539788b37a7f9710e44d12218bef7edd81c7dfba2af9f2d"
+      },
+      "v24_p0_run": {
+        "folder": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/verify-v23-crosscheck/runs/crosscheck-RTX-V24-P0-hover70",
+        "executable_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/custom_benchmark",
+        "executable_sha256": "ba762dc343dcb3ab48cbc957b4cb7ce934a259afb4f73cc9629d9c42b3f59496",
+        "active_config": {
+          "opencl_selected_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "opencl_driver_version": "570.211.01",
+          "opencl_device_version": "OpenCL 3.0 CUDA",
+          "v24_active_config": {
+            "overlap": 0,
+            "speckle_opt": 0,
+            "shared": 1
+          },
+          "v23_active_config": {
+            "streaming": 1,
+            "tile": 32,
+            "ring": 1,
+            "D": 128,
+            "K": 5,
+            "narrow": 1,
+            "bt_scratch_alloc": 0,
+            "device_bytes": 20816844,
+            "bt_fusion": 16,
+            "slide_x": 1,
+            "slide_y": 4,
+            "bidir_h": 1,
+            "mode_h0": -1,
+            "mode_h1": -1,
+            "mode_v": 11,
+            "fmode_req": 1,
+            "fmode_eff": 1,
+            "fuse_sub_wg": 8,
+            "wta_mode": -1,
+            "host_opt": 1,
+            "fast_q": 1,
+            "track_events": 0
+          },
+          "csv_verified_flags": {
+            "events_profiled": 0,
+            "fast_queue_active": 1,
+            "active_ring": 1,
+            "active_fmode": 1,
+            "bt_scratch_allocated": 0
+          }
+        },
+        "metadata_sha256": "2a7f17d7629a009972d2273c60b522644cdf50865915f04544c3a4d87b29677e",
+        "stdout_sha256": "f0c1e6ac3c3392e0fdb61f0d1b063b2b6d32342c4edfce0c28cd235d45b7347c"
+      }
+    },
+    "Intel": {
+      "passed": true,
+      "frames_compared": 70,
+      "golden_140_exact": true,
+      "per_frame_counts_and_device_bytes_identical": true,
+      "v23_run": {
+        "folder": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/verify-v23-crosscheck/runs/crosscheck-Intel-V23-3035646-hover70",
+        "executable_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v23-ref/custom_benchmark",
+        "executable_sha256": "d342d1f70b933f34606fd52c739e0d92c38b0ade3ebda930165555c4da4cfa36",
+        "active_config": {
+          "opencl_selected_device": "Intel(R) UHD Graphics",
+          "opencl_driver_version": "25.18.33578",
+          "opencl_device_version": "OpenCL 3.0 NEO",
+          "v24_active_config": null,
+          "v23_active_config": {
+            "streaming": 1,
+            "tile": 32,
+            "ring": 1,
+            "D": 128,
+            "K": 5,
+            "narrow": 1,
+            "bt_scratch_alloc": 0,
+            "device_bytes": 20816844,
+            "bt_fusion": 16,
+            "slide_x": 1,
+            "slide_y": 4,
+            "bidir_h": 1,
+            "mode_h0": -1,
+            "mode_h1": -1,
+            "mode_v": 11,
+            "fmode_req": 1,
+            "fmode_eff": 1,
+            "fuse_sub_wg": 8,
+            "wta_mode": -1,
+            "host_opt": 1,
+            "fast_q": 1,
+            "track_events": 0
+          },
+          "csv_verified_flags": {
+            "events_profiled": 0,
+            "fast_queue_active": 1,
+            "active_ring": 1,
+            "active_fmode": 1,
+            "bt_scratch_allocated": 0
+          }
+        },
+        "metadata_sha256": "3d5ea6daa67c54bc95c969ef015f33228fbbb38eb9f01f7cafff9525aa541046",
+        "stdout_sha256": "0c801d366ae9bf90fbe8aa4274da47a6ad2ebc2afc35bcfb1de1e7dbd6177962"
+      },
+      "v24_p0_run": {
+        "folder": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/verify-v23-crosscheck/runs/crosscheck-Intel-V24-P0-hover70",
+        "executable_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/custom_benchmark",
+        "executable_sha256": "ba762dc343dcb3ab48cbc957b4cb7ce934a259afb4f73cc9629d9c42b3f59496",
+        "active_config": {
+          "opencl_selected_device": "Intel(R) UHD Graphics",
+          "opencl_driver_version": "25.18.33578",
+          "opencl_device_version": "OpenCL 3.0 NEO",
+          "v24_active_config": {
+            "overlap": 0,
+            "speckle_opt": 0,
+            "shared": 1
+          },
+          "v23_active_config": {
+            "streaming": 1,
+            "tile": 32,
+            "ring": 1,
+            "D": 128,
+            "K": 5,
+            "narrow": 1,
+            "bt_scratch_alloc": 0,
+            "device_bytes": 20816844,
+            "bt_fusion": 16,
+            "slide_x": 1,
+            "slide_y": 4,
+            "bidir_h": 1,
+            "mode_h0": -1,
+            "mode_h1": -1,
+            "mode_v": 11,
+            "fmode_req": 1,
+            "fmode_eff": 1,
+            "fuse_sub_wg": 8,
+            "wta_mode": -1,
+            "host_opt": 1,
+            "fast_q": 1,
+            "track_events": 0
+          },
+          "csv_verified_flags": {
+            "events_profiled": 0,
+            "fast_queue_active": 1,
+            "active_ring": 1,
+            "active_fmode": 1,
+            "bt_scratch_allocated": 0
+          }
+        },
+        "metadata_sha256": "239e613fa83b5e40509e34b18adb5d79b982a58f2301b02c15ef2a8cfdffa827",
+        "stdout_sha256": "92cde54427e5b2f0d89380e762f384762ea87e8aa04f5bef68a1f4fe406f49ca"
+      }
+    }
+  }
+}

@@ -1,0 +1,478 @@
+{
+  "schema": "sgbm-v24-ai2-gpu-acceptance-v1",
+  "utc": "2026-11-29T09:17:25Z",
+  "generated_by": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/v2.4-ai2-tools/ai2_campaign.py",
+  "full_acceptance": true,
+  "dual_platform_complete": true,
+  "all_requested_devices_accepted": true,
+  "requested_devices": [
+    "RTX",
+    "Intel"
+  ],
+  "devices": [
+    "RTX",
+    "Intel"
+  ],
+  "device_acceptance": {
+    "RTX": {
+      "accepted": true,
+      "coverage": {
+        "existing_gpu_matrix": true,
+        "gpu_fault_injection_and_transfer_drain": true,
+        "worker_fault_injection_with_gpu_adapter": true,
+        "overlap_adapter_resolution_and_lifecycle_changes": true,
+        "original_v23_binary_crosscheck": true
+      },
+      "safety_evidence_logs": [
+        {
+          "case": "gpu-read2",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-gpu-read2/metadata.json",
+          "sha256": "c15557a1e5298094d2453074a2a22696be88bbd9eeab34df8e004c9cd4caa9db",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-fast-wait",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-gpu-fast-wait/metadata.json",
+          "sha256": "693668eefc8f8554363f02b858b0cc1b32c98becfb8d2dff9a8909aaeba6b44e",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-profile",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-gpu-profile/metadata.json",
+          "sha256": "c1ef7398bf40c4cd6b040df121b5bd779e399bf10891a08d4a421cd60cf8daa2",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-fatal-drain",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-gpu-fatal-drain/metadata.json",
+          "sha256": "d94312af9a63d00a7baedb097019040c5048c70e2ca0b2fe9641fa69f2f23cbd",
+          " observed_rc": 86,
+          "expected_rc": 86,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-right",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-adapter-right/metadata.json",
+          "sha256": "76a1bd35202082c4b7ad0425f155aa0fce368a6a2e5f4781bd6f3ebf08a62cb0",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-worker",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-adapter-worker/metadata.json",
+          "sha256": "6d23a5ef3fca6153e08a06c76d0fa7d591073e4d867960405a105f73fcb3d219",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-lifecycle",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-RTX-adapter-lifecycle/metadata.json",
+          "sha256": "901a98aae6a812cc82057342d13839894d8091d84e6660f6017898612273517f",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        }
+      ]
+    },
+    "Intel": {
+      "accepted": true,
+      "coverage": {
+        "existing_gpu_matrix": true,
+        "gpu_fault_injection_and_transfer_drain": true,
+        "worker_fault_injection_with_gpu_adapter": true,
+        "overlap_adapter_resolution_and_lifecycle_changes": true,
+        "original_v23_binary_crosscheck": true
+      },
+      "safety_evidence_logs": [
+        {
+          "case": "gpu-read2",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-gpu-read2/metadata.json",
+          "sha256": "736f28902a742604b25feee7982947469dd2087f47bf9e19fb4f6c5f493ed281",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-fast-wait",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-gpu-fast-wait/metadata.json",
+          "sha256": "b1567fa15e50592d204f6e1908097343e14e6a80342f807a646cf516f4dd7350",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-profile",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-gpu-profile/metadata.json",
+          "sha256": "19a8390ef18cb21a5d223c42aa154c7f113a6852c6ddcbffe33364729a1680c6",
+          " observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "gpu-fatal-drain",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-gpu-fatal-drain/metadata.json",
+          "sha256": "d411656d9e174eecbc9807753615ddd9fa9b96435fb4f4fe196da75dd73921d9",
+          " observed_rc": 86,
+          "expected_rc": 86,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-right",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-adapter-right/metadata.json",
+          "sha256": "72cdfd1f635b11dc9e03a9ae773ddce906793c0395d64e4429df12df121129c9",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-worker",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-adapter-worker/metadata.json",
+          "sha256": "960649870756f930259de193312d927fedb0066de90cdffbca3403cbb205d537",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        },
+        {
+          "case": "adapter-lifecycle",
+          "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/phase5b-safety/rerun-Intel-adapter-lifecycle/metadata.json",
+          "sha256": "8a222e421ef8d24ae59a79eeb9c2a1b02e6ca26c5183a5d20ada6bf1966d560c",
+          "observed_rc": 0,
+          "expected_rc": 0,
+          "exit_code": 0
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "existing_gpu_matrix": true,
+    "gpu_fault_injection_and_transfer_drain": true,
+    "worker_fault_injection_with_gpu_adapter": true,
+    "overlap_adapter_resolution_and_lifecycle_changes": true,
+    "original_v23_binary_crosscheck": true
+  },
+  "git_identity": {
+    "worktree_root": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance",
+    "git_head": "06aa4926455d2cc5c6f16be3e70731bd96e055d3",
+    "git_branch": "experiment/rk3576-v2.4-ai2-acceptance",
+    "git_status_porcelain": [
+      " M v2.4-ai2-tools/ai2_campaign.py",
+      "?? v2.4-ai2-tools/run_phase5b_safety.py",
+      "?? v2.4-ai2-tools/run_phase5de_certify.py"
+    ],
+    "production_dirty_entries": [],
+    "production_clean": true,
+    "tool_dirty_entries": [
+      " M v2.4-ai2-tools/ai2_campaign.py",
+      "?? v2.4-ai2-tools/run_phase5b_safety.py",
+      "?? v2.4-ai2-tools/run_phase5de_certify.py"
+    ],
+    "kernels_sha256": {
+      "v1.5/source/cost.cl": "cd36d51fd239830e8d4f46160382673c71ebb4a8cc085e4311da4e5ded6a3d2e",
+      "v1.5/source/sgm.cl": "f7b068ded83be8bc9ad9e641316f38628d45e9c92346e214951d2d0df2437ed5"
+    },
+    "cmake_lists_sha256": "32ac3dea4f0aea6d7de517a8602ffc68f203eef9ea587cf694a7a0cf3876b782",
+    "production_sources_sha256": {
+      "v1.5/source/CMakeLists.txt": "32ac3dea4f0aea6d7de517a8602ffc68f203eef9ea587cf694a7a0cf3876b782",
+      "v1.5/source/ai1_adapter_safety.cpp": "f3c74285e61d9be8e058b9d4ac257c7f356100639c007d9854caa42636d562fd",
+      "v1.5/source/ai1_cl_faults.cpp": "b4e2c1813f3fed5a1aa26b5c0bd353caf8710cc0481fa0924f12488417d7833d",
+      "v1.5/source/ai1_cl_faults.hpp": "e07db877418e6512e732b3d49045275e3fad6d7b39de273d4cef786c4124f43c",
+      "v1.5/source/ai1_gpu_safety.cpp": "337346d7b827b7c5eef5d0876daaa5b063e459cd620f644055274d92f1bbe1c0",
+      "v1.5/source/ai1_worker_safety.cpp": "cc73cfc58135e307a4b0bb1143419dc60651838bfe4a2e99fbd0d07cd8fabca7",
+      "v1.5/source/cost.cl": "cd36d51fd239830e8d4f46160382673c71ebb4a8cc085e4311da4e5ded6a3d2e",
+      "v1.5/source/custom_sgbm.cpp": "73462d0d5764ca4cd758a5317d57a09299105668f8d4385feb864d8f4b4842e4",
+      "v1.5/source/custom_sgbm.hpp": "cbb2acc150f6ba6e3cf992404568cf838ab381340f9b19929afd7032e3f9480b",
+      "v1.5/source/custom_sgbm_avx2.hpp": "a1aff2f096678e9900996d110158abb527f870b0bd337af8fa1660a39fd7329c",
+      "v1.5/source/custom_sgbm_buffer.hpp": "20cca050dc6a8ba14c40dbb6f6dda7dc066744daf44aeaa3a08a97a75acbc0b0",
+      "v1.5/source/custom_sgbm_neon.hpp": "7543d0a4349b9261d843536d3586c135851ab70c1b0e901763d30f1d64a4b392",
+      "v1.5/source/custom_sgbm_neon_test.cpp": "bc87a38ed1077ed3ce5a30b6f317b4dd67c1cdb411157aac35e0f5b43fd4d286",
+      "v1.5/source/custom_sgbm_options.hpp": "9175ab2aa8658171c52d2da99477d1f84a27653f58e03755f23e46a9e9f91155",
+      "v1.5/source/custom_sgbm_path.hpp": "aab7103f9c1210c727909660b78c0dc60d65143cef8aaa7e500abbbdb6987485",
+      "v1.5/source/custom_sgbm_select.hpp": "d4115a21428349393a0621906381fd5e66264523fb47b68e28a53e5d0be64d3c",
+      "v1.5/source/custom_sgbm_test.cpp": "e891a2b70399e5ad711df8c2c9f63569b3b62f7cc74f3836747213c02e3edcd7",
+      "v1.5/source/feature_correctness.cpp": "02e75b1c34bc87c25aabfe18651f29bb361cce2def8d50268fabc79170b12a3d",
+      "v1.5/source/fixed_worker.hpp": "6cb9b654d4a87807db4ae44af21974eb7d94509716373f6a8bc1306aa4818dd1",
+      "v1.5/source/include/ace_unav/diagnostics/trace.hpp": "1397319a84e474221d24d6f7bcc8a81d0c9d6dc08bb0b15250521f27bcb349e3",
+      "v1.5/source/include/ace_unav/navigation/depth_contracts.hpp": "9a1fde6e3bd38870c3b7ddb4722ad145bb10543a24de4042ed378e109dde8a99",
+      "v1.5/source/include/ace_unav/navigation/id_registry.hpp": "cfcbdcb857b34b1ff7eb2ea749426c8ddbef99c2a8ec6619170c4e751f82571e",
+      "v1.5/source/include/ace_unav/sensor/stereo_depth_adapter.hpp": "9ba6c8279fd07a47de1e971fc5198f4891f547e91649776f62a4a0dfcd4eff60",
+      "v1.5/source/main.cpp": "196652d891330d5022fd133f272831d85d7978a45874cbd8f1603832e5d3e186",
+      "v1.5/source/micro.cpp": "50a1aa663ff2b74684085d0f1166189d86f0f0a939e20f7b349479cd642d88cb",
+      "v1.5/source/opencl_correctness.cpp": "9b3e1617f8b80c55f6e5de6448725e906ced852a11380aaff079a472585bb479",
+      "v1.5/source/opencl_cost.cpp": "f060336f8064938cba436b0f168ae3dbb3c5bc67dd08de4e3d99a359e219255e",
+      "v1.5/source/opencl_cost.hpp": "b3ffcf2fccf45550e3ff92ffe02565f94eb21c08cd9858f2871a0a4bb71d0ebc",
+      "v1.5/source/opencl_sgm.cpp": "24e0d575d382ca79cc545ce87bf61f4190c0716ead00350f833593478fc8a8cc",
+      "v1.5/source/opencl_sgm.hpp": "b8a3831741bbe3f637112efc69d36a280310a5727eb4400983793c00995b8301",
+      "v1.5/source/opencl_sweep.cpp": "a72af66d455bbcd07a805f66a47d663b60f656e706ef661f52f41eb92804af5b",
+      "v1.5/source/pipeline_correctness.cpp": "10999eaa1ece0d3b69090363c76417086c6047211f5b31884c3b7627db855b7c",
+      "v1.5/source/reference_sgm.cpp": "683a7edd23ac1dbbe3229d3e016743cef9fbfbd84f36e3278f8a430389606ead",
+      "v1.5/source/sgm.cl": "f7b068ded83be8bc9ad9e641316f38628d45e9c92346e214951d2d0df2437ed5",
+      "v1.5/source/sgm_correctness.cpp": "5c2665510d903749b23ff11436065b786d63848d670912ad396885388cac28fb",
+      "v1.5/source/single_frame_pipeline.hpp": "2b04fc411f6bdbb7739811c1222d4ba0d063d0ebb2ca108be5501bdee7955649",
+      "v1.5/source/speckle_equivalence.cpp": "529c57a58f46e3854a34dedb0d4e38b1f4220b041385e24894bf6494904e4318",
+      "v1.5/source/speckle_filter.hpp": "39a8d90fcee03fce43d216f1917f31919b64dada697d3a046fd83d30e0e5a0c8",
+      "v1.5/source/stereo_depth_adapter.cpp": "cf66a66111768dc6b3e6df8e051751d6ab0044c7a409b9273e6af55f1cbbc91d",
+      "v1.5/source/upload_bench.cpp": "5c47e023f9d6be60fd7417fd46c4b3e3c0cb56e0103632b67a1050087e2169ca",
+      "v1.5/source/v23_buffer_switch_test.cpp": "1bc7f246314e35aacbb88a456005d7a1bc21c91341265112eeb772cb89622954",
+      "v1.5/source/wta_correctness.cpp": "88b15941f18b6b6864be4e5abad34557f8762a465c68fcfa63fa32feeca6d4aa",
+      "calibration.hpp": "73dcb18d5fcaf5048393ac3879e0769fa28034273206ac9394f124794be8b4a1"
+    }
+  },
+  "build_manifest_sha256": "a9002046d417d73af4f6c500c46285796b9b15362d7bf67ec7352d95bb7cf7b9",
+  "v24_cmake_cache": {
+    "CMAKE_BUILD_TYPE:STRING": "Release",
+    "CMAKE_CXX_COMPILER:FILEPATH": "/usr/bin/c++",
+    "CMAKE_CXX_FLAGS:STRING": "",
+    "CMAKE_CXX_FLAGS_RELEASE:STRING": "-O3 -DNDEBUG",
+    "SGBM_V14_REUSE_BT_SCRATCH:BOOL": "OFF",
+    "SGBM_V14_SHARE_WORKSPACE:BOOL": "ON",
+    "SGBM_V15_REUSE_GPU_FEATURES:BOOL": "ON",
+    "SGBM_V15_REUSE_HORIZONTAL_S:BOOL": "ON",
+    "SGBM_V15_SHARE_CONTEXT:BOOL": "ON",
+    "SGM_EXPERIMENT:STRING": "",
+    "uav_nav_DIR:UNINITIALIZED": "/home/cxt/SB/zjl_uav/.unav-local/sdk/lib/cmake/uav_nav"
+  },
+  "binary_sha256": "ba762dc343dcb3ab48cbc957b4cb7ce934a259afb4f73cc9629d9c42b3f59496",
+  "v24_targets": {
+    "ai1_adapter_safety": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/ai1_adapter_safety",
+      "bytes": 9921640,
+      "sha256": "847904b0c9af2235c8c06bc2e9937a8deb0704ded0ff455aa30f7463807b50c2"
+    },
+    "ai1_gpu_safety": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/ai1_gpu_safety",
+      "bytes": 3451408,
+      "sha256": "65f470fbee1bb326b166b155eefbcea8be3df52f5e67a32a2d5c1845a6d8a852"
+    },
+    "ai1_worker_safety": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/ai1_worker_safety",
+      "bytes": 798296,
+      "sha256": "0e1db58f709b928c4b59c5c2f2e9922402343089f5bfb31efdcd435fa7545b9a"
+    },
+    "custom_benchmark": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/custom_benchmark",
+      "bytes": 10113824,
+      "sha256": "ba762dc343dcb3ab48cbc957b4cb7ce934a259afb4f73cc9629d9c42b3f59496"
+    },
+    "custom_sgbm_test": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/custom_sgbm_test",
+      "bytes": 4010760,
+      "sha256": "da9dbfc2f8b822e3f69d764a506a2ab59bc599aa24842811c383751792035f33"
+    },
+    "feature_correctness": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/feature_correctness",
+      "bytes": 3341568,
+      "sha256": "63c036e1a94bc426b9026065619a8b735d7e17b0e666301aab562fc7ab1ad476"
+    },
+    "opencl_correctness": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/opencl_correctness",
+      "bytes": 3704216,
+      "sha256": "618feeffe9475109e31272ace9a8bff7c1deb6810cd85ba6366ca1ebc0f92cec"
+    },
+    "opencl_sweep": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/opencl_sweep",
+      "bytes": 3320176,
+      "sha256": "b66bcaedc4442983dc2b01c5055448cadd871d7948aa212976d46c29a89eba22"
+    },
+    "pipeline_correctness": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/pipeline_correctness",
+      "bytes": 3755888,
+      "sha256": "a4c19fa37014496a53af32b1aa25d8219df71e5fb74a93b3978035d49667a6d6"
+    },
+    "sgm_correctness": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/sgm_correctness",
+      "bytes": 4245232,
+      "sha256": "8461bc502ab1a0408312d49d33ff36d44ecc9526f1845dbe7b9321024bb02769"
+    },
+    "sgm_micro": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/sgm_micro",
+      "bytes": 3413904,
+      "sha256": "7937828ef289f7d3ece37277a33d89778ec29d637796f75c00525a68e2db399c"
+    },
+    "speckle_equivalence": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/speckle_equivalence",
+      "bytes": 394872,
+      "sha256": "3860dd75f1b788d37db5d67392c0d82bd651331b74e05d1c621ac3472cb779bf"
+    },
+    "upload_bench": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/upload_bench",
+      "bytes": 3307072,
+      "sha256": "770082babe2de753f61de568b166ebfd144f3d4f83db7a5d3ebe5f5a25a38268"
+    },
+    "v23_buffer_switch_test": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/v23_buffer_switch_test",
+      "bytes": 3669016,
+      "sha256": "a2a7251e8742894e05f053392c58a35c46dcbe7641422f04359dfcb5b4c2bef2"
+    },
+    "wta_correctness": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24/wta_correctness",
+      "bytes": 1985008,
+      "sha256": "7fb40f1aa223b3fce09b5bc5138dd340ddc7e751cf0a648b847692b06278bb72"
+    }
+  },
+  "ai2_targets": {
+    "ai2_fixed_rate_benchmark": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24-ai2/ai2_fixed_rate_benchmark",
+      "bytes": 10934288,
+      "sha256": "e1b87ec04b4c2b1fba099fc47c0234e3a292e8bd829c480aa1bca8cc94a10987"
+    },
+    "ai2_producer_contract_test": {
+      "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v24-ai2/ai2_producer_contract_test",
+      "bytes": 10017064,
+      "sha256": "8b0a7926221463b8f13d56a241ac63c11c642d77b96ab86a25aad5de1bcbdafe"
+    }
+  },
+  "v23_reference": {
+    "commit": "3035646ed035f3601e59a4f30abcaf7a8f53329f",
+    "targets": {
+      "custom_benchmark": {
+        "resolved_path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/host-v23-ref/custom_benchmark",
+        "bytes": 9950016,
+        "sha256": "d342d1f70b933f34606fd52c739e0d92c38b0ade3ebda930165555c4da4cfa36"
+      }
+    },
+    "crosscheck_json": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/V23_CROSSCHECK.json",
+    "crosscheck_sha256": "f7e1a8f0d59944917fe9ad15eec5ad42d3bd9863b77b2c85088a423434d5ec85"
+  },
+  "host_diagnostics": {
+    "path": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/gpu-environment-check/host-gpu-G-06aa4926455d.json",
+    "sha256": "979554dc806f81307b1a67eb0b523715514b0d2db94326380f9b42bbbab8bb6e",
+    "opencl_loaders": [
+      {
+        "library": "libOpenCL.so.1",
+        "returncode": 0,
+        "platform_count": 2,
+        "platforms": [
+          {
+            "name": "NVIDIA CUDA",
+            "gpu_devices": [
+              {
+                "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "driver": "570.211.01",
+                "device_version": "OpenCL 3.0 CUDA"
+              }
+            ],
+            "gpu_query_rc": 0
+          },
+          {
+            "name": "Intel(R) OpenCL Graphics",
+            "gpu_devices": [
+              {
+                "name": "Intel(R) UHD Graphics",
+                "driver": "25.18.33578",
+                "device_version": "OpenCL 3.0 NEO "
+              }
+            ],
+            "gpu_query_rc": 0
+          }
+        ]
+      },
+      {
+        "library": "/lib/x86_64-linux-gnu/libOpenCL.so.1",
+        "returncode": 0,
+        "platform_count": 2,
+        "platforms": [
+          {
+            "name": "NVIDIA CUDA",
+            "gpu_devices": [
+              {
+                "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "driver": "570.211.01",
+                "device_version": "OpenCL 3.0 CUDA"
+              }
+            ],
+            "gpu_query_rc": 0
+          },
+          {
+            "name": "Intel(R) OpenCL Graphics",
+            "gpu_devices": [
+              {
+                "name": "Intel(R) UHD Graphics",
+                "driver": "25.18.33578",
+                "device_version": "OpenCL 3.0 NEO "
+              }
+            ],
+            "gpu_query_rc": 0
+          }
+        ]
+      },
+      {
+        "library": "/usr/local/cuda-11.8/lib64/libOpenCL.so.1",
+        "returncode": 0,
+        "platform_count": 2,
+        "platforms": [
+          {
+            "name": "NVIDIA CUDA",
+            "gpu_devices": [
+              {
+                "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "driver": "570.211.01",
+                "device_version": "OpenCL 3.0 CUDA"
+              }
+            ],
+            "gpu_query_rc": 0
+          },
+          {
+            "name": "Intel(R) OpenCL Graphics",
+            "gpu_devices": [
+              {
+                "name": "Intel(R) UHD Graphics",
+                "driver": "25.18.33578",
+                "device_version": "OpenCL 3.0 NEO "
+              }
+            ],
+            "gpu_query_rc": 0
+          }
+        ]
+      }
+    ]
+  },
+  "dataset": {
+    "dataset_dir": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0/next-20261123/data-hover35",
+    "verified_files": 71,
+    "manifest_sha256": "834d4a1000ef7c6da7f1570de0a82c5a9f86e2ef1e3f64ccd4b55c22bdc825e3"
+  },
+  "golden_manifest_sha256": "834d4a1000ef7c6da7f1570de0a82c5a9f86e2ef1e3f64ccd4b55c22bdc825e3",
+  "verify_matrix_json": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/GPU_VERIFY_MATRIX.json",
+  "verify_matrix_sha256": "a13ba79fd1e523931800f8a6507ec9f793792386f039d8e95fba372df4a9b996",
+  "extra_config_verify_sha256": "4f06b37bc0cfd4dd0bcf463b76c6a9e72261f1e88cde2d68a90c4632586e073b",
+  "ai1_safety_manifest_json": "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai2-acceptance/experiment-build/v2.4-ai2-results/AI1_SAFETY_VERIFICATION.json",
+  "ai1_safety_manifest_sha256": "3c4a785b35aef881432bfa46284f9ff0a20566a1d09d31acdd9a53f9af95b80b",
+  "accepted_config_tuples": [
+    "Intel|preset=J5_GUARD_CHECK|T=32|R=1|WG=16|P0",
+    "Intel|preset=J5_GUARD_CHECK|T=32|R=1|WG=16|P1",
+    "Intel|preset=J5_GUARD_CHECK|T=32|R=1|WG=16|P2",
+    "Intel|preset=J5_GUARD_CHECK|T=32|R=1|WG=16|P3",
+    "Intel|preset=J5|T=32|R=1|WG=16|P0",
+    "Intel|preset=J5|T=32|R=1|WG=16|P1",
+    "Intel|preset=J5|T=32|R=1|WG=16|P2",
+    "Intel|preset=J5|T=32|R=1|WG=16|P3",
+    "Intel|preset=J8|T=16|R=1|WG=16|P0",
+    "Intel|preset=J8|T=16|R=1|WG=16|P1",
+    "Intel|preset=J8|T=16|R=1|WG=16|P2",
+    "Intel|preset=J8|T=16|R=1|WG=16|P3",
+    "Intel|preset=J8|T=32|R=1|WG=16|P0",
+    "Intel|preset=J8|T=32|R=1|WG=16|P1",
+    "Intel|preset=J8|T=32|R=1|WG=16|P2",
+    "Intel|preset=J8|T=32|R=1|WG=16|P3",
+    "RTX|preset=J8|T=16|R=1|WG=16|P0",
+    "RTX|preset=J8|T=16|R=1|WG=16|P1",
+    "RTX|preset=J8|T=16|R=1|WG=16|P2",
+    "RTX|preset=J8|T=16|R=1|WG=16|P3",
+    "RTX|preset=J8|T=32|R=1|WG=16|P0",
+    "RTX|preset=J8|T=32|R=1|WG=16|P1",
+    "RTX|preset=J8|T=32|R=1|WG=16|P2",
+    "RTX|preset=J8|T=32|R=1|WG=16|P3",
+    "RTX|preset=J8|T=64|R=1|WG=16|P0",
+    "RTX|preset=J8|T=64|R=1|WG=16|P1",
+    "RTX|preset=J8|T=64|R=1|WG=16|P2",
+    "RTX|preset=J8|T=64|R=1|WG=16|P3"
+  ]
+}

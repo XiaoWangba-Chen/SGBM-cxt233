@@ -77,8 +77,9 @@ def assert_hover_active_config(
     if device == "Intel" and "Intel" not in sel_dev:
         raise RuntimeError(f"{folder.name}: expected Intel device, observed '{sel_dev}'")
 
-    if obs.get("actual_custom_kernel") != 7:
-        raise RuntimeError(f"{folder.name}: actual_custom_kernel != 7 ({obs})")
+    # SgmKernel::OpenClSgmStreaming is enumerator index 10 (from config.custom_kernel == 7)
+    if obs.get("actual_custom_kernel") != 10:
+        raise RuntimeError(f"{folder.name}: actual_custom_kernel != 10 (OpenClSgmStreaming) ({obs})")
 
     opt_exp, ov_exp = cm.VARIANTS[variant]
     if expect_v24_trace:
@@ -742,6 +743,83 @@ def cmd_certify_acceptance(args: argparse.Namespace) -> None:
     )
 
 
+def verify_production_identity_matches_stamp(
+    stamp: dict[str, Any],
+    git_id: dict[str, Any],
+    build_v24_dir: Path,
+) -> dict[str, Any]:
+    """Verify production algorithm/build/target identity against GPU_ACCEPTANCE.json.
+    - Production files must always be clean.
+    - If git_head advanced (e.g. tool/report revision commit H after production freeze G),
+      NEVER simply bypass HEAD: strictly require non-empty exact match of ALL production source
+      hashes, OpenCL kernel hashes, CMakeLists.txt hash, CMake cache options, and ALL v24_targets
+      executable SHA256s!
+    """
+    if not git_id["production_clean"]:
+        raise RuntimeError("Performance gate blocked: production source tree is dirty")
+
+    stamp_git = stamp.get("git_identity", {})
+    stamp_head = stamp_git.get("git_head")
+    cur_head = git_id["git_head"]
+
+    bench_path = build_v24_dir / "custom_benchmark"
+    if not bench_path.is_file():
+        raise RuntimeError(f"Performance gate blocked: missing {bench_path}")
+    bench_sha = cm.sha256_file(bench_path)
+    if stamp.get("binary_sha256") != bench_sha:
+        raise RuntimeError("Performance gate blocked: custom_benchmark SHA256 changed since acceptance")
+
+    # Even an unchanged HEAD does not prove untracked source/build outputs are
+    # unchanged. Apply the same complete identity checks in both cases.
+    stamp_srcs = stamp_git.get("production_sources_sha256")
+    stamp_kerns = stamp_git.get("kernels_sha256")
+    stamp_cmake_sha = stamp_git.get("cmake_lists_sha256")
+    stamp_cache = stamp.get("v24_cmake_cache")
+    stamp_targets = stamp.get("v24_targets")
+
+    if (
+        not isinstance(stamp_srcs, dict)
+        or not stamp_srcs
+        or not isinstance(stamp_kerns, dict)
+        or not stamp_kerns
+        or not stamp_cmake_sha
+        or not isinstance(stamp_cache, dict)
+        or not stamp_cache
+        or not isinstance(stamp_targets, dict)
+        or not stamp_targets
+    ):
+        raise RuntimeError(
+            "Performance gate blocked: GPU_ACCEPTANCE.json git_head differs and lacks full production/target hashes"
+        )
+
+    if stamp_srcs != git_id["production_sources_sha256"]:
+        raise RuntimeError("Performance gate blocked: production_sources_sha256 changed since acceptance freeze")
+    if stamp_kerns != git_id["kernels_sha256"]:
+        raise RuntimeError("Performance gate blocked: OpenCL kernel SHA256 changed since acceptance freeze")
+    if stamp_cmake_sha != git_id["cmake_lists_sha256"]:
+        raise RuntimeError("Performance gate blocked: CMakeLists.txt SHA256 changed since acceptance freeze")
+
+    cur_cache = cm.parse_cmake_cache(build_v24_dir)
+    if cur_cache != stamp_cache:
+        raise RuntimeError("Performance gate blocked: v24 CMake cache configuration changed since acceptance freeze")
+
+    cur_targets = cm.collect_target_hashes(build_v24_dir)
+    if set(cur_targets.keys()) != set(stamp_targets.keys()):
+        raise RuntimeError("Performance gate blocked: set of v24 target binaries changed since acceptance freeze")
+    for tname, tmeta in stamp_targets.items():
+        if cur_targets[tname]["sha256"] != tmeta["sha256"]:
+            raise RuntimeError(f"Performance gate blocked: target {tname} SHA256 changed since acceptance freeze")
+
+    return {
+        "head_mode": ("exact_head_with_verified_production_identity" if cur_head == stamp_head
+                      else "tool_or_doc_commit_with_verified_identical_production_identity"),
+        "production_freeze_head": stamp_head,
+        "current_head": cur_head,
+        "verified_source_files": len(stamp_srcs),
+        "verified_targets": len(stamp_targets),
+    }
+
+
 def require_acceptance_gate(
     out_root: Path,
     device: str | None,
@@ -752,14 +830,7 @@ def require_acceptance_gate(
         raise RuntimeError(f"Performance gate blocked: missing {stamp_path}")
     stamp = json.loads(stamp_path.read_text())
     git_id = cm.git_worktree_identity(cm.ROOT)
-    if not git_id["production_clean"]:
-        raise RuntimeError("Performance gate blocked: production source tree is dirty")
-    if stamp.get("git_identity", {}).get("git_head") != git_id["git_head"]:
-        raise RuntimeError("Performance gate blocked: GPU_ACCEPTANCE.json git_head is stale")
-
-    bench_sha = cm.sha256_file(cm.BUILD_V24 / "custom_benchmark")
-    if stamp.get("binary_sha256") != bench_sha:
-        raise RuntimeError("Performance gate blocked: custom_benchmark SHA256 changed since acceptance")
+    verify_production_identity_matches_stamp(stamp, git_id, cm.BUILD_V24)
 
     if stamp.get("full_acceptance") is not True:
         raise RuntimeError("Performance gate blocked: full_acceptance is not True")
@@ -1006,6 +1077,8 @@ def cmd_run_abba(args: argparse.Namespace) -> None:
         block_wall_s = time.monotonic() - block_t0
 
     def pool_metric(l1: str, l2: str, col_name: str) -> dict[str, Any] | None:
+        if col_name not in leg_rows[l1][0] or col_name not in leg_rows[l2][0]:
+            return None
         vals = [float(r[col_name]) for r in leg_rows[l1]] + [float(r[col_name]) for r in leg_rows[l2]]
         return cm.stat_dict(vals)
 
@@ -1120,6 +1193,7 @@ def _run_one_fixed_rate(
     warmup_inputs: int,
     measured_inputs: int,
     affinity: str,
+    verify_golden_dir: Path | None = None,
 ) -> dict[str, Any]:
     prod_exe = (cm.BUILD_AI2 / "ai2_fixed_rate_benchmark").resolve()
     if not prod_exe.is_file():
@@ -1160,20 +1234,28 @@ def _run_one_fixed_rate(
         "--measured-inputs",
         str(measured_inputs),
     ]
+    if verify_golden_dir is not None:
+        argv.extend(["--verify-golden-dir", str(verify_golden_dir.resolve())])
     cm.execute_monitored(folder, argv, env, affinity, allow_verify_resume=False)
     psumm = json.loads((prod_out / "producer_summary.json").read_text())
     meta = json.loads((folder / "metadata.json").read_text())
     tel = json.loads((folder / "telemetry.json").read_text())
 
-    # Parse in-process steady smaps if dumped
+    # Parse in-process steady smaps if dumped (using deduplicated workspace capacity!)
     steady_smaps_file = prod_out / "smaps_05_after_drain.txt"
     if steady_smaps_file.is_file():
         mm = psumm["measured_metrics"]
+        v24_obs = meta.get("active_config_observed", {}).get("v24_active_config") or {}
+        overlap_en = bool(v24_obs.get("overlap", 0) == 1)
+        cov_ws, _ = cm.compute_covered_workspace_bytes(
+            mm["cpu_workspace_bytes_max"],
+            mm["speckle_workspace_bytes_max"],
+            overlap_en,
+        )
         known_ledger = {
             "replay_preload_raw_pixels": psumm["config"]["raw_preload_pixel_bytes"],
             "rectify_remap_luts_4x_float32": 4 * 816 * 608 * 4,
-            "sgbm_cpu_workspace": mm["cpu_workspace_bytes_max"],
-            "speckle_cpu_workspace": mm["speckle_workspace_bytes_max"],
+            "covered_unique_sgbm_and_speckle_workspace_capacity": cov_ws or 0,
         }
         smaps_bd = cm.parse_smaps_breakdown(steady_smaps_file.read_text(errors="replace"), known_ledger)
         (prod_out / "steady_smaps_breakdown.json").write_text(json.dumps(smaps_bd, indent=2) + "\n")

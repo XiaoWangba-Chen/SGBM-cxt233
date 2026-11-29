@@ -133,10 +133,16 @@ def test_acceptance_gate_rules(tmp_dir: Path, dummy_bench: Path) -> None:
 
         git_id = cm.git_worktree_identity(cm.ROOT)
         bench_sha = cm.sha256_file(fake_build / "custom_benchmark")
+        (fake_build / "CMakeCache.txt").write_text("CMAKE_BUILD_TYPE:STRING=Release\n")
+        identity_fields = {
+            "git_identity": git_id,
+            "v24_cmake_cache": cm.parse_cmake_cache(fake_build),
+            "v24_targets": cm.collect_target_hashes(fake_build),
+        }
 
         # 2. Incomplete coverage -> blocked
         bad_stamp = {
-            "git_identity": {"git_head": git_id["git_head"]},
+            **identity_fields,
             "binary_sha256": bench_sha,
             "full_acceptance": True,
             "device_acceptance": {
@@ -159,7 +165,7 @@ def test_acceptance_gate_rules(tmp_dir: Path, dummy_bench: Path) -> None:
 
         # 3. Valid RTX stamp, Intel failed -> RTX allowed for T32, Intel blocked, RTX T64 blocked until verified!
         good_rtx_only = {
-            "git_identity": {"git_head": git_id["git_head"]},
+            **identity_fields,
             "binary_sha256": bench_sha,
             "full_acceptance": True,
             "device_acceptance": {
@@ -186,9 +192,79 @@ def test_acceptance_gate_rules(tmp_dir: Path, dummy_bench: Path) -> None:
             lambda: camp.require_acceptance_gate(out_root, "RTX", "RTX|preset=J8|T=64|R=1|WG=16|P0"),
             "outside verified acceptance scope",
         )
+
+        # 4. Tool/doc commit change vs production freeze G:
+        # Must REJECT if full production/target hashes are missing, or if any source/target hash differs;
+        # Must PASS only when ALL production sources, kernels, CMake cache, and target hashes match!
+        (fake_build / "CMakeCache.txt").write_text("CMAKE_BUILD_TYPE:STRING=Release\n")
+        fake_cache = cm.parse_cmake_cache(fake_build)
+        fake_targets = cm.collect_target_hashes(fake_build)
+        stamp_different_head_missing_hashes = {
+            **good_rtx_only,
+            "git_identity": {"git_head": "0000000000000000000000000000000000000000"},
+        }
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(stamp_different_head_missing_hashes))
+        assert_raises(
+            RuntimeError,
+            lambda: camp.require_acceptance_gate(out_root, "RTX", "RTX|preset=J8|T=32|R=1|WG=16|P0"),
+            "lacks full production/target hashes",
+        )
+
+        stamp_different_head_full_match = {
+            **good_rtx_only,
+            "git_identity": {
+                **git_id,
+                "git_head": "1111111111111111111111111111111111111111",
+            },
+            "v24_cmake_cache": fake_cache,
+            "v24_targets": fake_targets,
+        }
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(stamp_different_head_full_match))
+        camp.require_acceptance_gate(out_root, "RTX", "RTX|preset=J8|T=32|R=1|WG=16|P0")
+
+        # Tamper a single source hash -> must REJECT!
+        tampered_srcs = dict(git_id["production_sources_sha256"])
+        first_src = sorted(tampered_srcs)[0]
+        tampered_srcs[first_src] = "f" * 64
+        stamp_tampered_src = {
+            **stamp_different_head_full_match,
+            "git_identity": {
+                **stamp_different_head_full_match["git_identity"],
+                "production_sources_sha256": tampered_srcs,
+            },
+        }
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(stamp_tampered_src))
+        assert_raises(
+            RuntimeError,
+            lambda: camp.require_acceptance_gate(out_root, "RTX", "RTX|preset=J8|T=32|R=1|WG=16|P0"),
+            "production_sources_sha256 changed",
+        )
+        # Unchanged HEAD must not bypass identity verification either.
+        stamp_tampered_src["git_identity"]["git_head"] = git_id["git_head"]
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(stamp_tampered_src))
+        assert_raises(RuntimeError,
+                      lambda: camp.require_acceptance_gate(out_root, "RTX"),
+                      "production_sources_sha256 changed")
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(stamp_different_head_full_match))
+        (fake_build / "CMakeCache.txt").write_text("CMAKE_BUILD_TYPE:STRING=Debug\n")
+        assert_raises(RuntimeError,
+                      lambda: camp.require_acceptance_gate(out_root, "RTX"),
+                      "CMake cache configuration changed")
+        (fake_build / "CMakeCache.txt").write_text("CMAKE_BUILD_TYPE:STRING=Release\n")
+        changed_target = json.loads(json.dumps(stamp_different_head_full_match))
+        changed_target["v24_targets"]["custom_benchmark"]["sha256"] = "0" * 64
+        (out_root / "GPU_ACCEPTANCE.json").write_text(json.dumps(changed_target))
+        assert_raises(RuntimeError,
+                      lambda: camp.require_acceptance_gate(out_root, "RTX"),
+                      "target custom_benchmark SHA256 changed")
     finally:
         cm.BUILD_V24 = orig_b24
-    print("PASS GPU_ACCEPTANCE gate rules (matrix-only, partial device, and out-of-scope config rejection)")
+
+    # 5. Memory deduplication rules (P0/P1 included subset vs P3 external addend)
+    assert cm.compute_covered_workspace_bytes(7210496, 3969024, False) == (7210496, "included_subset")
+    assert cm.compute_covered_workspace_bytes(5722112, 2480640, False) == (5722112, "included_subset")
+    assert cm.compute_covered_workspace_bytes(3241472, 2480640, True) == (5722112, "external_addend")
+    print("PASS GPU_ACCEPTANCE gate rules (matrix-only, partial device, out-of-scope, H-vs-G provenance, and workspace deduplication)")
 
 
 def main() -> None:
