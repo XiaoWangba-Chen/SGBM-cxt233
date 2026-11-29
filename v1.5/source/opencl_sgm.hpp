@@ -6,6 +6,16 @@ class OpenClRuntime;
 // Persistent full-volume prototype; no intermediate readbacks in full WTA mode.
 class OpenClSgm {
 public:
+ struct SgmEnvPlan {
+  int host_opt{},light_events{},profile{};
+  int bidir_h{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},want_rmin{},min_wgs_per_cu{6};
+  int mode_d[3]{},wg_d[3]{},sub_d[3]{},wg_bidir{};
+  bool sub_v_explicit{false};
+ };
+ struct KernelResInfo {
+  size_t max_wg{256},pref_multiple{8};
+  cl_ulong local_mem{},private_mem{};
+ };
  OpenClSgm(); ~OpenClSgm();
  ClMetrics run(const uint8_t*,const uint8_t*,int,int,const CustomSgbmConfig&,bool,cv::Mat&,SgmDebug*,SgmDiagnostics*);
  ClMetrics run_feature_generation(const uint8_t*,const uint8_t*,int,int,int,
@@ -17,11 +27,23 @@ public:
  const std::vector<int16_t>& sum16()const{return host16_;}
  const std::vector<int32_t>& sum32()const{return host32_;}
 private:
- std::shared_ptr<OpenClRuntime> runtime_;cl_device_id device_{};cl_context ctx_{};cl_command_queue queue_{};cl_program program_{};
+ std::shared_ptr<OpenClRuntime> runtime_;cl_device_id device_{};cl_context ctx_{};cl_command_queue queue_{},queue_fast_{},active_q_{};cl_program program_{};
+ cl_ulong dev_local_mem_{32768};cl_uint dev_cu_{1};
+ KernelResInfo kinfo_wta8_16_{},kinfo_wta16_16_{},kinfo_wta8_32_{},kinfo_grp8_16_{},kinfo_grp16_16_{},kinfo_grp8_32_{};
+ cl_event last_sync_event_{};
+ bool track_events_{true},omit_inorder_wait_{false};
+ struct BidirArgCache { cl_kernel k{}; cl_mem cost{},sum{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},p1{-1},p2{-1},debug{-1},flags{-1}; } bidir_cache_{};
+ struct SubArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},dir{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},carry{-1},save_roll{-1},lines{-1},use_rmin{-1},flags{-1}; } sub_cache_{};
+ struct UdWtaArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},out{},rawOut{},dbgL{},dbgMin{}; int W{-1},N{-1},rows_h{-1},x0{-1},mind{-99999},uniq{-1},rowBase{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},diag_wta{-1},carry{-1},save_roll{-1},use_rmin{-1},flags{-1}; } udwta_cache_{};
+ struct UdGrpArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},grp{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},carry{-1},save_roll{-1},use_rmin{-1},flags{-1}; } udgrp_cache_{};
+ struct WtaSlimArgCache { cl_kernel k{}; cl_mem grp{},out{},rawOut{}; int W{-1},N{-1},x0{-1},mind{-99999},uniq{-1},tileRows{-1},rowBase{-1},diag_wta{-1},grp_lanes{-1}; } wtaslim_cache_{};
  cl_kernel bt_{},bh_{},bv_{},path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{};
  cl_kernel pathSub4_16_{},pathSub8_16_{},pathSub16_16_{},pathSub32_16_{},pathSub4_32_{},pathSub8_32_{},pathSub16_32_{},pathSub32_32_{},pathBidirH16_{},pathBidirH32_{};
+ cl_kernel transposeCost16_{},transposeCost32_{},pathSub8Coal16_{},pathSub8Coal32_{},pathBidirCoalH16_{},pathBidirCoalH32_{};
+ cl_kernel pathUdWta8_16_{},pathUdWta16_16_{},pathUdWta8_32_{};
+ cl_kernel pathUdGrp8_16_{},pathUdGrp16_16_{},pathUdGrp8_32_{},wtaSlim16_{},wtaSlim32_{};
  cl_kernel wta16_{},wta32_{},wtaTile16_{},wtaTile32_{},bhStream_{},feature_center_{},feature_bounds_{};
- cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},sum_{},rolling_{},rolling_min_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
+ cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},cost_t_{},sum_{},rolling_{},rolling_min_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
  std::vector<int16_t>host16_;std::vector<int32_t>host32_;
  std::vector<std::pair<cl_event,int>>events_;
  size_t bytes_{};std::string key_;ClMetrics metrics_;
@@ -29,8 +51,14 @@ private:
  const uint8_t *host_left_{},*host_right_{};
  int last_feature_min_d_{std::numeric_limits<int>::min()};
  std::uint64_t last_feature_frame_token_{};
- void clear();void buffer(cl_mem&,size_t);void launch(cl_kernel,size_t,size_t,int);
- void dispatch_sgm_direction(bool narrow,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int N,int rows_h,int D,int dir,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling,int default_wg);
+ void clear();void reset_arg_caches();void buffer(cl_mem&,size_t);void launch(cl_kernel,size_t,size_t,int);
+ SgmEnvPlan make_sgm_plan(int default_wg)const;
+ int resolve_fusion_strategy(const SgmEnvPlan& plan,bool full,bool narrow,int D,int K,int p2,int paths,bool can_grp,int& out_sub_wg)const;
+ void dispatch_sgm_direction(const SgmEnvPlan& plan,bool narrow,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int N,int rows_h,int D,int dir,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling);
+ void dispatch_sgm_ud_wta(const SgmEnvPlan& plan,bool narrow,int sub_wg_sel,bool inline_border,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,int W,int N,int rows_h,int x0,int mind,int uniqueness,int rowBase,int start,int stop,int p1,int p2,bool debug,bool diag_wta,bool carry,bool save_rolling);
+ void dispatch_sgm_ud_grp(const SgmEnvPlan& plan,bool narrow,int sub_wg_sel,cl_mem cost_buf,cl_mem sum_buf,cl_mem rolling_buf,cl_mem grp_buf,int N,int rows_h,int start,int stop,int p1,int p2,bool debug,bool carry,bool save_rolling);
+ void dispatch_wta_slim(const SgmEnvPlan& plan,bool narrow,int grp_lanes,cl_mem grp_buf,int W,int N,int x0,int mind,int uniqueness,int tileRows,int rowBase,bool diag_wta,int wta_wg);
+ void fill_wta_borders(size_t pixels,int mind,bool diag_wta);
  void read(cl_mem,void*,size_t,bool=true);void wait();void profile();
 };
 }
