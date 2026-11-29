@@ -1,0 +1,41 @@
+stereo_depth_trace result=produced seq=1 sampled=1938 matched=1406 valid=1406 processing_ns=20601652 output_accepted=1
+stereo_depth_trace result=produced seq=5 sampled=1938 matched=1406 valid=1406 processing_ns=6911818 output_accepted=1
+PASS Scenario 1: deterministic single-pending replacement {2,3,4} overwritten, {1,5} produced
+stereo_depth_trace result=produced seq=1 sampled=1938 matched=1405 valid=1405 processing_ns=10205381 output_accepted=1
+stereo_depth_trace result=rejected reason=not_synchronized seq=2
+stereo_depth_trace result=rejected reason=sequence_regression seq=5
+stereo_depth_trace result=produced seq=3 sampled=1938 matched=1405 valid=1405 processing_ns=14046221 output_accepted=1
+stereo_depth_trace result=produced seq=5 sampled=1938 matched=1405 valid=1405 processing_ns=9510070 output_accepted=1
+stereo_depth_trace result=produced seq=6 sampled=1938 matched=1405 valid=1405 processing_ns=4993513 output_accepted=0
+PASS Scenario 2: submit rejections, consumer rejections, and supply-stage warmup/measured conservation
+stereo_depth_trace result=produced seq=1 sampled=1938 matched=1406 valid=1406 processing_ns=8610738 output_accepted=1
+stereo_depth_trace result=produced seq=2 sampled=1938 matched=1406 valid=1406 processing_ns=8950080 output_accepted=1
+stereo_depth_trace result=produced seq=3 sampled=1938 matched=1406 valid=1406 processing_ns=7434413 output_accepted=1
+stereo_depth_trace result=produced seq=4 sampled=1938 matched=1406 valid=1406 processing_ns=5008373 output_accepted=1
+stereo_depth_trace result=produced seq=5 sampled=1938 matched=1406 valid=1406 processing_ns=4907144 output_accepted=1
+stereo_depth_trace result=produced seq=6 sampled=1938 matched=1406 valid=1406 processing_ns=4970841 output_accepted=1
+stereo_depth_trace result=produced seq=7 sampled=1938 matched=1406 valid=1406 processing_ns=4812378 output_accepted=1
+stereo_depth_trace result=produced seq=8 sampled=1938 matched=1406 valid=1406 processing_ns=4858214 output_accepted=1
+stereo_depth_trace result=produced seq=9 sampled=1938 matched=1406 valid=1406 processing_ns=4760940 output_accepted=1
+stereo_depth_trace result=produced seq=10 sampled=1938 matched=1406 valid=1406 processing_ns=4868148 output_accepted=1
+stereo_depth_trace result=produced seq=11 sampled=1938 matched=1406 valid=1406 processing_ns=4889204 output_accepted=1
+stereo_depth_trace result=produced seq=12 sampled=1938 matched=1406 valid=1406 processing_ns=5024341 output_accepted=1
+stereo_depth_trace result=produced seq=13 sampled=1938 matched=1406 valid=1406 processing_ns=5055953 output_accepted=1
+stereo_depth_trace result=produced seq=14 sampled=1938 matched=1406 valid=1406 processing_ns=8834409 output_accepted=1
+stereo_depth_trace result=produced seq=15 sampled=1938 matched=1406 valid=1406 processing_ns=7627410 output_accepted=1
+stereo_depth_trace result=produced seq=16 sampled=1938 matched=1406 valid=1406 processing_ns=4780355 output_accepted=1
+stereo_depth_trace result=produced seq=17 sampled=1938 matched=1406 valid=1406 processing_ns=4914484 output_accepted=1
+stereo_depth_trace result=produced seq=18 sampled=1938 matched=1406 valid=1406 processing_ns=4818975 output_accepted=1
+stereo_depth_trace result=produced seq=19 sampled=1938 matched=1406 valid=1406 processing_ns=5093545 output_accepted=1
+stereo_depth_trace result=produced seq=20 sampled=1938 matched=1406 valid=1406 processing_ns=4828011 output_accepted=1
+PASS Scenario 3: steady_clock 100 FPS async loop total=20 produced=20 overwritten=0 max_submit_call_ms=0.11174
+ALL PASS ai2_producer_contract_test (3/3 deterministic + steady_clock scenarios)
+actual_custom_kernel=0 avx2_cpu=0
+geometry fx=196.942 baseline_m=0.0655234 search_near_m=0.416269 ROI=[204 x 152 from (0, 0)]
+v24_active_config overlap=0 speckle_opt=0 shared=1
+actual_custom_kernel=0 avx2_cpu=0
+geometry fx=196.942 baseline_m=0.0655234 search_near_m=0.416269 ROI=[204 x 152 from (0, 0)]
+v24_active_config overlap=0 speckle_opt=0 shared=1
+actual_custom_kernel=0 avx2_cpu=0
+geometry fx=196.942 baseline_m=0.0655234 search_near_m=0.416269 ROI=[204 x 152 from (0, 0)]
+v24_active_config overlap=0 speckle_opt=0 shared=1

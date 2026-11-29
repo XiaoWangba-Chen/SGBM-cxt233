@@ -1,38 +1,29 @@
-# V2.4 local verification
+# V2.4 Local Acceptance & Performance Harness (AI2 Acceptance Worktree)
 
-Run commands from the V2.4 checkout. No command here connects to RK3576.
-Build settings and test scope are in V24_INTEGRATION.md and V24_CORRECTNESS.md.
+All commands resolve paths dynamically from the current worktree (`v2.4-tools/` and `v2.4-ai2-tools/`).
+No script connects to RK3576 or invokes SSH.
 
-1. Clean Release build all targets.
-2. Run CTest with V24_SPECKLE_OPT=0, then 1 under the global flock.
-3. `python3 v2.4-tools/verify_cpu.py` checks existing independent 140-file golden; does not grant GPU acceptance.
-4. Build/run the three CPU tests with ASan+UBSan as described in the report.
-5. On a GPU-visible host, `python3 v2.4-tools/run_v24.py verify --affinity <same-host-cpu-set>`.
-6. The existing verify matrix now writes GPU_VERIFY_MATRIX.json only, with full_acceptance=false. Add and run real GPU fault/lifecycle cases before full GPU_ACCEPTANCE.json can be generated. Screen/formal/final/tiles remain gated until then.
+## Key Tooling Guarantees
 
-The shared lock is /tmp/sgbm-local-benchmark.lock. Run the existing matrix for both RTX and Intel, and keep matrix coverage distinct from full acceptance. Performance gate binds the benchmark binary SHA256 and devices. Run folders are immutable: existing names cause a failure; preserve them or use a separate result root for a new campaign.
-
-`paced` is only the historical serial paced feed; it is NOT asynchronous product fixed-rate acceptance. Independent producer testing remains outstanding. `host_overlap_ms` is a host interval proxy, NOT hardware GPU overlap.
-
-Each performance run records exact command/environment, raw CSV, stderr, /usr/bin/time -v, process inventory, periodic host telemetry, child smaps_rollup/status and a smaps sample. Peak PSS is only sampled; do not claim an exact peak. Absence of a known competitor in ps does not prove an idle GPU or locked clocks.
-
-All new switches default off. V24_SPECKLE_OPT and V24_CPU_GPU_OVERLAP are independent runtime options; retain the V23 J8 GPU settings for P0–P3. No GPU V2.4 result exists in this delivery.
-
-## Current device isolation
-
-Read V24_RESULTS.md first. On the regular local host terminal, run:
-
-```bash
-bash /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline/v2.4-tools/host_gpu_check.sh
-```
-
-The script records read-only diagnostics with a new timestamp; it runs the existing GPU matrix only if RTX 4060 and Intel UHD are both enumerated. Do not double-wrap the runner in the same flock. No GPU benchmark was run in the sandbox during this follow-up; CPU experiments were not repeated. A successful matrix is not full exception/lifecycle acceptance. Do not create an acceptance marker manually or use paced as independent-producer testing.
-
-## Resume an interrupted correctness matrix
-
-```bash
-cd /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline
-python3 -u v2.4-tools/run_v24.py verify --devices RTX Intel --affinity 0-11 --resume
-```
-
-The host wrapper also accepts `--resume`. The runner prints LOCK/START/end status and a RUNNING log-tail heartbeat every ten seconds. It skips only matching successful runs; target hashes are checked for new records. Legacy feature/WTA records additionally require matching benchmark/source identities and unchanged executable mtime. Nonmatching/incomplete attempts move to runs-interrupted and are retried, preserving raw evidence. Ctrl-C/timeout clean the whole child process group and persist status. `--resume` is forbidden for performance phases; those cannot combine partial campaigns. No output from a redirected test before its PASS line implies neither a hang nor failure.
+1. **Dynamic Worktree & Binary Fingerprinting**:
+   - `v2.4-tools/host_gpu_check.sh`, `v2.4-tools/run_v24.py`, `v2.4-ai2-tools/ai2_common.py`, and `v2.4-ai2-tools/ai2_campaign.py` resolve all paths from the current checkout and record the resolved executable path (`realpath`), SHA256, `git_head`, dirty check, production source/kernel SHA256s, and `CMakeCache.txt`.
+2. **Two-Tier GPU Gate (`GPU_VERIFY_MATRIX.json` vs `GPU_ACCEPTANCE.json`)**:
+   - `verify` / `verify-matrix` writes `GPU_VERIFY_MATRIX.json` (`full_acceptance: false`) only.
+   - `GPU_ACCEPTANCE.json` is generated **only** by `v2.4-ai2-tools/ai2_campaign.py certify-acceptance` after verifying:
+     1. Clean production tree at integrated commit `G` and matching binary hashes,
+     2. Standard GPU matrix (`GPU_VERIFY_MATRIX.json`) with verified runtime active configs (`v24_active_config` + `v23_active_config`),
+     3. AI1 GPU fault injection, worker exception, and overlap adapter lifecycle/resolution evidence + AI2 independent reruns,
+     4. Independent clean-built V2.3 (`3035646`) binary golden & per-frame equivalence (`V23_CROSSCHECK.json`),
+     5. Host OpenCL device/driver diagnostic JSON.
+   - Supplemental configurations (`T16`, `T64`, `Intel J5`) outside `accepted_config_tuples` are blocked until verified via `verify-extra-configs`.
+3. **140-File Golden Identity & Read-Only Guard**:
+   - Verifies the exact 140 expected filenames (`frame0..34-{side0.png,side1.png,lr.png,depth.bin}`), byte sizes, and canonical SHA256s (`v2.4-ai2-tools/golden_manifest_v23_scalar.json`) before and after every golden run, using read-only permissions (`0444`/`0555`) to forbid missing-file auto-generation.
+4. **Continuous-Lock Paired ABBA & Self-Deadlock Protection**:
+   - `BenchmarkLock` (`/tmp/sgbm-local-benchmark.lock`) is re-entrant within the runner so 4-leg `ABBA` blocks hold exclusive GPU ownership continuously across `A1 -> B1 -> B2 -> A2` without self-locking inner calls, and detects ancestor lock holders to prevent outer-wrapper self-deadlocks.
+   - Every run captures pre/post contention (`ps`, `/proc/*/fd` GPU node holders, `nvidia-smi` compute apps, `/proc/loadavg`, `/proc/stat` host CPU busy %) and periodic telemetry.
+5. **Verified-PID Resource & Phase Profiling**:
+   - Descendant `/proc/<pid>/exe` is verified against the resolved benchmark binary before sampling `smaps_rollup`, `status`, and `smaps`.
+   - Separates initialization (`preload` + `configure`), warmup, steady-state measured frames, and teardown.
+6. **Independent `steady_clock` Fixed-Rate Producer (`v2.4-ai2-tools/fixed_rate_benchmark.cpp`)**:
+   - Feeds `StereoDepthAdapter::submit` on an absolute `steady_clock` schedule without waiting for output completion, preserving single-slot `pending_` replacement semantics and verifying full supply/overwrite/produce conservation.
+   - `run_v24.py paced` is retained strictly as a legacy serial-paced diagnostic label and never used as asynchronous fixed-rate acceptance.

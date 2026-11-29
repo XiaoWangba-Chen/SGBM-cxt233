@@ -1,27 +1,88 @@
 #!/usr/bin/env python3
-"""CPU-only checks; never creates GPU acceptance stamp or missing golden files."""
+"""CPU-only equivalence check against canonical 140-file independent scalar golden.
+Verifies exact expected filenames and SHA256s before and after; never creates missing golden files
+and never issues GPU acceptance stamps.
+"""
+from __future__ import annotations
+
 from pathlib import Path
-import fcntl,hashlib,json,os,shutil,subprocess
-ROOT=Path(__file__).resolve().parents[1];BUILD=ROOT/'experiment-build/host-v24';OUT=ROOT/'experiment-build/v2.4-results/correctness'
-SOURCE=Path('/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.3-integrated/experiment-build/v2.3-results/correctness/depth-golden-scalar')
-def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def manifest(folder):return {p.name:sha(p) for p in folder.iterdir()}
-def main():
- OUT.mkdir(parents=True,exist_ok=True);gold=OUT/'depth-golden'
- if len(manifest(SOURCE))!=140:raise RuntimeError('Independent golden incomplete')
- shutil.copytree(SOURCE,gold,dirs_exist_ok=True);before=manifest(gold)
- if len(before)!=140:raise RuntimeError('Golden must contain exactly 140 files')
- records=[]
- with open('/tmp/sgbm-local-benchmark.lock','a+') as lock:
-  fcntl.flock(lock,fcntl.LOCK_EX)
-  for opt in [0,1]:
-   env={k:v for k,v in os.environ.items() if not k.startswith(('SGBM_','AI1_','V24_'))};env.update(V24_SPECKLE_OPT=str(opt),SGBM_Q4_DIR=str(gold),SGBM_PROFILE='0',OPENBLAS_NUM_THREADS='1')
-   cmd=[str(BUILD/'custom_benchmark'),'/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.0/next-20261123/data-hover35','4','1','0','35','128','avx2','3','0']
-   p=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=180)
-   (OUT/f'cpu-golden-opt{opt}.csv').write_text(p.stdout);(OUT/f'cpu-golden-opt{opt}.log').write_text(p.stderr)
-   records.append({'opt':opt,'rc':p.returncode,'binary_sha256':sha(BUILD/'custom_benchmark'),'command':cmd})
-   if p.returncode:raise RuntimeError(p.stderr[-1500:])
- if before!=manifest(gold):raise RuntimeError('Golden changed')
- (OUT/'golden-integrity.json').write_text(json.dumps({'before':before,'after':manifest(gold),'unchanged':True,'runs':records},indent=2))
- print('PASS CPU opt0/opt1 hover35: 140 independent Q4/LR/Depth files exact; golden SHA256 unchanged. GPU not tested.')
-if __name__=='__main__':main()
+import json
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "v2.4-ai2-tools"))
+import ai2_common as cm
+
+
+def main() -> None:
+    out_dir = ROOT / "experiment-build/v2.4-ai2-results/correctness"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gold_dir = out_dir / "depth-golden-readonly"
+
+    cm.verify_dataset_integrity(cm.DEFAULT_DATA_DIR)
+    before = cm.prepare_readonly_golden_copy(gold_dir, cm.DEFAULT_GOLDEN_SRC)
+
+    exe = (cm.BUILD_V24 / "custom_benchmark").resolve()
+    if not exe.is_file():
+        raise RuntimeError(f"Missing binary: {exe}")
+
+    records = []
+    with cm.GLOBAL_LOCK:
+        for opt in (0, 1):
+            env = {
+                **cm.clean_env(),
+                "V24_SPECKLE_OPT": str(opt),
+                "V24_CPU_GPU_OVERLAP": "0",
+                "SGBM_Q4_DIR": str(gold_dir),
+                "SGBM_PROFILE": "0",
+                "OPENBLAS_NUM_THREADS": "1",
+            }
+            cmd = [
+                str(exe),
+                str(cm.DEFAULT_DATA_DIR.resolve()),
+                "4",
+                "1",
+                "0",
+                "35",
+                "128",
+                "avx2",
+                "3",
+                "0",
+            ]
+            folder = cm.execute_monitored(
+                out_dir / f"cpu-golden-opt{opt}",
+                cmd,
+                env,
+                affinity="0-11",
+                allow_verify_resume=True,
+            )
+            records.append(
+                {
+                    "opt": opt,
+                    "folder": str(folder),
+                    "resolved_executable_path": str(exe),
+                    "executable_sha256": cm.sha256_file(exe),
+                }
+            )
+
+    after = cm.assert_golden_unchanged(gold_dir, before)
+    (out_dir / "golden-integrity.json").write_text(
+        json.dumps(
+            {
+                "golden_dir": str(gold_dir),
+                "file_count": len(after),
+                "unchanged": True,
+                "runs": records,
+                "files": after,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    print(
+        f"PASS CPU AVX2 opt0/opt1 hover35: all 140 expected golden files verified & unchanged ({exe}). GPU not tested."
+    )
+
+
+if __name__ == "__main__":
+    main()

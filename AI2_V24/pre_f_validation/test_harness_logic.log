@@ -1,0 +1,7 @@
+PASS lock re-entrancy & ancestor self-deadlock guard
+PASS 140-file golden filename + SHA256 + read-only guard
+[START] pid-check exe=ai2_producer_contract_test (f2e136a834df)
+[PASSED 0.30s] pid-check rc=0
+PASS verified-PID /proc/<pid>/exe sampling & overwrite refusal
+PASS GPU_ACCEPTANCE gate rules (matrix-only, partial device, and out-of-scope config rejection)
+ALL PASS test_harness_logic.py
