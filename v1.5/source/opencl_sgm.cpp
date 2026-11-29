@@ -127,6 +127,17 @@ OpenClSgm::OpenClSgm(){
  for(const auto& pair:kdefs)report_kernel(device_,*pair.first,pair.second);
  if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
 }
+void OpenClSgm::drain_after_error() noexcept {
+ // Nonblocking uploads/readbacks may still reference caller-owned frame memory.
+ // Preserve the original exception; a failed device cannot be made recoverable here.
+ if(queue_)clFinish(queue_);
+ if(queue_fast_)clFinish(queue_fast_);
+ for(auto& event:events_)if(event.first)clReleaseEvent(event.first);
+ events_.clear();
+ if(last_sync_event_){clReleaseEvent(last_sync_event_);last_sync_event_=nullptr;}
+ resident_features_=false;
+ reset_arg_caches();
+}
 void OpenClSgm::reset_arg_caches(){bidir_cache_={};sub_cache_={};udwta_cache_={};udgrp_cache_={};wtaslim_cache_={};}
 void OpenClSgm::clear(){reset_arg_caches();for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&cost_t_,&sum_,&rolling_,&rolling_min_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
 OpenClSgm::~OpenClSgm(){

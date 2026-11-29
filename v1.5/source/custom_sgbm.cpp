@@ -519,10 +519,15 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     if (diagnostics)
         diagnostics->wta = disp.clone();
     if(opencl_sgm_) {
+      try {
         if(config_.kernel==SgmKernel::OpenClSgmWtaGpuFeatures||config_.kernel==SgmKernel::OpenClSgmStreaming){
             t.gpu=opencl_sgm_->run_with_gpu_features(a.raw_image_,b.raw_image_,W,H,config_,narrow,disp,debug,diagnostics);
             if(debug){SgmFeatures ca,cb;cv::Mat ia(H,W,CV_8UC1,const_cast<uint8_t*>(a.raw_image_)),ib(H,W,CV_8UC1,const_cast<uint8_t*>(b.raw_image_));ca.prepare_layouts(ia,config_.prefilter_cap,false,false);cb.prepare_layouts(ib,config_.prefilter_cap,false,false);std::vector<uint8_t>ga,gb;opencl_sgm_->debug_read_features(ga,gb,W,H,a.raw_image_,b.raw_image_);if(ga!=ca.planes_||gb!=cb.planes_){for(size_t i=0;i<ga.size();++i)if(ga[i]!=ca.planes_[i]||gb[i]!=cb.planes_[i]){std::cerr<<"feature golden index="<<i<<" A="<<int(ga[i])<<"/"<<int(ca.planes_[i])<<" B="<<int(gb[i])<<"/"<<int(cb.planes_[i])<<"\n";break;}throw std::runtime_error("GPU feature planes differ from CPU golden");}}
         }else t.gpu=opencl_sgm_->run(source,target_features,W,H,config_,narrow,disp,debug,diagnostics);
+      } catch (...) {
+        opencl_sgm_->drain_after_error();
+        throw;
+      }
     }
     if(config_.kernel!=SgmKernel::OpenClSgmWta&&config_.kernel!=SgmKernel::OpenClSgmWtaGpuFeatures&&config_.kernel!=SgmKernel::OpenClSgmStreaming)
     for (int y = 0; y < H; ++y) {

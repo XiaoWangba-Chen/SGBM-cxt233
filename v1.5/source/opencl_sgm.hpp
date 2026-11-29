@@ -19,6 +19,7 @@ public:
   cl_ulong local_mem{},private_mem{};
  };
  OpenClSgm(); ~OpenClSgm();
+ void drain_after_error() noexcept; // Caller keeps frame host buffers alive during this barrier.
  ClMetrics run(const uint8_t*,const uint8_t*,int,int,const CustomSgbmConfig&,bool,cv::Mat&,SgmDebug*,SgmDiagnostics*);
  ClMetrics run_feature_generation(const uint8_t*,const uint8_t*,int,int,int,
                                  std::vector<uint8_t>&,std::vector<uint8_t>&);
