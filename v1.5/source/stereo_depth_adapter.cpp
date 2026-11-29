@@ -505,8 +505,16 @@ void StereoDepthAdapter::process_pending() {
                 };
                 // Worker touches only the left Mat and its own post workspace; all are drained before scope exit.
                 auto submit_left_post=[&] {
+#ifdef SGBM_AI1_SAFETY_TEST
+                    extern void ai1_before_left_post();
+                    ai1_before_left_post();
+#endif
                     auto owned=disparity_fixed;
                     post(owned,left_min,profile.left);
+#ifdef SGBM_AI1_SAFETY_TEST
+                    extern void ai1_after_left_post();
+                    ai1_after_left_post();
+#endif
                 };
                 auto right_post=[&] { post(right_disparity_fixed,right_min,profile.right); };
                 const auto measured=run_single_frame_pipeline(*implementation_->post_worker,left,right,submit_left_post,right_post);

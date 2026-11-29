@@ -1,6 +1,7 @@
 #pragma once
 #include "custom_sgbm.hpp"
 #include <limits>
+#include <exception>
 namespace ace_unav::sensor {
 class OpenClRuntime;
 // Persistent full-volume and streaming OpenCL SGM/WTA pipeline (V2.3 integrated).
@@ -19,7 +20,19 @@ public:
   cl_ulong local_mem{},private_mem{};
  };
  OpenClSgm(); ~OpenClSgm();
- void drain_after_error() noexcept; // Caller keeps frame host buffers alive during this barrier.
+ // Successful drain permits reuse after cache invalidation. Failure is fail-stop
+ // (exit 86): host pointer completion cannot be established on a failed device.
+ void drain_after_error() noexcept;
+private:
+ // Declare AFTER the innermost owner of each borrowed target.
+ struct ErrorDrain {
+  OpenClSgm& owner;
+  int exceptions{std::uncaught_exceptions()};
+  explicit ErrorDrain(OpenClSgm& o) noexcept : owner(o) {}
+  ~ErrorDrain() noexcept { if(std::uncaught_exceptions()>exceptions) owner.drain_after_error(); }
+ };
+public:
+ // Serialized use only: no concurrent calls or concurrent reconfiguration.
  ClMetrics run(const uint8_t*,const uint8_t*,int,int,const CustomSgbmConfig&,bool,cv::Mat&,SgmDebug*,SgmDiagnostics*);
  ClMetrics run_feature_generation(const uint8_t*,const uint8_t*,int,int,int,
                                  std::vector<uint8_t>&,std::vector<uint8_t>&);

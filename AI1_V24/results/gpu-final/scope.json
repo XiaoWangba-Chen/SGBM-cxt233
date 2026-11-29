@@ -1,0 +1,5 @@
+{
+  "full_acceptance": false,
+  "actual_gpu_overlap_ms": null,
+  "scope": "AI1 focused safety; not GPU_ACCEPTANCE"
+}

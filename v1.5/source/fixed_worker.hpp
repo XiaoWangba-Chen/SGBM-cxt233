@@ -6,6 +6,10 @@
 #include <thread>
 #include <stdexcept>
 namespace ace_unav::sensor {
+#ifdef SGBM_AI1_SAFETY_TEST
+void ai1_worker_stopping();
+void ai1_worker_before_take(); // Test binary only; gate before the first job is taken.
+#endif
 // One persistent worker, one outstanding job; errors rethrow on the submitting thread.
 class FixedWorker {
     std::mutex mutex_;
@@ -16,6 +20,9 @@ class FixedWorker {
     std::thread thread_;
 public:
     FixedWorker() : thread_([this] {
+#ifdef SGBM_AI1_SAFETY_TEST
+        ai1_worker_before_take();
+#endif
         std::unique_lock<std::mutex> lock(mutex_);
         for (;;) {
             cv_.wait(lock, [this] { return pending_ || stopping_; });
@@ -32,6 +39,9 @@ public:
     }) {}
     ~FixedWorker() {
         { std::lock_guard<std::mutex> lock(mutex_); stopping_ = true; }
+#ifdef SGBM_AI1_SAFETY_TEST
+        ai1_worker_stopping();
+#endif
         cv_.notify_all();
         thread_.join();
     }

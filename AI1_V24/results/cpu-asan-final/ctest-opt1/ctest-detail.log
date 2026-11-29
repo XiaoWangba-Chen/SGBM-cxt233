@@ -1,0 +1,67 @@
+Start testing: Nov 29 16:26 CST
+----------------------------------------------------------
+1/4 Testing: custom_reference_equivalence
+1/4 Test: custom_reference_equivalence
+Command: "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan/custom_sgbm_test"
+Directory: /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan
+"custom_reference_equivalence" start time: Nov 29 16:26 CST
+Output:
+----------------------------------------------------------
+PASS 536 reference/intermediate cases; known disparity, flat region, invalid inputs; NEON=0; AVX2=1
+<end of output>
+Test time =   2.60 sec
+----------------------------------------------------------
+Test Passed.
+"custom_reference_equivalence" end time: Nov 29 16:26 CST
+"custom_reference_equivalence" time elapsed: 00:00:02
+----------------------------------------------------------
+
+2/4 Testing: speckle_equivalence
+2/4 Test: speckle_equivalence
+Command: "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan/speckle_equivalence"
+Directory: /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan
+"speckle_equivalence" start time: Nov 29 16:26 CST
+Output:
+----------------------------------------------------------
+PASS speckle equivalence cases=2200 pixels=5113291 mismatches=0
+<end of output>
+Test time =   0.92 sec
+----------------------------------------------------------
+Test Passed.
+"speckle_equivalence" end time: Nov 29 16:27 CST
+"speckle_equivalence" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/4 Testing: single_frame_pipeline
+3/4 Test: single_frame_pipeline
+Command: "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan/pipeline_correctness"
+Directory: /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan
+"single_frame_pipeline" start time: Nov 29 16:27 CST
+Output:
+----------------------------------------------------------
+PASS pipeline ordering, drain, exceptions, shutdown, reuse; 80 CPU/reference stereo pairs exact (GPU untested)
+<end of output>
+Test time =   0.30 sec
+----------------------------------------------------------
+Test Passed.
+"single_frame_pipeline" end time: Nov 29 16:27 CST
+"single_frame_pipeline" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/4 Testing: ai1_worker_lifetime
+4/4 Test: ai1_worker_lifetime
+Command: "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan/ai1_worker_safety"
+Directory: /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan
+"ai1_worker_lifetime" start time: Nov 29 16:27 CST
+Output:
+----------------------------------------------------------
+PASS deterministic pending/running destruction, left-before-submit failure (CPU scheduling only)
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"ai1_worker_lifetime" end time: Nov 29 16:27 CST
+"ai1_worker_lifetime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 29 16:27 CST

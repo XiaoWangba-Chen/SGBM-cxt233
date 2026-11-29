@@ -1,0 +1,19 @@
+stereo_depth_trace result=produced seq=1 sampled=31008 matched=6215 valid=6203 processing_ns=37241608 output_accepted=1
+stereo_depth_trace result=produced seq=2 sampled=31008 matched=6215 valid=6203 processing_ns=34692455 output_accepted=1
+stereo_depth_trace result=produced seq=3 sampled=31008 matched=6215 valid=6203 processing_ns=34238682 output_accepted=1
+stereo_depth_trace result=produced seq=4 sampled=31008 matched=6215 valid=6203 processing_ns=34498717 output_accepted=1
+stereo_depth_trace result=rejected reason=image_mismatch seq=99
+cycle=0 shape rejection=image_mismatch
+stereo_depth_trace result=produced seq=1 sampled=31008 matched=6215 valid=6203 processing_ns=37746173 output_accepted=1
+stereo_depth_trace result=produced seq=2 sampled=31008 matched=6215 valid=6203 processing_ns=35273026 output_accepted=1
+stereo_depth_trace result=produced seq=3 sampled=31008 matched=6215 valid=6203 processing_ns=34984661 output_accepted=1
+stereo_depth_trace result=produced seq=4 sampled=31008 matched=6215 valid=6203 processing_ns=33987699 output_accepted=1
+stereo_depth_trace result=rejected reason=image_mismatch seq=99
+cycle=1 shape rejection=image_mismatch
+stereo_depth_trace result=produced seq=1 sampled=7752 matched=2752 valid=2749 processing_ns=19336858 output_accepted=1
+stereo_depth_trace result=produced seq=2 sampled=7752 matched=2752 valid=2749 processing_ns=18746322 output_accepted=1
+stereo_depth_trace result=produced seq=3 sampled=7752 matched=2752 valid=2749 processing_ns=18498726 output_accepted=1
+stereo_depth_trace result=produced seq=4 sampled=7752 matched=2752 valid=2749 processing_ns=18720777 output_accepted=1
+stereo_depth_trace result=rejected reason=image_mismatch seq=99
+cycle=2 shape rejection=image_mismatch
+PASS adapter lifecycle real GPU, drain/propagation/recovery/lifecycle
