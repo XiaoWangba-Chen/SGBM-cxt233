@@ -1,0 +1,84 @@
+[  2%] Building CXX object CMakeFiles/ai1_worker_safety.dir/ai1_worker_safety.cpp.o
+[  5%] Building CXX object CMakeFiles/speckle_equivalence.dir/speckle_equivalence.cpp.o
+[  7%] Building CXX object CMakeFiles/custom_sgbm.dir/custom_sgbm.cpp.o
+[ 10%] Building CXX object CMakeFiles/custom_sgbm.dir/reference_sgm.cpp.o
+[ 12%] Linking CXX executable speckle_equivalence
+[ 12%] Built target speckle_equivalence
+[ 15%] Building CXX object CMakeFiles/custom_sgbm.dir/opencl_cost.cpp.o
+[ 17%] Building CXX object CMakeFiles/custom_sgbm.dir/opencl_sgm.cpp.o
+[ 20%] Linking CXX executable ai1_worker_safety
+[ 20%] Built target ai1_worker_safety
+[ 23%] Linking CXX static library libcustom_sgbm.a
+[ 23%] Built target custom_sgbm
+[ 30%] Building CXX object CMakeFiles/opencl_correctness.dir/opencl_correctness.cpp.o
+[ 30%] Building CXX object CMakeFiles/opencl_sweep.dir/opencl_sweep.cpp.o
+[ 30%] Building CXX object CMakeFiles/custom_sgbm_test.dir/custom_sgbm_test.cpp.o
+[ 33%] Building CXX object CMakeFiles/custom_benchmark.dir/main.cpp.o
+[ 35%] Linking CXX executable opencl_sweep
+[ 35%] Built target opencl_sweep
+[ 38%] Building CXX object CMakeFiles/upload_bench.dir/upload_bench.cpp.o
+[ 41%] Linking CXX executable opencl_correctness
+[ 41%] Built target opencl_correctness
+[ 43%] Building CXX object CMakeFiles/sgm_correctness.dir/sgm_correctness.cpp.o
+[ 46%] Linking CXX executable upload_bench
+[ 48%] Linking CXX executable custom_sgbm_test
+[ 48%] Built target upload_bench
+[ 51%] Building CXX object CMakeFiles/wta_correctness.dir/wta_correctness.cpp.o
+[ 51%] Built target custom_sgbm_test
+[ 53%] Building CXX object CMakeFiles/feature_correctness.dir/feature_correctness.cpp.o
+[ 56%] Building CXX object CMakeFiles/custom_benchmark.dir/stereo_depth_adapter.cpp.o
+[ 58%] Linking CXX executable feature_correctness
+[ 58%] Built target feature_correctness
+[ 61%] Linking CXX executable wta_correctness
+[ 64%] Building CXX object CMakeFiles/v23_buffer_switch_test.dir/v23_buffer_switch_test.cpp.o
+[ 64%] Built target wta_correctness
+[ 66%] Building CXX object CMakeFiles/pipeline_correctness.dir/pipeline_correctness.cpp.o
+[ 69%] Linking CXX executable sgm_correctness
+[ 69%] Built target sgm_correctness
+[ 71%] Building CXX object CMakeFiles/ai1_gpu_safety.dir/ai1_gpu_safety.cpp.o
+[ 74%] Linking CXX executable v23_buffer_switch_test
+[ 74%] Built target v23_buffer_switch_test
+[ 76%] Building CXX object CMakeFiles/ai1_adapter_safety.dir/ai1_adapter_safety.cpp.o
+In file included from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/./custom_sgbm.hpp:3,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/include/ace_unav/sensor/stereo_depth_adapter.hpp:6,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_adapter_safety.cpp:3:
+/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/./opencl_cost.hpp:2: warning: "CL_TARGET_OPENCL_VERSION" redefined
+    2 | #define CL_TARGET_OPENCL_VERSION 120
+      | 
+In file included from /usr/include/CL/cl.h:20,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.hpp:3,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_adapter_safety.cpp:2:
+/usr/include/CL/cl_version.h:23: note: this is the location of the previous definition
+   23 | #define CL_TARGET_OPENCL_VERSION 300
+      | 
+[ 79%] Linking CXX executable pipeline_correctness
+In file included from /usr/include/CL/cl.h:20,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.hpp:3,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_adapter_safety.cpp:2:
+/usr/include/CL/cl_version.h:22:104: note: ‘#pragma message: cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)’
+   22 | #pragma message("cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)")
+      |                                                                                                        ^
+[ 79%] Built target pipeline_correctness
+[ 82%] Building CXX object CMakeFiles/ai1_adapter_safety.dir/ai1_cl_faults.cpp.o
+In file included from /usr/include/CL/cl.h:20,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.hpp:3,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.cpp:6:
+/usr/include/CL/cl_version.h:22:104: note: ‘#pragma message: cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)’
+   22 | #pragma message("cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)")
+      |                                                                                                        ^
+[ 84%] Building CXX object CMakeFiles/ai1_adapter_safety.dir/stereo_depth_adapter.cpp.o
+[ 87%] Building CXX object CMakeFiles/ai1_gpu_safety.dir/ai1_cl_faults.cpp.o
+In file included from /usr/include/CL/cl.h:20,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.hpp:3,
+                 from /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/v1.5/source/ai1_cl_faults.cpp:6:
+/usr/include/CL/cl_version.h:22:104: note: ‘#pragma message: cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)’
+   22 | #pragma message("cl_version.h: CL_TARGET_OPENCL_VERSION is not defined. Defaulting to 300 (OpenCL 3.0)")
+      |                                                                                                        ^
+[ 89%] Linking CXX executable ai1_gpu_safety
+[ 89%] Built target ai1_gpu_safety
+[ 92%] Building CXX object CMakeFiles/custom_benchmark.dir/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/vendor/vio/src/data_contracts.cpp.o
+[ 94%] Building CXX object CMakeFiles/ai1_adapter_safety.dir/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/vendor/vio/src/data_contracts.cpp.o
+[ 97%] Linking CXX executable custom_benchmark
+[ 97%] Built target custom_benchmark
+[100%] Linking CXX executable ai1_adapter_safety
+[100%] Built target ai1_adapter_safety

@@ -121,6 +121,8 @@ struct StereoDepthAdapterStats {
 };
 
 // 默认在 Manual/Background 执行；实验 custom_parallel 模式使用固定工作线程。
+// configure/process_pending/destruction must not run concurrently; stop/join the
+// scheduler before destruction. Shape/configuration changes require reconstruction.
 // pending 是单槽最新胜交接。覆盖只丢弃尚未开始处理的完整旧帧，绝不暴露半帧。
 class StereoDepthAdapter final : public uav_nav::framework::Component {
     public:

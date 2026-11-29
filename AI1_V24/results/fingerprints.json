@@ -1,0 +1,209 @@
+{
+  "base": "ca92e15352be967508c3fc567cc737e8ebc4736d",
+  "source_sha256": {
+    "v1.5/source/CMakeLists.txt": "32ac3dea4f0aea6d7de517a8602ffc68f203eef9ea587cf694a7a0cf3876b782",
+    "v1.5/source/ai1_adapter_safety.cpp": "f3c74285e61d9be8e058b9d4ac257c7f356100639c007d9854caa42636d562fd",
+    "v1.5/source/ai1_cl_faults.cpp": "b4e2c1813f3fed5a1aa26b5c0bd353caf8710cc0481fa0924f12488417d7833d",
+    "v1.5/source/ai1_cl_faults.hpp": "e07db877418e6512e732b3d49045275e3fad6d7b39de273d4cef786c4124f43c",
+    "v1.5/source/ai1_gpu_safety.cpp": "337346d7b827b7c5eef5d0876daaa5b063e459cd620f644055274d92f1bbe1c0",
+    "v1.5/source/ai1_worker_safety.cpp": "cc73cfc58135e307a4b0bb1143419dc60651838bfe4a2e99fbd0d07cd8fabca7",
+    "v1.5/source/custom_sgbm.cpp": "73462d0d5764ca4cd758a5317d57a09299105668f8d4385feb864d8f4b4842e4",
+    "v1.5/source/custom_sgbm.hpp": "cbb2acc150f6ba6e3cf992404568cf838ab381340f9b19929afd7032e3f9480b",
+    "v1.5/source/custom_sgbm_avx2.hpp": "a1aff2f096678e9900996d110158abb527f870b0bd337af8fa1660a39fd7329c",
+    "v1.5/source/custom_sgbm_buffer.hpp": "20cca050dc6a8ba14c40dbb6f6dda7dc066744daf44aeaa3a08a97a75acbc0b0",
+    "v1.5/source/custom_sgbm_neon.hpp": "7543d0a4349b9261d843536d3586c135851ab70c1b0e901763d30f1d64a4b392",
+    "v1.5/source/custom_sgbm_neon_test.cpp": "bc87a38ed1077ed3ce5a30b6f317b4dd67c1cdb411157aac35e0f5b43fd4d286",
+    "v1.5/source/custom_sgbm_options.hpp": "9175ab2aa8658171c52d2da99477d1f84a27653f58e03755f23e46a9e9f91155",
+    "v1.5/source/custom_sgbm_path.hpp": "aab7103f9c1210c727909660b78c0dc60d65143cef8aaa7e500abbbdb6987485",
+    "v1.5/source/custom_sgbm_select.hpp": "d4115a21428349393a0621906381fd5e66264523fb47b68e28a53e5d0be64d3c",
+    "v1.5/source/custom_sgbm_test.cpp": "e891a2b70399e5ad711df8c2c9f63569b3b62f7cc74f3836747213c02e3edcd7",
+    "v1.5/source/feature_correctness.cpp": "02e75b1c34bc87c25aabfe18651f29bb361cce2def8d50268fabc79170b12a3d",
+    "v1.5/source/fixed_worker.hpp": "6cb9b654d4a87807db4ae44af21974eb7d94509716373f6a8bc1306aa4818dd1",
+    "v1.5/source/include/ace_unav/diagnostics/trace.hpp": "1397319a84e474221d24d6f7bcc8a81d0c9d6dc08bb0b15250521f27bcb349e3",
+    "v1.5/source/include/ace_unav/navigation/depth_contracts.hpp": "9a1fde6e3bd38870c3b7ddb4722ad145bb10543a24de4042ed378e109dde8a99",
+    "v1.5/source/include/ace_unav/navigation/id_registry.hpp": "cfcbdcb857b34b1ff7eb2ea749426c8ddbef99c2a8ec6619170c4e751f82571e",
+    "v1.5/source/include/ace_unav/sensor/stereo_depth_adapter.hpp": "9ba6c8279fd07a47de1e971fc5198f4891f547e91649776f62a4a0dfcd4eff60",
+    "v1.5/source/main.cpp": "196652d891330d5022fd133f272831d85d7978a45874cbd8f1603832e5d3e186",
+    "v1.5/source/micro.cpp": "50a1aa663ff2b74684085d0f1166189d86f0f0a939e20f7b349479cd642d88cb",
+    "v1.5/source/opencl_correctness.cpp": "9b3e1617f8b80c55f6e5de6448725e906ced852a11380aaff079a472585bb479",
+    "v1.5/source/opencl_cost.cpp": "f060336f8064938cba436b0f168ae3dbb3c5bc67dd08de4e3d99a359e219255e",
+    "v1.5/source/opencl_cost.hpp": "b3ffcf2fccf45550e3ff92ffe02565f94eb21c08cd9858f2871a0a4bb71d0ebc",
+    "v1.5/source/opencl_sgm.cpp": "24e0d575d382ca79cc545ce87bf61f4190c0716ead00350f833593478fc8a8cc",
+    "v1.5/source/opencl_sgm.hpp": "b8a3831741bbe3f637112efc69d36a280310a5727eb4400983793c00995b8301",
+    "v1.5/source/opencl_sweep.cpp": "a72af66d455bbcd07a805f66a47d663b60f656e706ef661f52f41eb92804af5b",
+    "v1.5/source/pipeline_correctness.cpp": "10999eaa1ece0d3b69090363c76417086c6047211f5b31884c3b7627db855b7c",
+    "v1.5/source/reference_sgm.cpp": "683a7edd23ac1dbbe3229d3e016743cef9fbfbd84f36e3278f8a430389606ead",
+    "v1.5/source/sgm_correctness.cpp": "5c2665510d903749b23ff11436065b786d63848d670912ad396885388cac28fb",
+    "v1.5/source/single_frame_pipeline.hpp": "2b04fc411f6bdbb7739811c1222d4ba0d063d0ebb2ca108be5501bdee7955649",
+    "v1.5/source/speckle_equivalence.cpp": "529c57a58f46e3854a34dedb0d4e38b1f4220b041385e24894bf6494904e4318",
+    "v1.5/source/speckle_filter.hpp": "39a8d90fcee03fce43d216f1917f31919b64dada697d3a046fd83d30e0e5a0c8",
+    "v1.5/source/stereo_depth_adapter.cpp": "cf66a66111768dc6b3e6df8e051751d6ab0044c7a409b9273e6af55f1cbbc91d",
+    "v1.5/source/upload_bench.cpp": "5c47e023f9d6be60fd7417fd46c4b3e3c0cb56e0103632b67a1050087e2169ca",
+    "v1.5/source/v23_buffer_switch_test.cpp": "1bc7f246314e35aacbb88a456005d7a1bc21c91341265112eeb772cb89622954",
+    "v1.5/source/wta_correctness.cpp": "88b15941f18b6b6864be4e5abad34557f8762a465c68fcfa63fa32feeca6d4aa"
+  },
+  "kernel_sha256": {
+    "v1.5/source/cost.cl": "cd36d51fd239830e8d4f46160382673c71ebb4a8cc085e4311da4e5ded6a3d2e",
+    "v1.5/source/sgm.cl": "f7b068ded83be8bc9ad9e641316f38628d45e9c92346e214951d2d0df2437ed5"
+  },
+  "tools_sha256": {
+    "v2.4-ai1-tools/fingerprint.py": "ce7535b0f971c6e8f62ba3b059281b89c5fae9b9b88b37ffa57d83c6cc601464",
+    "v2.4-ai1-tools/run_safety.py": "767dee9ffc2376f935b63c5e5f504be262764505a992642d0fb83c3dc9410f8f"
+  },
+  "toolchain": [
+    {
+      "command": [
+        "c++",
+        "--version"
+      ],
+      "rc": 0,
+      "stdout": "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cmake",
+        "--version"
+      ],
+      "rc": 0,
+      "stdout": "cmake version 3.30.1\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+      "stderr": ""
+    }
+  ],
+  "builds": {
+    "release": {
+      "config_sha256": {
+        "AI1_V24/build-release/CMakeCache.txt": "87d72ef7876f8c10e6d45273d792004f25beb46d333f7cc69ed7a7acb4b09756",
+        "AI1_V24/build-release/CMakeFiles/ai1_adapter_safety.dir/flags.make": "31c88a2f787ef3a6b1eaede1837306f5dfaeec044b9550ee8afd6fe0c472a3a5",
+        "AI1_V24/build-release/CMakeFiles/ai1_gpu_safety.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/ai1_worker_safety.dir/flags.make": "219bc831e69ff927fec637ba755150cec5228282d6a814f2e72f5471a2f4aaac",
+        "AI1_V24/build-release/CMakeFiles/custom_benchmark.dir/flags.make": "ae72fe59dfcc2015173bf0c52be94bed979b1a1b7413f007a9c4c330828030e8",
+        "AI1_V24/build-release/CMakeFiles/custom_sgbm.dir/flags.make": "96da34f93f87e0d04f9bac1ed5f79213a53e78ce3459af42b1e3f7eb854d0d2a",
+        "AI1_V24/build-release/CMakeFiles/custom_sgbm_test.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/feature_correctness.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/opencl_correctness.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/opencl_sweep.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/pipeline_correctness.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/sgm_correctness.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/sgm_micro.dir/flags.make": "bf26df9e436641d81ea89cb36c94b1745f56e7f9fcb8c3c0341d600d291f96e1",
+        "AI1_V24/build-release/CMakeFiles/speckle_equivalence.dir/flags.make": "126eb50f5e36e7456b9c471ae7331b2fab89292f42c4c09eccb521545aff1cc8",
+        "AI1_V24/build-release/CMakeFiles/upload_bench.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/v23_buffer_switch_test.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/wta_correctness.dir/flags.make": "5c912a2b38c18fa8e3c7ea66d10c6293b0605952cd98e9e17699ad85e3e79337",
+        "AI1_V24/build-release/CMakeFiles/ai1_adapter_safety.dir/link.txt": "d709de09a55f1c7e4a7e708def723383be2a16636972ce17a64f6bc7d3913f19",
+        "AI1_V24/build-release/CMakeFiles/ai1_gpu_safety.dir/link.txt": "be23827ed32ac39de9d09516eeedac6a9c1bc0a0a103b0e78a493d3fb7f72fb5",
+        "AI1_V24/build-release/CMakeFiles/ai1_worker_safety.dir/link.txt": "45848fee99488148cdd6ed8b3e7b2a078e8bbc1698d30de0effa86cd606875cc",
+        "AI1_V24/build-release/CMakeFiles/custom_benchmark.dir/link.txt": "89f30ee6685c17181ad55646ccfca9d8181d4bcf6b23d94a1b7192ee3f684cdc",
+        "AI1_V24/build-release/CMakeFiles/custom_sgbm.dir/link.txt": "95bf58b2add72cb68840a742350c17c015f8a6ec3436f32557ae37fcd828646f",
+        "AI1_V24/build-release/CMakeFiles/custom_sgbm_test.dir/link.txt": "92b75aadc59b80a74c2488b8aa19c6ed695ae42ae46120414b61d72578568c50",
+        "AI1_V24/build-release/CMakeFiles/feature_correctness.dir/link.txt": "66eafe6b15c0877ce994f7ac5f4fb188f24214a273d4f20bf142079e04f0b7cb",
+        "AI1_V24/build-release/CMakeFiles/opencl_correctness.dir/link.txt": "4288dba8c2f2eb7418ca0d89d9922f8e9644b6157e7af25a6365258c9d59700e",
+        "AI1_V24/build-release/CMakeFiles/opencl_sweep.dir/link.txt": "a27e327282332746df871764d51d654e17b7d8ea83b713ee7bc8add8d2a24240",
+        "AI1_V24/build-release/CMakeFiles/pipeline_correctness.dir/link.txt": "5dd32d15630c8cdfb77889bff86387502ef0d8122c70ee4603ea19450d3891ac",
+        "AI1_V24/build-release/CMakeFiles/sgm_correctness.dir/link.txt": "9e8d07bcc9b7f54f83b032d2f4fb193d3b8c7cf4d0f1aad5bf8426df44fb3387",
+        "AI1_V24/build-release/CMakeFiles/sgm_micro.dir/link.txt": "eeb95d6b03bf32ead78224c3e444c5e99c78a4d0c4105e42a5d38ed9632eefab",
+        "AI1_V24/build-release/CMakeFiles/speckle_equivalence.dir/link.txt": "10a5270f4544fe9a432009ae0a3d2566459c27346c8ab47c6ef2c572596bfd1f",
+        "AI1_V24/build-release/CMakeFiles/upload_bench.dir/link.txt": "bcdd73e8af99c4db0804649c4e37ccfe1a9effe55309f3385649fc226dac01e3",
+        "AI1_V24/build-release/CMakeFiles/v23_buffer_switch_test.dir/link.txt": "0f5dd112e9287e8454a040449cb9a1b7a26afaf34f24910e2f4ab10e09fcbea5",
+        "AI1_V24/build-release/CMakeFiles/wta_correctness.dir/link.txt": "377586b6d2f497c72f93e6b5465ed9250aebcb4dedfa3c5aeb7e784ca0c78182"
+      },
+      "binary_sha256": {
+        "AI1_V24/build-release/ai1_adapter_safety": "92f3fbdc77aefc379be6dd334b4dadf627f5ca0a02b44773142dbdc4beedfab4",
+        "AI1_V24/build-release/ai1_gpu_safety": "faa86053262cb9fbd9b4a7bde372201ca1d77564386a6e83a74c8a0f32590cfd",
+        "AI1_V24/build-release/ai1_worker_safety": "91724fb565e577e269e357d855a49e6ef744d4cb4bf8ca5b0387a513892e41a1",
+        "AI1_V24/build-release/custom_benchmark": "2a7f71757943ca70296a2e69fc27926b56a4cdb006a2650ee3b69d4b3b8bdb19",
+        "AI1_V24/build-release/custom_sgbm_test": "4c3ccbf5181f2eff0e24b3bba52b9987c5b29166233cee2f83f351222b67aac4",
+        "AI1_V24/build-release/feature_correctness": "a74159c3dac0509a991115b06ac6cd436aaf100d8295a710bc46fe3ed63a5cf8",
+        "AI1_V24/build-release/libcustom_sgbm.a": "88e0b6e8d1e7ddbd29f6a416f9f55b42bc49129abf135f47d5236774efe38d77",
+        "AI1_V24/build-release/opencl_correctness": "a18680349ae6d42f1f49219570e86136383187bd541343d5a2145f2b6d59bd53",
+        "AI1_V24/build-release/opencl_sweep": "439775820487fb3489ca0a6524f8a50427d39b5f5c2f1e5509d5fe1d3246cc60",
+        "AI1_V24/build-release/pipeline_correctness": "c51befd531b0d4724c336539176b787e29f023b3ed41a4b83d01499f5d84ca7d",
+        "AI1_V24/build-release/sgm_correctness": "e42c7d2b95de113952dda524752af207cf13e025e7dd10786036ff10f2543d1b",
+        "AI1_V24/build-release/sgm_micro": "68e05b85eb1d7ce0ea18f13c56a61ab96129d3969cba50d53c1db893f7537def",
+        "AI1_V24/build-release/speckle_equivalence": "060175d0a96d2865d7af662229611b3139fef5ab74eb68aad7a6c8c141ac199c",
+        "AI1_V24/build-release/upload_bench": "1b0c9b7e006ee398fd3054456ecbd25322b2b198a2bfbb11933c97e8bf02d029",
+        "AI1_V24/build-release/v23_buffer_switch_test": "f7ca52ef9bab05994a674c14e26a2eacde0b67c9daab73088813a2e1e417a38b",
+        "AI1_V24/build-release/wta_correctness": "81503d8d3329e335373f20a78d22ceea6bfd50f82bf1c08ab2c684ca4ae2fb3c"
+      },
+      "benchmark_ldd": {
+        "command": [
+          "ldd",
+          "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-release/custom_benchmark"
+        ],
+        "rc": 0,
+        "stdout": "\tlinux-vdso.so.1 (0x00007ffe56afa000)\n\tlibOpenCL.so.1 => /usr/local/cuda-11.8/lib64/libOpenCL.so.1 (0x0000768d34a00000)\n\tlibopencv_imgcodecs.so.4.5d => /lib/x86_64-linux-gnu/libopencv_imgcodecs.so.4.5d (0x0000768d34c22000)\n\tlibopencv_calib3d.so.4.5d => /lib/x86_64-linux-gnu/libopencv_calib3d.so.4.5d (0x0000768d34825000)\n\tlibopencv_imgproc.so.4.5d => /lib/x86_64-linux-gnu/libopencv_imgproc.so.4.5d (0x0000768d34200000)\n\tlibopencv_core.so.4.5d => /lib/x86_64-linux-gnu/libopencv_core.so.4.5d (0x0000768d33e00000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000768d33a00000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000768d3473e000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000768d341e0000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000768d33600000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x0000768d34c1b000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x0000768d34c14000)\n\tlibjpeg.so.8 => /lib/x86_64-linux-gnu/libjpeg.so.8 (0x0000768d33d7f000)\n\tlibwebp.so.7 => /lib/x86_64-linux-gnu/libwebp.so.7 (0x0000768d34173000)\n\tlibpng16.so.16 => /lib/x86_64-linux-gnu/libpng16.so.16 (0x0000768d33d44000)\n\tlibgdcmMSFF.so.3.0 => /lib/x86_64-linux-gnu/libgdcmMSFF.so.3.0 (0x0000768d33418000)\n\tlibtiff.so.5 => /lib/x86_64-linux-gnu/libtiff.so.5 (0x0000768d33cbb000)\n\tlibopenjp2.so.7 => /lib/x86_64-linux-gnu/libopenjp2.so.7 (0x0000768d33c63000)\n\tlibIlmImf-2_5.so.25 => /lib/x86_64-linux-gnu/libIlmImf-2_5.so.25 (0x0000768d33000000)\n\tlibgdal.so.30 => /lib/libgdal.so.30 (0x0000768d31800000)\n\tlibgdcmDSED.so.3.0 => /lib/x86_64-linux-gnu/libgdcmDSED.so.3.0 (0x0000768d33908000)\n\tlibopencv_features2d.so.4.5d => /lib/x86_64-linux-gnu/libopencv_features2d.so.4.5d (0x0000768d33852000)\n\tlibopencv_flann.so.4.5d => /lib/x86_64-linux-gnu/libopencv_flann.so.4.5d (0x0000768d333ad000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x0000768d33c47000)\n\tlibtbb.so.2 => /lib/x86_64-linux-gnu/libtbb.so.2 (0x0000768d33367000)\n\t/lib64/ld-linux-x86-64.so.2 (0x0000768d34d0b000)\n\tlibgdcmDICT.so.3.0 => /lib/x86_64-linux-gnu/libgdcmDICT.so.3.0 (0x0000768d31400000)\n\tlibgdcmjpeg8.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg8.so.3.0 (0x0000768d3333d000)\n\tlibgdcmjpeg12.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg12.so.3.0 (0x0000768d33313000)\n\tlibgdcmjpeg16.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg16.so.3.0 (0x0000768d332e9000)\n\tlibcharls.so.2 => /lib/x86_64-linux-gnu/libcharls.so.2 (0x0000768d32faf000)\n\tlibuuid.so.1 => /lib/x86_64-linux-gnu/libuuid.so.1 (0x0000768d34735000)\n\tlibjson-c.so.5 => /lib/x86_64-linux-gnu/libjson-c.so.5 (0x0000768d33c34000)\n\tlibgdcmIOD.so.3.0 => /lib/x86_64-linux-gnu/libgdcmIOD.so.3.0 (0x0000768d3383c000)\n\tlibgdcmCommon.so.3.0 => /lib/x86_64-linux-gnu/libgdcmCommon.so.3.0 (0x0000768d32f8a000)\n\tlibzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x0000768d32ebb000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x0000768d32e90000)\n\tlibjbig.so.0 => /lib/x86_64-linux-gnu/libjbig.so.0 (0x0000768d3382b000)\n\tlibdeflate.so.0 => /lib/x86_64-linux-gnu/libdeflate.so.0 (0x0000768d32e6c000)\n\tlibImath-2_5.so.25 => /lib/x86_64-linux-gnu/libImath-2_5.so.25 (0x0000768d32e54000)\n\tlibIlmThread-2_5.so.25 => /lib/x86_64-linux-gnu/libIlmThread-2_5.so.25 (0x0000768d332df000)\n\tlibHalf-2_5.so.25 => /lib/x86_64-linux-gnu/libHalf-2_5.so.25 (0x0000768d32e0f000)\n\tlibIex-2_5.so.25 => /lib/x86_64-linux-gnu/libIex-2_5.so.25 (0x0000768d31792000)\n\tlibheif.so.1 => /lib/x86_64-linux-gnu/libheif.so.1 (0x0000768d3170f000)\n\tlibarmadillo.so.10 => /lib/libarmadillo.so.10 (0x0000768d316fb000)\n\tlibpoppler.so.118 => /lib/x86_64-linux-gnu/libpoppler.so.118 (0x0000768d31000000)\n\tlibfreexl.so.1 => /lib/x86_64-linux-gnu/libfreexl.so.1 (0x0000768d332d3000)\n\tlibqhull_r.so.8.0 => /lib/x86_64-linux-gnu/libqhull_r.so.8.0 (0x0000768d3138d000)\n\tlibgeos_c.so.1 => /lib/x86_64-linux-gnu/libgeos_c.so.1 (0x0000768d316bc000)\n\tlibodbc.so.2 => /lib/x86_64-linux-gnu/libodbc.so.2 (0x0000768d30f91000)\n\tlibodbcinst.so.2 => /lib/x86_64-linux-gnu/libodbcinst.so.2 (0x0000768d31378000)\n\tlibkmlbase.so.1 => /lib/x86_64-linux-gnu/libkmlbase.so.1 (0x0000768d3135b000)\n\tlibkmldom.so.1 => /lib/x86_64-linux-gnu/libkmldom.so.1 (0x0000768d30ef1000)\n\tlibkmlengine.so.1 => /lib/x86_64-linux-gnu/libkmlengine.so.1 (0x0000768d30eb8000)\n\tlibexpat.so.1 => /lib/x86_64-linux-gnu/libexpat.so.1 (0x0000768d30e86000)\n\tlibxerces-c-3.2.so => /lib/x86_64-linux-gnu/libxerces-c-3.2.so (0x0000768d30a00000)\n\tlibnetcdf.so.19 => /lib/x86_64-linux-gnu/libnetcdf.so.19 (0x0000768d308a9000)\n\tlibhdf5_serial.so.103 => /lib/x86_64-linux-gnu/libhdf5_serial.so.103 (0x0000768d30400000)\n\tlibmfhdfalt.so.0 => /lib/libmfhdfalt.so.0 (0x0000768d30e5c000)\n\tlibdfalt.so.0 => /lib/libdfalt.so.0 (0x0000768d30db7000)\n\tlibogdi.so.4.1 => /lib/libogdi.so.4.1 (0x0000768d30d9b000)\n\tlibgif.so.7 => /lib/x86_64-linux-gnu/libgif.so.7 (0x0000768d30d90000)\n\tlibgeotiff.so.5 => /lib/x86_64-linux-gnu/libgeotiff.so.5 (0x0000768d30d5b000)\n\tlibcfitsio.so.9 => /lib/x86_64-linux-gnu/libcfitsio.so.9 (0x0000768d30000000)\n\tlibpq.so.5 => /lib/x86_64-linux-gnu/libpq.so.5 (0x0000768d30854000)\n\tliblz4.so.1 => /lib/x86_64-linux-gnu/liblz4.so.1 (0x0000768d30834000)\n\tlibblosc.so.1 => /lib/x86_64-linux-gnu/libblosc.so.1 (0x0000768d30823000)\n\tlibproj.so.22 => /lib/x86_64-linux-gnu/libproj.so.22 (0x0000768d2fc00000)\n\tlibsqlite3.so.0 => /lib/x86_64-linux-gnu/libsqlite3.so.0 (0x0000768d2fab3000)\n\tlibspatialite.so.7 => /lib/x86_64-linux-gnu/libspatialite.so.7 (0x0000768d2f200000)\n\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x0000768d30369000)\n\tlibcurl.so.4 => /lib/x86_64-linux-gnu/libcurl.so.4 (0x0000768d2fa0c000)\n\tlibfyba.so.0 => /lib/x86_64-linux-gnu/libfyba.so.0 (0x0000768d307cb000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x0000768d2f01e000)\n\tlibmysqlclient.so.21 => /lib/x86_64-linux-gnu/libmysqlclient.so.21 (0x0000768d2e800000)\n\tlibcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x0000768d2e200000)\n\tlibaom.so.3 => /lib/x86_64-linux-gnu/libaom.so.3 (0x0000768d2dc00000)\n\tlibde265.so.0 => /lib/x86_64-linux-gnu/libde265.so.0 (0x0000768d2ef6a000)\n\tlibx265.so.199 => /lib/x86_64-linux-gnu/libx265.so.199 (0x0000768d2cc00000)\n\tlibdav1d.so.5 => /lib/x86_64-linux-gnu/libdav1d.so.5 (0x0000768d2e67a000)\n\tlibblas.so.3 => /lib/x86_64-linux-gnu/libblas.so.3 (0x0000768d30326000)\n\tliblapack.so.3 => /lib/x86_64-linux-gnu/liblapack.so.3 (0x0000768d2c400000)\n\tlibarpack.so.2 => /lib/x86_64-linux-gnu/libarpack.so.2 (0x0000768d2ffb8000)\n\tlibsuperlu.so.5 => /lib/x86_64-linux-gnu/libsuperlu.so.5 (0x0000768d2eef8000)\n\tlibfreetype.so.6 => /lib/x86_64-linux-gnu/libfreetype.so.6 (0x0000768d2cb38000)\n\tlibfontconfig.so.1 => /lib/x86_64-linux-gnu/libfontconfig.so.1 (0x0000768d2ff6e000)\n\tliblcms2.so.2 => /lib/x86_64-linux-gnu/liblcms2.so.2 (0x0000768d2ee96000)\n\tlibnss3.so => /lib/x86_64-linux-gnu/libnss3.so (0x0000768d2c2cf000)\n\tlibsmime3.so => /lib/x86_64-linux-gnu/libsmime3.so (0x0000768d307a1000)\n\tlibplc4.so => /lib/x86_64-linux-gnu/libplc4.so (0x0000768d32e08000)\n\tlibnspr4.so => /lib/x86_64-linux-gnu/libnspr4.so (0x0000768d2e1c0000)\n\tlibgeos.so.3.10.2 => /lib/x86_64-linux-gnu/libgeos.so.3.10.2 (0x0000768d2c000000)\n\tlibltdl.so.7 => /lib/x86_64-linux-gnu/libltdl.so.7 (0x0000768d30796000)\n\tlibminizip.so.1 => /lib/x86_64-linux-gnu/libminizip.so.1 (0x0000768d2bc00000)\n\tliburiparser.so.1 => /lib/x86_64-linux-gnu/liburiparser.so.1 (0x0000768d3030f000)\n\tlibcurl-gnutls.so.4 => /lib/x86_64-linux-gnu/libcurl-gnutls.so.4 (0x0000768d2c22c000)\n\tlibicuuc.so.70 => /lib/x86_64-linux-gnu/libicuuc.so.70 (0x0000768d2ba05000)\n\tlibhdf5_serial_hl.so.100 => /lib/x86_64-linux-gnu/libhdf5_serial_hl.so.100 (0x0000768d2f9e7000)\n\tlibsz.so.2 => /lib/x86_64-linux-gnu/libsz.so.2 (0x0000768d30d56000)\n\tlibtirpc.so.3 => /lib/x86_64-linux-gnu/libtirpc.so.3 (0x0000768d2e64c000)\n\tlibbz2.so.1.0 => /lib/x86_64-linux-gnu/libbz2.so.1.0 (0x0000768d2e1ad000)\n\tlibssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x0000768d2bf5b000)\n\tlibgssapi_krb5.so.2 => /lib/x86_64-linux-gnu/libgssapi_krb5.so.2 (0x0000768d2dbac000)\n\tlibldap-2.5.so.0 => /lib/x86_64-linux-gnu/libldap-2.5.so.0 (0x0000768d2befb000)\n\tlibsnappy.so.1 => /lib/x86_64-linux-gnu/libsnappy.so.1 (0x0000768d2e1a3000)\n\tlibrttopo.so.1 => /lib/x86_64-linux-gnu/librttopo.so.1 (0x0000768d2be88000)\n\tlibnghttp2.so.14 => /lib/x86_64-linux-gnu/libnghttp2.so.14 (0x0000768d2e179000)\n\tlibidn2.so.0 => /lib/x86_64-linux-gnu/libidn2.so.0 (0x0000768d2db8b000)\n\tlibrtmp.so.1 => /lib/x86_64-linux-gnu/librtmp.so.1 (0x0000768d2db6c000)\n\tlibssh.so.4 => /lib/x86_64-linux-gnu/libssh.so.4 (0x0000768d2be1a000)\n\tlibpsl.so.5 => /lib/x86_64-linux-gnu/libpsl.so.5 (0x0000768d2cb24000)\n\tliblber-2.5.so.0 => /lib/x86_64-linux-gnu/liblber-2.5.so.0 (0x0000768d2cb13000)\n\tlibbrotlidec.so.1 => /lib/x86_64-linux-gnu/libbrotlidec.so.1 (0x0000768d2cb05000)\n\tlibfyut.so.0 => /lib/x86_64-linux-gnu/libfyut.so.0 (0x0000768d2cafa000)\n\tlibfygm.so.0 => /lib/x86_64-linux-gnu/libfygm.so.0 (0x0000768d2ee8d000)\n\tlibresolv.so.2 => /lib/x86_64-linux-gnu/libresolv.so.2 (0x0000768d2c219000)\n\tlibnuma.so.1 => /lib/x86_64-linux-gnu/libnuma.so.1 (0x0000768d2caed000)\n\tlibatlas.so.3 => /lib/x86_64-linux-gnu/libatlas.so.3 (0x0000768d2b600000)\n\tlibgfortran.so.5 => /lib/x86_64-linux-gnu/libgfortran.so.5 (0x0000768d2b200000)\n\tlibnssutil3.so => /lib/x86_64-linux-gnu/libnssutil3.so (0x0000768d2b9d2000)\n\tlibplds4.so => /lib/x86_64-linux-gnu/libplds4.so (0x0000768d3030a000)\n\tlibnettle.so.8 => /lib/x86_64-linux-gnu/libnettle.so.8 (0x0000768d2b98c000)\n\tlibgnutls.so.30 => /lib/x86_64-linux-gnu/libgnutls.so.30 (0x0000768d2b013000)\n\tlibicudata.so.70 => /lib/x86_64-linux-gnu/libicudata.so.70 (0x0000768d29200000)\n\tlibaec.so.0 => /lib/x86_64-linux-gnu/libaec.so.0 (0x0000768d2c210000)\n\tlibkrb5.so.3 => /lib/x86_64-linux-gnu/libkrb5.so.3 (0x0000768d2b535000)\n\tlibk5crypto.so.3 => /lib/x86_64-linux-gnu/libk5crypto.so.3 (0x0000768d2b506000)\n\tlibcom_err.so.2 => /lib/x86_64-linux-gnu/libcom_err.so.2 (0x0000768d2e646000)\n\tlibkrb5support.so.0 => /lib/x86_64-linux-gnu/libkrb5support.so.0 (0x0000768d2be0c000)\n\tlibsasl2.so.2 => /lib/x86_64-linux-gnu/libsasl2.so.2 (0x0000768d2b971000)\n\tlibunistring.so.2 => /lib/x86_64-linux-gnu/libunistring.so.2 (0x0000768d2ae69000)\n\tlibhogweed.so.6 => /lib/x86_64-linux-gnu/libhogweed.so.6 (0x0000768d2ae21000)\n\tlibgmp.so.10 => /lib/x86_64-linux-gnu/libgmp.so.10 (0x0000768d2917e000)\n\tlibbrotlicommon.so.1 => /lib/x86_64-linux-gnu/libbrotlicommon.so.1 (0x0000768d2b4e3000)\n\tlibquadmath.so.0 => /lib/x86_64-linux-gnu/libquadmath.so.0 (0x0000768d29136000)\n\tlibp11-kit.so.0 => /lib/x86_64-linux-gnu/libp11-kit.so.0 (0x0000768d28ffb000)\n\tlibtasn1.so.6 => /lib/x86_64-linux-gnu/libtasn1.so.6 (0x0000768d28fe3000)\n\tlibkeyutils.so.1 => /lib/x86_64-linux-gnu/libkeyutils.so.1 (0x0000768d2e172000)\n\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x0000768d28fd6000)\n",
+        "stderr": ""
+      }
+    },
+    "asan": {
+      "config_sha256": {
+        "AI1_V24/build-asan/CMakeCache.txt": "5dc341b850b9f72b90329c7d616f2ccba03343b72c5df4b3d6df72b24f39bf75",
+        "AI1_V24/build-asan/CMakeFiles/ai1_adapter_safety.dir/flags.make": "1d7fffb26249bcc10521d026a8c9f04776da34da1e2f1b599a0709b7fa93d7e6",
+        "AI1_V24/build-asan/CMakeFiles/ai1_gpu_safety.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/ai1_worker_safety.dir/flags.make": "5abb06b852180ad89cdcae036e43f5f57c005c1a2889970c374828ecf7b4654a",
+        "AI1_V24/build-asan/CMakeFiles/custom_benchmark.dir/flags.make": "e53013fa889a9bfa8b2e9859eb29266d1a3e81862fc33cb9bf528bd681f3ea70",
+        "AI1_V24/build-asan/CMakeFiles/custom_sgbm.dir/flags.make": "b171814be80b7f99666e87a84e704b3037cafba9dceaec71a475c2df9ff1bda8",
+        "AI1_V24/build-asan/CMakeFiles/custom_sgbm_test.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/feature_correctness.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/opencl_correctness.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/opencl_sweep.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/pipeline_correctness.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/sgm_correctness.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/sgm_micro.dir/flags.make": "778a02fa2ea9c5814502130bfc7c4643900cbade5ffed91c7b7b2bc3c2f94fa5",
+        "AI1_V24/build-asan/CMakeFiles/speckle_equivalence.dir/flags.make": "f975e5d3450afc51adb8403f73c897ce6c88643b580957b1c7991b354a269fe3",
+        "AI1_V24/build-asan/CMakeFiles/upload_bench.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/v23_buffer_switch_test.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/wta_correctness.dir/flags.make": "4371512a25747e88cc5271ab7a3a58f8739393d239762bc5e4012c018a695edc",
+        "AI1_V24/build-asan/CMakeFiles/ai1_adapter_safety.dir/link.txt": "d585e15cdb57f49b7a26410c10d9875ad6e4094bb5e55a3250bb2ccbe3528ea1",
+        "AI1_V24/build-asan/CMakeFiles/ai1_gpu_safety.dir/link.txt": "afa521cfc0e6fbd22f4a34852cfe98235313e4c0840767b81981da80d2ee46c7",
+        "AI1_V24/build-asan/CMakeFiles/ai1_worker_safety.dir/link.txt": "b8ba4a8f895f4143c1fc75b30ba6e9d521d7aec624da731c13f79373699e401f",
+        "AI1_V24/build-asan/CMakeFiles/custom_benchmark.dir/link.txt": "b284ccb612e046481e033cf854d8cecebfa2237ded781576d08101853bf6abe9",
+        "AI1_V24/build-asan/CMakeFiles/custom_sgbm.dir/link.txt": "95bf58b2add72cb68840a742350c17c015f8a6ec3436f32557ae37fcd828646f",
+        "AI1_V24/build-asan/CMakeFiles/custom_sgbm_test.dir/link.txt": "ebac9f5dad5b10c76532fc592721bd94deff508af787911f91248796ebe47ff0",
+        "AI1_V24/build-asan/CMakeFiles/feature_correctness.dir/link.txt": "ce4b05cf4d043f240b75ca8d8b767e1127d7ad62747f73c50b2bd983713943aa",
+        "AI1_V24/build-asan/CMakeFiles/opencl_correctness.dir/link.txt": "49a2f25f69bf209cc5fce084870a3bb22741c90caa6a4a59a43615e0847e381a",
+        "AI1_V24/build-asan/CMakeFiles/opencl_sweep.dir/link.txt": "9bf138f6f038ddd92b6926f022f4533a6360a8f6ab60242e434b51b26035da59",
+        "AI1_V24/build-asan/CMakeFiles/pipeline_correctness.dir/link.txt": "9ceb5ac4e484dcb15536a403a08c39d1bcccd2a91fa7314cedb6a0bf902bc3f2",
+        "AI1_V24/build-asan/CMakeFiles/sgm_correctness.dir/link.txt": "02a0f5db1f98718a3154f891c3bfe9fba7d1b746d4225dda0984df99cffd7e50",
+        "AI1_V24/build-asan/CMakeFiles/sgm_micro.dir/link.txt": "524c7984d6ef28c049cdcabe4e45e3d76f14b298215e76cdf8e7330fd54b921e",
+        "AI1_V24/build-asan/CMakeFiles/speckle_equivalence.dir/link.txt": "6fbef30dbd468e1567752f5b648579bee5d4582eb5e6989bf59cbb6c32d53bb5",
+        "AI1_V24/build-asan/CMakeFiles/upload_bench.dir/link.txt": "a5e6df03cf7684fe48843c2381fec1a5b7d2ef526446fc892e1adfa9d5adad11",
+        "AI1_V24/build-asan/CMakeFiles/v23_buffer_switch_test.dir/link.txt": "614d432c28ba443d901659d12883e221da987070e0d636037ee0869669bc0957",
+        "AI1_V24/build-asan/CMakeFiles/wta_correctness.dir/link.txt": "7fbe8e76483454f511cc0012359d6aa17239dd0c5c10bc2e5b41fc1c4a7380bf"
+      },
+      "binary_sha256": {
+        "AI1_V24/build-asan/ai1_adapter_safety": "3f023162780d5c033a9445b425d138a73001ab21bd2f40b2ff12752e6acbc886",
+        "AI1_V24/build-asan/ai1_gpu_safety": "172e757a4d1354e0aed66ac835f7751d436273ad45195214e815c936f96acb0a",
+        "AI1_V24/build-asan/ai1_worker_safety": "af25f2aaad64b7d21ffb82071dafd0656a69fd3bdae99682dfb4e3e60affc370",
+        "AI1_V24/build-asan/custom_benchmark": "a3ea115faf4ef78eb4eb853d809927f9e4416f42fcab8bbf725eacd427fd88f2",
+        "AI1_V24/build-asan/custom_sgbm_test": "0c4fbca6b677523cc5876cd0d1fd8176a869e8c8d47da3addcdf8f388fe1f6b6",
+        "AI1_V24/build-asan/feature_correctness": "ac3d86faef38ec25682dc0dd1211d26cdab3158601690a541ba9ff00e831638a",
+        "AI1_V24/build-asan/libcustom_sgbm.a": "3a7da2b342fb35629b32202d9f55351b25162047c30a17258e9cb04a6e54547b",
+        "AI1_V24/build-asan/opencl_correctness": "1ffbdbafa9b45ead1c3f8f386950868bbbc5ff2aef2f27dbf4176ba0da9597ae",
+        "AI1_V24/build-asan/opencl_sweep": "7582d51afc6a9fbfbe723599658a4df6e0fec21107ac48eceb51f4b42adbac7f",
+        "AI1_V24/build-asan/pipeline_correctness": "956993b8daf10171d13de97e6539b8049fa54961e2814b96cec54955eab84e31",
+        "AI1_V24/build-asan/sgm_correctness": "a3b9c16e006f31327f9c80cc94110b0221994af5e334f16d73b080b21bdbeb0d",
+        "AI1_V24/build-asan/sgm_micro": "7596debf93baea8edf48bf31b460bfcaa40eefe524be4d533dfc81f38aec357c",
+        "AI1_V24/build-asan/speckle_equivalence": "04dd89338838952d5dc219bb01f173db06c3235b454a1667e2d82c603c787378",
+        "AI1_V24/build-asan/upload_bench": "85e44fdf4d15265f73ef5d3436439e2ccb6d16a0581aa56e5d2e6e30c3c269bd",
+        "AI1_V24/build-asan/v23_buffer_switch_test": "45adbdfd8ab6c7a97a574b26e9331a1ba360a60aaf79dcf040502733214f8d22",
+        "AI1_V24/build-asan/wta_correctness": "96abe149ae36bb31b9db8fc0530dfb45c6aaef3e4dd46d8cc5209c681713d447"
+      },
+      "benchmark_ldd": {
+        "command": [
+          "ldd",
+          "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-asan/custom_benchmark"
+        ],
+        "rc": 0,
+        "stdout": "\tlinux-vdso.so.1 (0x00007ffddc335000)\n\tlibasan.so.6 => /lib/x86_64-linux-gnu/libasan.so.6 (0x00007bdb8e000000)\n\tlibOpenCL.so.1 => /usr/local/cuda-11.8/lib64/libOpenCL.so.1 (0x00007bdb8dc00000)\n\tlibopencv_imgcodecs.so.4.5d => /lib/x86_64-linux-gnu/libopencv_imgcodecs.so.4.5d (0x00007bdb8f6b7000)\n\tlibopencv_calib3d.so.4.5d => /lib/x86_64-linux-gnu/libopencv_calib3d.so.4.5d (0x00007bdb8de25000)\n\tlibopencv_features2d.so.4.5d => /lib/x86_64-linux-gnu/libopencv_features2d.so.4.5d (0x00007bdb8f5ff000)\n\tlibopencv_imgproc.so.4.5d => /lib/x86_64-linux-gnu/libopencv_imgproc.so.4.5d (0x00007bdb8d600000)\n\tlibopencv_flann.so.4.5d => /lib/x86_64-linux-gnu/libopencv_flann.so.4.5d (0x00007bdb8db95000)\n\tlibopencv_core.so.4.5d => /lib/x86_64-linux-gnu/libopencv_core.so.4.5d (0x00007bdb8d200000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007bdb8ce00000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007bdb8d119000)\n\tlibubsan.so.1 => /lib/x86_64-linux-gnu/libubsan.so.1 (0x00007bdb8c600000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007bdb8db75000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007bdb8c200000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007bdb8f5f8000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007bdb8f5f3000)\n\tlibjpeg.so.8 => /lib/x86_64-linux-gnu/libjpeg.so.8 (0x00007bdb8d57f000)\n\tlibwebp.so.7 => /lib/x86_64-linux-gnu/libwebp.so.7 (0x00007bdb8d0ac000)\n\tlibpng16.so.16 => /lib/x86_64-linux-gnu/libpng16.so.16 (0x00007bdb8db3a000)\n\tlibgdcmMSFF.so.3.0 => /lib/x86_64-linux-gnu/libgdcmMSFF.so.3.0 (0x00007bdb8c018000)\n\tlibtiff.so.5 => /lib/x86_64-linux-gnu/libtiff.so.5 (0x00007bdb8cd77000)\n\tlibopenjp2.so.7 => /lib/x86_64-linux-gnu/libopenjp2.so.7 (0x00007bdb8d054000)\n\tlibIlmImf-2_5.so.25 => /lib/x86_64-linux-gnu/libIlmImf-2_5.so.25 (0x00007bdb8bc00000)\n\tlibgdal.so.30 => /lib/libgdal.so.30 (0x00007bdb8a400000)\n\tlibgdcmDSED.so.3.0 => /lib/x86_64-linux-gnu/libgdcmDSED.so.3.0 (0x00007bdb8cc7f000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007bdb8de09000)\n\tlibtbb.so.2 => /lib/x86_64-linux-gnu/libtbb.so.2 (0x00007bdb8cc39000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007bdb8f73b000)\n\tlibgdcmDICT.so.3.0 => /lib/x86_64-linux-gnu/libgdcmDICT.so.3.0 (0x00007bdb8a000000)\n\tlibgdcmjpeg8.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg8.so.3.0 (0x00007bdb8c5d6000)\n\tlibgdcmjpeg12.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg12.so.3.0 (0x00007bdb8c5ac000)\n\tlibgdcmjpeg16.so.3.0 => /lib/x86_64-linux-gnu/libgdcmjpeg16.so.3.0 (0x00007bdb8c582000)\n\tlibcharls.so.2 => /lib/x86_64-linux-gnu/libcharls.so.2 (0x00007bdb8c531000)\n\tlibuuid.so.1 => /lib/x86_64-linux-gnu/libuuid.so.1 (0x00007bdb8f5e4000)\n\tlibjson-c.so.5 => /lib/x86_64-linux-gnu/libjson-c.so.5 (0x00007bdb8e9ed000)\n\tlibgdcmIOD.so.3.0 => /lib/x86_64-linux-gnu/libgdcmIOD.so.3.0 (0x00007bdb8d03e000)\n\tlibgdcmCommon.so.3.0 => /lib/x86_64-linux-gnu/libgdcmCommon.so.3.0 (0x00007bdb8c50c000)\n\tlibzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x00007bdb8c43d000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007bdb8bfed000)\n\tlibjbig.so.0 => /lib/x86_64-linux-gnu/libjbig.so.0 (0x00007bdb8d02d000)\n\tlibdeflate.so.0 => /lib/x86_64-linux-gnu/libdeflate.so.0 (0x00007bdb8bfc9000)\n\tlibImath-2_5.so.25 => /lib/x86_64-linux-gnu/libImath-2_5.so.25 (0x00007bdb8bfb1000)\n\tlibIlmThread-2_5.so.25 => /lib/x86_64-linux-gnu/libIlmThread-2_5.so.25 (0x00007bdb8db30000)\n\tlibHalf-2_5.so.25 => /lib/x86_64-linux-gnu/libHalf-2_5.so.25 (0x00007bdb8bf6c000)\n\tlibIex-2_5.so.25 => /lib/x86_64-linux-gnu/libIex-2_5.so.25 (0x00007bdb8befe000)\n\tlibheif.so.1 => /lib/x86_64-linux-gnu/libheif.so.1 (0x00007bdb8bb7d000)\n\tlibarmadillo.so.10 => /lib/libarmadillo.so.10 (0x00007bdb8c429000)\n\tlibpoppler.so.118 => /lib/x86_64-linux-gnu/libpoppler.so.118 (0x00007bdb89c00000)\n\tlibfreexl.so.1 => /lib/x86_64-linux-gnu/libfreexl.so.1 (0x00007bdb8d573000)\n\tlibqhull_r.so.8.0 => /lib/x86_64-linux-gnu/libqhull_r.so.8.0 (0x00007bdb8bb0a000)\n\tlibgeos_c.so.1 => /lib/x86_64-linux-gnu/libgeos_c.so.1 (0x00007bdb8bacb000)\n\tlibodbc.so.2 => /lib/x86_64-linux-gnu/libodbc.so.2 (0x00007bdb8ba5c000)\n\tlibodbcinst.so.2 => /lib/x86_64-linux-gnu/libodbcinst.so.2 (0x00007bdb8bee9000)\n\tlibkmlbase.so.1 => /lib/x86_64-linux-gnu/libkmlbase.so.1 (0x00007bdb8ba3f000)\n\tlibkmldom.so.1 => /lib/x86_64-linux-gnu/libkmldom.so.1 (0x00007bdb8a360000)\n\tlibkmlengine.so.1 => /lib/x86_64-linux-gnu/libkmlengine.so.1 (0x00007bdb8ba06000)\n\tlibexpat.so.1 => /lib/x86_64-linux-gnu/libexpat.so.1 (0x00007bdb8a32e000)\n\tlibxerces-c-3.2.so => /lib/x86_64-linux-gnu/libxerces-c-3.2.so (0x00007bdb89800000)\n\tlibnetcdf.so.19 => /lib/x86_64-linux-gnu/libnetcdf.so.19 (0x00007bdb896a9000)\n\tlibhdf5_serial.so.103 => /lib/x86_64-linux-gnu/libhdf5_serial.so.103 (0x00007bdb89200000)\n\tlibmfhdfalt.so.0 => /lib/libmfhdfalt.so.0 (0x00007bdb8a304000)\n\tlibdfalt.so.0 => /lib/libdfalt.so.0 (0x00007bdb89f5b000)\n\tlibogdi.so.4.1 => /lib/libogdi.so.4.1 (0x00007bdb8a2e8000)\n\tlibgif.so.7 => /lib/x86_64-linux-gnu/libgif.so.7 (0x00007bdb8bede000)\n\tlibgeotiff.so.5 => /lib/x86_64-linux-gnu/libgeotiff.so.5 (0x00007bdb89bcb000)\n\tlibcfitsio.so.9 => /lib/x86_64-linux-gnu/libcfitsio.so.9 (0x00007bdb88e00000)\n\tlibpq.so.5 => /lib/x86_64-linux-gnu/libpq.so.5 (0x00007bdb89b76000)\n\tliblz4.so.1 => /lib/x86_64-linux-gnu/liblz4.so.1 (0x00007bdb8a2c8000)\n\tlibblosc.so.1 => /lib/x86_64-linux-gnu/libblosc.so.1 (0x00007bdb89b65000)\n\tlibproj.so.22 => /lib/x86_64-linux-gnu/libproj.so.22 (0x00007bdb88a00000)\n\tlibsqlite3.so.0 => /lib/x86_64-linux-gnu/libsqlite3.so.0 (0x00007bdb888b3000)\n\tlibspatialite.so.7 => /lib/x86_64-linux-gnu/libspatialite.so.7 (0x00007bdb88000000)\n\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x00007bdb89612000)\n\tlibcurl.so.4 => /lib/x86_64-linux-gnu/libcurl.so.4 (0x00007bdb89159000)\n\tlibfyba.so.0 => /lib/x86_64-linux-gnu/libfyba.so.0 (0x00007bdb895ba000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x00007bdb87e1e000)\n\tlibmysqlclient.so.21 => /lib/x86_64-linux-gnu/libmysqlclient.so.21 (0x00007bdb87600000)\n\tlibcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007bdb87000000)\n\tlibaom.so.3 => /lib/x86_64-linux-gnu/libaom.so.3 (0x00007bdb86a00000)\n\tlibde265.so.0 => /lib/x86_64-linux-gnu/libde265.so.0 (0x00007bdb887ff000)\n\tlibx265.so.199 => /lib/x86_64-linux-gnu/libx265.so.199 (0x00007bdb85a00000)\n\tlibdav1d.so.5 => /lib/x86_64-linux-gnu/libdav1d.so.5 (0x00007bdb87c98000)\n\tlibblas.so.3 => /lib/x86_64-linux-gnu/libblas.so.3 (0x00007bdb89116000)\n\tliblapack.so.3 => /lib/x86_64-linux-gnu/liblapack.so.3 (0x00007bdb85200000)\n\tlibarpack.so.2 => /lib/x86_64-linux-gnu/libarpack.so.2 (0x00007bdb88db8000)\n\tlibsuperlu.so.5 => /lib/x86_64-linux-gnu/libsuperlu.so.5 (0x00007bdb8758e000)\n\tlibfreetype.so.6 => /lib/x86_64-linux-gnu/libfreetype.so.6 (0x00007bdb874c6000)\n\tlibfontconfig.so.1 => /lib/x86_64-linux-gnu/libfontconfig.so.1 (0x00007bdb88d6e000)\n\tliblcms2.so.2 => /lib/x86_64-linux-gnu/liblcms2.so.2 (0x00007bdb87464000)\n\tlibnss3.so => /lib/x86_64-linux-gnu/libnss3.so (0x00007bdb850cf000)\n\tlibsmime3.so => /lib/x86_64-linux-gnu/libsmime3.so (0x00007bdb86fd6000)\n\tlibplc4.so => /lib/x86_64-linux-gnu/libplc4.so (0x00007bdb8a2c1000)\n\tlibnspr4.so => /lib/x86_64-linux-gnu/libnspr4.so (0x00007bdb86f96000)\n\tlibgeos.so.3.10.2 => /lib/x86_64-linux-gnu/libgeos.so.3.10.2 (0x00007bdb84e00000)\n\tlibltdl.so.7 => /lib/x86_64-linux-gnu/libltdl.so.7 (0x00007bdb89b5a000)\n\tlibminizip.so.1 => /lib/x86_64-linux-gnu/libminizip.so.1 (0x00007bdb84a00000)\n\tliburiparser.so.1 => /lib/x86_64-linux-gnu/liburiparser.so.1 (0x00007bdb895a3000)\n\tlibcurl-gnutls.so.4 => /lib/x86_64-linux-gnu/libcurl-gnutls.so.4 (0x00007bdb8595d000)\n\tlibicuuc.so.70 => /lib/x86_64-linux-gnu/libicuuc.so.70 (0x00007bdb84805000)\n\tlibhdf5_serial_hl.so.100 => /lib/x86_64-linux-gnu/libhdf5_serial_hl.so.100 (0x00007bdb86f71000)\n\tlibsz.so.2 => /lib/x86_64-linux-gnu/libsz.so.2 (0x00007bdb8a2bc000)\n\tlibtirpc.so.3 => /lib/x86_64-linux-gnu/libtirpc.so.3 (0x00007bdb869d2000)\n\tlibbz2.so.1.0 => /lib/x86_64-linux-gnu/libbz2.so.1.0 (0x00007bdb887ec000)\n\tlibssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x00007bdb8502a000)\n\tlibgssapi_krb5.so.2 => /lib/x86_64-linux-gnu/libgssapi_krb5.so.2 (0x00007bdb8697e000)\n\tlibldap-2.5.so.0 => /lib/x86_64-linux-gnu/libldap-2.5.so.0 (0x00007bdb858fd000)\n\tlibsnappy.so.1 => /lib/x86_64-linux-gnu/libsnappy.so.1 (0x00007bdb89599000)\n\tlibrttopo.so.1 => /lib/x86_64-linux-gnu/librttopo.so.1 (0x00007bdb84d8d000)\n\tlibnghttp2.so.14 => /lib/x86_64-linux-gnu/libnghttp2.so.14 (0x00007bdb84d63000)\n\tlibidn2.so.0 => /lib/x86_64-linux-gnu/libidn2.so.0 (0x00007bdb84d42000)\n\tlibrtmp.so.1 => /lib/x86_64-linux-gnu/librtmp.so.1 (0x00007bdb87445000)\n\tlibssh.so.4 => /lib/x86_64-linux-gnu/libssh.so.4 (0x00007bdb84cd4000)\n\tlibpsl.so.5 => /lib/x86_64-linux-gnu/libpsl.so.5 (0x00007bdb8696a000)\n\tliblber-2.5.so.0 => /lib/x86_64-linux-gnu/liblber-2.5.so.0 (0x00007bdb85019000)\n\tlibbrotlidec.so.1 => /lib/x86_64-linux-gnu/libbrotlidec.so.1 (0x00007bdb89108000)\n\tlibfyut.so.0 => /lib/x86_64-linux-gnu/libfyut.so.0 (0x00007bdb87c8d000)\n\tlibfygm.so.0 => /lib/x86_64-linux-gnu/libfygm.so.0 (0x00007bdb887e3000)\n\tlibresolv.so.2 => /lib/x86_64-linux-gnu/libresolv.so.2 (0x00007bdb84cc1000)\n\tlibnuma.so.1 => /lib/x86_64-linux-gnu/libnuma.so.1 (0x00007bdb858f0000)\n\tlibatlas.so.3 => /lib/x86_64-linux-gnu/libatlas.so.3 (0x00007bdb84400000)\n\tlibgfortran.so.5 => /lib/x86_64-linux-gnu/libgfortran.so.5 (0x00007bdb84000000)\n\tlibnssutil3.so => /lib/x86_64-linux-gnu/libnssutil3.so (0x00007bdb84c8e000)\n\tlibplds4.so => /lib/x86_64-linux-gnu/libplds4.so (0x00007bdb88d69000)\n\tlibnettle.so.8 => /lib/x86_64-linux-gnu/libnettle.so.8 (0x00007bdb84c48000)\n\tlibgnutls.so.30 => /lib/x86_64-linux-gnu/libgnutls.so.30 (0x00007bdb83e13000)\n\tlibicudata.so.70 => /lib/x86_64-linux-gnu/libicudata.so.70 (0x00007bdb82000000)\n\tlibaec.so.0 => /lib/x86_64-linux-gnu/libaec.so.0 (0x00007bdb85010000)\n\tlibkrb5.so.3 => /lib/x86_64-linux-gnu/libkrb5.so.3 (0x00007bdb84335000)\n\tlibk5crypto.so.3 => /lib/x86_64-linux-gnu/libk5crypto.so.3 (0x00007bdb84c19000)\n\tlibcom_err.so.2 => /lib/x86_64-linux-gnu/libcom_err.so.2 (0x00007bdb84c13000)\n\tlibkrb5support.so.0 => /lib/x86_64-linux-gnu/libkrb5support.so.0 (0x00007bdb847f7000)\n\tlibsasl2.so.2 => /lib/x86_64-linux-gnu/libsasl2.so.2 (0x00007bdb847dc000)\n\tlibunistring.so.2 => /lib/x86_64-linux-gnu/libunistring.so.2 (0x00007bdb83c69000)\n\tlibhogweed.so.6 => /lib/x86_64-linux-gnu/libhogweed.so.6 (0x00007bdb84794000)\n\tlibgmp.so.10 => /lib/x86_64-linux-gnu/libgmp.so.10 (0x00007bdb81f7e000)\n\tlibbrotlicommon.so.1 => /lib/x86_64-linux-gnu/libbrotlicommon.so.1 (0x00007bdb84771000)\n\tlibquadmath.so.0 => /lib/x86_64-linux-gnu/libquadmath.so.0 (0x00007bdb842ed000)\n\tlibp11-kit.so.0 => /lib/x86_64-linux-gnu/libp11-kit.so.0 (0x00007bdb81e43000)\n\tlibtasn1.so.6 => /lib/x86_64-linux-gnu/libtasn1.so.6 (0x00007bdb83c51000)\n\tlibkeyutils.so.1 => /lib/x86_64-linux-gnu/libkeyutils.so.1 (0x00007bdb84c0c000)\n\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x00007bdb842e0000)\n",
+        "stderr": ""
+      }
+    }
+  },
+  "protected_files_equal_base": {
+    "v1.5/source/cost.cl": true,
+    "v1.5/source/sgm.cl": true,
+    "v1.5/source/reference_sgm.cpp": true,
+    "v2.4-tools/run_v24.py": true
+  }
+}

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -54,7 +55,7 @@ public:
 namespace {
 using Clock=std::chrono::steady_clock;
 double elapsed(Clock::time_point t){return std::chrono::duration<double,std::milli>(Clock::now()-t).count();}
-void check(cl_int e,const char*name){if(e)throw std::runtime_error(std::string("OpenCL SGM ")+name+": "+std::to_string(e));}
+void check(cl_int e,const char*name){if(e){std::fprintf(stderr,"OpenCL SGM original error %s: %d\n",name,e);throw std::runtime_error(std::string("OpenCL SGM ")+name+": "+std::to_string(e));}}
 void require_mem(cl_mem m,const char*label){if(!m)throw std::logic_error(std::string("OpenClSgm null buffer required by ")+label);}
 template<class T>void arg(cl_kernel k,int n,T v){check(clSetKernelArg(k,n,sizeof(v),&v),"arg");}
 std::string name(cl_device_id d){size_t n;check(clGetDeviceInfo(d,CL_DEVICE_NAME,0,nullptr,&n),"name");std::string s(n,'\0');check(clGetDeviceInfo(d,CL_DEVICE_NAME,n,s.data(),nullptr),"name");if(!s.empty())s.pop_back();return s;}
@@ -128,21 +129,27 @@ OpenClSgm::OpenClSgm(){
  if(std::getenv("SGBM_CONTEXT_TRACE"))std::cerr<<"OpenCL context="<<static_cast<const void*>(ctx_)<<" queue="<<static_cast<const void*>(queue_)<<"\n";
 }
 void OpenClSgm::drain_after_error() noexcept {
- // Nonblocking uploads/readbacks may still reference caller-owned frame memory.
- // Preserve the original exception; a failed device cannot be made recoverable here.
- if(queue_)clFinish(queue_);
- if(queue_fast_)clFinish(queue_fast_);
+ // Must execute before any borrowed Host target is destroyed. Never unwind
+ // past an unproven barrier: another exception cannot protect those pointers.
+ const cl_int profiled=queue_?clFinish(queue_):CL_SUCCESS;
+ const cl_int fast=queue_fast_?clFinish(queue_fast_):CL_SUCCESS;
+ if(profiled!=CL_SUCCESS || fast!=CL_SUCCESS){
+  std::fprintf(stderr,"OpenCL SGM FATAL drain failed: profiled=%d fast=%d; original error logged above; refusing reuse, exit=86\n",profiled,fast);
+  std::fflush(stderr);
+  std::_Exit(86);
+ }
  for(auto& event:events_)if(event.first)clReleaseEvent(event.first);
  events_.clear();
  if(last_sync_event_){clReleaseEvent(last_sync_event_);last_sync_event_=nullptr;}
- resident_features_=false;
+ resident_features_=false;host_left_=host_right_=nullptr;
+ last_feature_frame_token_=0;last_feature_min_d_=std::numeric_limits<int>::min();
+ key_.clear(); // Also makes a partially allocated workspace retry safely.
  reset_arg_caches();
 }
 void OpenClSgm::reset_arg_caches(){bidir_cache_={};sub_cache_={};udwta_cache_={};udgrp_cache_={};wtaslim_cache_={};}
-void OpenClSgm::clear(){reset_arg_caches();for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&cost_t_,&sum_,&rolling_,&rolling_min_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
+void OpenClSgm::clear(){resident_features_=false;host_left_=host_right_=nullptr;last_feature_frame_token_=0;last_feature_min_d_=std::numeric_limits<int>::min();reset_arg_caches();for(auto p:{&a_,&b_,&feature_a_,&feature_b_,&bt_scratch_,&raw_,&horizontal_,&cost_,&cost_t_,&sum_,&rolling_,&rolling_min_,&haloRing_,&out_,&dbgL_,&dbgMin_,&dbgWta_})if(*p){clReleaseMemObject(*p);*p=nullptr;}bytes_=0;}
 OpenClSgm::~OpenClSgm(){
- if(queue_)clFinish(queue_);
- if(queue_fast_)clFinish(queue_fast_);
+ drain_after_error();
  if(last_sync_event_)clReleaseEvent(last_sync_event_);
  for(auto e:events_)clReleaseEvent(e.first);
  clear();
@@ -473,7 +480,8 @@ void OpenClSgm::wait(){
 }
 ClMetrics OpenClSgm::run_feature_generation(const uint8_t *left,const uint8_t *right,int W,int H,int cap,
                                               std::vector<uint8_t>& natural,std::vector<uint8_t>& reversed){
- if(active_q_&&active_q_!=queue_)clFinish(active_q_);active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
+ ErrorDrain call_drain(*this);
+ if(active_q_&&active_q_!=queue_)check(clFinish(active_q_),"queue switch finish");active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
  const size_t pixels=size_t(W)*H,bytes=6*pixels;
  if(W<=0||H<=0||cap<1||cap>63)throw std::invalid_argument("invalid feature dimensions/cap");
  if(!events_.empty())profile();
@@ -491,7 +499,8 @@ ClMetrics OpenClSgm::run_feature_generation(const uint8_t *left,const uint8_t *r
  read_diag(feature_a_,natural.data());read_diag(feature_b_,reversed.data());wait();profile();return metrics_;
 }
 ClMetrics OpenClSgm::prepare_device_features(const uint8_t*left,const uint8_t*right,int W,int H,int cap){
- if(active_q_&&active_q_!=queue_)clFinish(active_q_);active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
+ ErrorDrain call_drain(*this);
+ if(active_q_&&active_q_!=queue_)check(clFinish(active_q_),"queue switch finish");active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
  const size_t pixels=size_t(W)*H,bytes=6*pixels;if(!events_.empty())profile();metrics_={};metrics_.events_profiled=true;
  if(key_!="feature_resident,"+std::to_string(W)+","+std::to_string(H)){
   clear();buffer(a_,pixels);buffer(b_,pixels);buffer(feature_a_,bytes);buffer(feature_b_,bytes);key_="feature_resident,"+std::to_string(W)+","+std::to_string(H);
@@ -503,6 +512,7 @@ ClMetrics OpenClSgm::prepare_device_features(const uint8_t*left,const uint8_t*ri
 }
 ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*right,int W,int H,
  const CustomSgbmConfig&c,bool narrow,cv::Mat&disp,SgmDebug*debug,SgmDiagnostics*diag){
+ ErrorDrain call_drain(*this);
  const int D=c.disparities,K=c.block_size,r=K/2,x0=std::max(0,c.minimum_disparity+D-1),N=std::min(W,W+c.minimum_disparity)-x0,rows=H+2*r;
  const int requestedTile=c.streaming_tile;
  const int streamTile=std::min(H,requestedTile);const bool streaming=streamTile>0;
@@ -512,7 +522,7 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
  const SgmEnvPlan plan=make_sgm_plan(c.cl_sgm_wg);
  const bool want_track=plan.host_opt?((plan.profile!=0&&plan.light_events==0)||debug!=nullptr):true;
  cl_command_queue next_q=want_track?queue_:queue_fast_;
- if(active_q_&&active_q_!=next_q)clFinish(active_q_);
+ if(active_q_&&active_q_!=next_q)check(clFinish(active_q_),"queue switch finish");
  active_q_=next_q;track_events_=want_track;omit_inorder_wait_=(plan.host_opt!=0);
  const int wg=c.cl_work_group,layout=c.cl_layout;
  const bool useBtVec4=(plan.ai1_bt_vec4==1)&&(D%4==0);
@@ -755,7 +765,7 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
    }
    prev_tileRows=tileRows;
    if(plan.host_opt&&tileIndex==0&&(rowBase+streamTile<H)){auto tf=Clock::now();check(clFlush(active_q_),"tile0 flush");metrics_.enqueue_ms+=elapsed(tf);}
-   if(debug){const size_t tilePixels=size_t(tileRows)*N,localCount=tilePixels*D;std::vector<int16_t>c16,s16,l16;std::vector<int32_t>c32,s32,l32,mins(3*tilePixels);
+   if(debug){const size_t tilePixels=size_t(tileRows)*N,localCount=tilePixels*D;std::vector<int16_t>c16,s16,l16;std::vector<int32_t>c32,s32,l32,mins(3*tilePixels);ErrorDrain tile_drain(*this);
     auto rd=[&](cl_mem b,size_t n,std::vector<int16_t>&v16,std::vector<int32_t>&v32){if(narrow){v16.resize(n);read(b,v16.data(),n*sizeof(int16_t),false);}else{v32.resize(n);read(b,v32.data(),n*sizeof(int32_t),false);}};
     rd(cost_,localCount,c16,c32);rd(sum_buffer,localCount,s16,s32);rd(dbgL_,3*localCount,l16,l32);read(dbgMin_,mins.data(),mins.size()*sizeof(int32_t),false);wait();profile();
     auto copyRows=[&](const std::vector<int16_t>&v16,const std::vector<int32_t>&v32,std::vector<int32_t>&dst,int direction){for(int y=0;y<tileRows;++y){size_t src=size_t(y)*N*D,dest=(size_t(rowBase+y)*N*D)+(direction?size_t(direction)*count:0);if(narrow)std::copy_n(v16.begin()+src,N*D,dst.begin()+dest);else std::copy_n(v32.begin()+src,N*D,dst.begin()+dest);}};
@@ -793,12 +803,13 @@ ClMetrics OpenClSgm::run_with_gpu_features(const uint8_t*left,const uint8_t*righ
  if(fmode_ns==0){cl_kernel wta=useWtaTop4?(narrow?wtaTop4_16_:wtaTop4_32_):(narrow?wta16_:wta32_);arg(wta,0,sum_buffer);arg(wta,1,out_);arg(wta,2,dbgWta_);arg(wta,3,W);arg(wta,4,H);arg(wta,5,N);arg(wta,6,D);arg(wta,7,x0);arg(wta,8,c.minimum_disparity);arg(wta,9,c.uniqueness);arg(wta,10,c.cl_wta_layout);arg(wta,11,int(diag!=nullptr));launch(wta,pixels*(c.cl_wta_layout?c.cl_sgm_wg:1),c.cl_wta_layout?c.cl_sgm_wg:c.cl_work_group,7);}
  else if(fmode_ns==2){dispatch_wta_slim(plan,narrow,fuse_sub_ns,bt_scratch_,W,N,x0,c.minimum_disparity,c.uniqueness,H,0,diag!=nullptr,c.cl_work_group);}
  read(out_,disp.data,2*pixels);if(plan.host_opt){auto tf=Clock::now();check(clFlush(active_q_),"end flush");metrics_.enqueue_ms+=elapsed(tf);}wait();profile();
- if(debug){auto decode=[&](cl_mem b,std::vector<int16_t>&tmp16,std::vector<int32_t>&dst,size_t n){dst.resize(n);if(narrow){tmp16.resize(n);read(b,tmp16.data(),n*2,false);wait();profile();std::copy(tmp16.begin(),tmp16.end(),dst.begin());}else{read(b,dst.data(),n*4,false);wait();profile();}};std::vector<int16_t>tmp16;decode(cost_,tmp16,debug->cost,count);decode(sum_buffer,tmp16,debug->sum,count);std::vector<int32_t>paths;decode(dbgL_,tmp16,paths,3*count);debug->directions.resize(3);for(int dir=0;dir<3;++dir)debug->directions[dir].assign(paths.begin()+dir*count,paths.begin()+(dir+1)*count);debug->minima.resize(3*size_t(H)*N);read(dbgMin_,debug->minima.data(),debug->minima.size()*4,false);wait();profile();}
+ if(debug){auto decode=[&](cl_mem b,std::vector<int16_t>&tmp16,std::vector<int32_t>&dst,size_t n){dst.resize(n);if(narrow){tmp16.resize(n);read(b,tmp16.data(),n*2,false);wait();profile();std::copy(tmp16.begin(),tmp16.end(),dst.begin());}else{read(b,dst.data(),n*4,false);wait();profile();}};std::vector<int16_t>tmp16;ErrorDrain tmp_drain(*this);decode(cost_,tmp16,debug->cost,count);decode(sum_buffer,tmp16,debug->sum,count);std::vector<int32_t>paths;ErrorDrain paths_drain(*this);decode(dbgL_,tmp16,paths,3*count);debug->directions.resize(3);for(int dir=0;dir<3;++dir)debug->directions[dir].assign(paths.begin()+dir*count,paths.begin()+(dir+1)*count);debug->minima.resize(3*size_t(H)*N);read(dbgMin_,debug->minima.data(),debug->minima.size()*4,false);wait();profile();}
  if(diag){diag->wta.create(H,W,CV_16S);read(dbgWta_,diag->wta.data,2*pixels,false);wait();profile();}
  return metrics_;
 }
 void OpenClSgm::debug_read_features(std::vector<uint8_t>&a,std::vector<uint8_t>&b,int W,int H,const uint8_t*left,const uint8_t*right){
- if(active_q_&&active_q_!=queue_)clFinish(active_q_);active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
+ ErrorDrain call_drain(*this);
+ if(active_q_&&active_q_!=queue_)check(clFinish(active_q_),"queue switch finish");active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
  if(!resident_features_)throw std::runtime_error("GPU features are not resident");size_t bytes=6ull*W*H;a.resize(bytes);b.resize(bytes);
  bool swapped=left&&right&&left==host_right_&&right==host_left_;auto first=swapped?feature_b_:feature_a_,second=swapped?feature_a_:feature_b_;
  for(auto pair:{std::pair<cl_mem,void*>{first,a.data()},{second,b.data()}}){cl_event e;check(clEnqueueReadBuffer(queue_,pair.first,CL_FALSE,0,bytes,pair.second,0,nullptr,&e),"debug feature read");events_.push_back({e,9});}wait();profile();
@@ -810,7 +821,8 @@ void OpenClSgm::profile(){
  cl_ulong kmin_s=std::numeric_limits<cl_ulong>::max(),kmax_e=0;
  const int exp_tc=env_int("SGBM_SGM_EXP_TRANSPOSE_C",0);
  const bool trace_tl=(std::getenv("SGBM_TIMELINE_TRACE")!=nullptr);
- for(auto ev:events_){
+ for(auto& ev:events_){
+  if(!ev.first)continue;
   cl_ulong a=0,b=0;
   check(clGetEventProfilingInfo(ev.first,CL_PROFILING_COMMAND_START,sizeof(a),&a,nullptr),"profile start");
   check(clGetEventProfilingInfo(ev.first,CL_PROFILING_COMMAND_END,sizeof(b),&b,nullptr),"profile end");
@@ -835,7 +847,7 @@ void OpenClSgm::profile(){
    case 14:metrics_.bt_block_fused_ms+=t;break;
    case 15:trans_ms+=t;if(exp_tc==1)metrics_.path2_ms+=t;break;
   }
-  clReleaseEvent(ev.first);
+  clReleaseEvent(ev.first);ev.first=nullptr;
  }
  events_.clear();
  if(trace_tl&&max_e>=min_s){
@@ -846,6 +858,7 @@ void OpenClSgm::profile(){
  if(trans_ms>0.0&&std::getenv("SGBM_TRANSPOSE_TRACE"))std::cerr<<"transpose_cost_ms="<<trans_ms<<" pure_ud_ms="<<pure_ud_ms<<"\n";
 }
 ClMetrics OpenClSgm::run(const uint8_t*a,const uint8_t*b,int W,int H,const CustomSgbmConfig& c,bool narrow,cv::Mat&disp,SgmDebug*debug,SgmDiagnostics*diag){
+ ErrorDrain call_drain(*this);
  const int D=c.disparities,K=c.block_size,r=K/2,x0=std::max(0,c.minimum_disparity+D-1),N=std::min(W,W+c.minimum_disparity)-x0,rows=H+2*r;
  const int capN=W-D+1;const size_t count=size_t(H)*N*D,halo=size_t(rows)*N*D,capCount=size_t(H)*capN*D,capHalo=size_t(rows)*capN*D,pixels=size_t(W)*H,sz=narrow?2:4;
  bool full=c.kernel==SgmKernel::OpenClSgmWta,debugging=debug||diag;
@@ -854,7 +867,7 @@ ClMetrics OpenClSgm::run(const uint8_t*a,const uint8_t*b,int W,int H,const Custo
  const SgmEnvPlan plan=make_sgm_plan(wg);
  const bool want_track=plan.host_opt?((plan.profile!=0&&plan.light_events==0)||debugging):true;
  cl_command_queue next_q=want_track?queue_:queue_fast_;
- if(active_q_&&active_q_!=next_q)clFinish(active_q_);
+ if(active_q_&&active_q_!=next_q)check(clFinish(active_q_),"queue switch finish");
  active_q_=next_q;track_events_=want_track;omit_inorder_wait_=(plan.host_opt!=0);
  const int want_ct=plan.exp_trans_c;
  std::string key=std::to_string(W)+","+std::to_string(H)+","+std::to_string(D)+","+std::to_string(K)+","+std::to_string(sz)+","+std::to_string(debugging)+","+std::to_string(debug!=nullptr)+",ct="+std::to_string(want_ct!=0);
@@ -906,19 +919,20 @@ ClMetrics OpenClSgm::run(const uint8_t*a,const uint8_t*b,int W,int H,const Custo
  else {if(narrow){host16_.resize(count);read(sum_buffer,host16_.data(),count*2);}else{host32_.resize(count);read(sum_buffer,host32_.data(),count*4);}}
  if(plan.host_opt){auto tf=Clock::now();check(clFlush(active_q_),"run flush");metrics_.enqueue_ms+=elapsed(tf);}
  wait();profile();
- if(debug){auto decode=[&](cl_mem b,std::vector<int32_t>&dst,size_t n){dst.resize(n);if(narrow){std::vector<int16_t>tmp(n);read(b,tmp.data(),n*2,false);wait();profile();std::copy(tmp.begin(),tmp.end(),dst.begin());}else{read(b,dst.data(),n*4,false);wait();profile();}};decode(cost_,debug->cost,count);decode(sum_buffer,debug->sum,count);std::vector<int32_t>paths;decode(dbgL_,paths,3*count);debug->directions.resize(3);for(int dir=0;dir<3;++dir)debug->directions[dir].assign(paths.begin()+dir*count,paths.begin()+(dir+1)*count);debug->minima.resize(3*size_t(H)*N);read(dbgMin_,debug->minima.data(),debug->minima.size()*4,false);wait();profile();}
+ if(debug){auto decode=[&](cl_mem b,std::vector<int32_t>&dst,size_t n){dst.resize(n);if(narrow){std::vector<int16_t>tmp(n);ErrorDrain tmp_drain(*this);read(b,tmp.data(),n*2,false);wait();profile();std::copy(tmp.begin(),tmp.end(),dst.begin());}else{read(b,dst.data(),n*4,false);wait();profile();}};decode(cost_,debug->cost,count);decode(sum_buffer,debug->sum,count);std::vector<int32_t>paths;ErrorDrain paths_drain(*this);decode(dbgL_,paths,3*count);debug->directions.resize(3);for(int dir=0;dir<3;++dir)debug->directions[dir].assign(paths.begin()+dir*count,paths.begin()+(dir+1)*count);debug->minima.resize(3*size_t(H)*N);read(dbgMin_,debug->minima.data(),debug->minima.size()*4,false);wait();profile();}
  if(diag&&full){diag->wta.create(H,W,CV_16S);read(dbgWta_,diag->wta.data,2*pixels,false);wait();profile();}
  return metrics_;
 }
 cv::Mat OpenClSgm::debug_wta(const std::vector<int32_t>& scores,int D,int mind,int uniqueness,bool narrow,int layout,cv::Mat& best){
- if(active_q_&&active_q_!=queue_)clFinish(active_q_);active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
+ ErrorDrain call_drain(*this);
+ if(active_q_&&active_q_!=queue_)check(clFinish(active_q_),"queue switch finish");active_q_=queue_;track_events_=true;omit_inorder_wait_=false;
  clear();key_.clear();metrics_={};metrics_.events_profiled=true;size_t pixels=scores.size()/D;
  buffer(sum_,scores.size()*(narrow?2:4));buffer(out_,pixels*2);buffer(dbgWta_,pixels*2);
  metrics_.device_bytes=bytes_;
  if(narrow){std::vector<int16_t> v(scores.begin(),scores.end());check(clEnqueueWriteBuffer(queue_,sum_,CL_TRUE,0,v.size()*2,v.data(),0,nullptr,nullptr),"test upload");}
  else check(clEnqueueWriteBuffer(queue_,sum_,CL_TRUE,0,scores.size()*4,scores.data(),0,nullptr,nullptr),"test upload");
  bool top4=env_int("AI1_WTA_TOP4",0)==1;auto k=top4?(narrow?wtaTop4_16_:wtaTop4_32_):(narrow?wta16_:wta32_);arg(k,0,sum_);arg(k,1,out_);arg(k,2,dbgWta_);arg(k,3,int(pixels));arg(k,4,1);arg(k,5,int(pixels));arg(k,6,D);arg(k,7,0);arg(k,8,mind);arg(k,9,uniqueness);arg(k,10,layout);arg(k,11,1);
- launch(k,pixels*(layout?64:1),64,7);cv::Mat out(1,pixels,CV_16S);best.create(1,pixels,CV_16S);read(out_,out.data,pixels*2,false);read(dbgWta_,best.data,pixels*2,false);wait();profile();return out;
+ launch(k,pixels*(layout?64:1),64,7);cv::Mat out(1,pixels,CV_16S);ErrorDrain out_drain(*this);best.create(1,pixels,CV_16S);read(out_,out.data,pixels*2,false);read(dbgWta_,best.data,pixels*2,false);wait();profile();return out;
 }
 
 }

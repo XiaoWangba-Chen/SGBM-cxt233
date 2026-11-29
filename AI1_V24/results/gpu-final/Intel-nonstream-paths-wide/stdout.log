@@ -1,0 +1,3 @@
+caught OpenCL SGM wait: -5
+drains=8 reads=4 writes=2
+PASS nonstream-paths-wide real OpenCL + executable-only injection; recovery exact where applicable

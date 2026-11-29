@@ -1,0 +1,62 @@
+{
+  "sgbm-benchmark-v2.4-pipeline": {
+    "head": {
+      "rc": 0,
+      "stdout": "ca92e15352be967508c3fc567cc737e8ebc4736d\n",
+      "stderr": ""
+    },
+    "status": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "sgbm-benchmark-v2.3-cpu-post": {
+    "head": {
+      "rc": 0,
+      "stdout": "226c6f50bf4f6a662bee1922762a2dfbb2d68c92\n",
+      "stderr": ""
+    },
+    "status": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "sgbm-benchmark-v2.3-integrated": {
+    "head": {
+      "rc": 0,
+      "stdout": "3035646ed035f3601e59a4f30abcaf7a8f53329f\n",
+      "stderr": ""
+    },
+    "status": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "sgbm-benchmark-v2.4-ai1-safety": {
+    "head": {
+      "rc": 0,
+      "stdout": "ca92e15352be967508c3fc567cc737e8ebc4736d\n",
+      "stderr": ""
+    },
+    "status": {
+      "rc": 0,
+      "stdout": " M v1.5/source/CMakeLists.txt\n M v1.5/source/fixed_worker.hpp\n M v1.5/source/include/ace_unav/sensor/stereo_depth_adapter.hpp\n M v1.5/source/opencl_sgm.cpp\n M v1.5/source/opencl_sgm.hpp\n M v1.5/source/stereo_depth_adapter.cpp\n?? AI1_V24/\n?? v1.5/source/ai1_adapter_safety.cpp\n?? v1.5/source/ai1_cl_faults.cpp\n?? v1.5/source/ai1_cl_faults.hpp\n?? v1.5/source/ai1_gpu_safety.cpp\n?? v1.5/source/ai1_worker_safety.cpp\n?? v2.4-ai1-tools/\n",
+      "stderr": ""
+    }
+  },
+  "sgbm-benchmark-v2.4-ai2-acceptance": {
+    "head": {
+      "rc": 0,
+      "stdout": "ca92e15352be967508c3fc567cc737e8ebc4736d\n",
+      "stderr": ""
+    },
+    "status": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

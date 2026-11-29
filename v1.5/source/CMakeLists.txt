@@ -91,3 +91,23 @@ add_test(NAME speckle_equivalence COMMAND speckle_equivalence)
 add_executable(pipeline_correctness pipeline_correctness.cpp)
 target_link_libraries(pipeline_correctness PRIVATE custom_sgbm Threads::Threads)
 add_test(NAME single_frame_pipeline COMMAND pipeline_correctness)
+
+# AI1 focused safety entry points. Fault seams exist only in these executables.
+add_executable(ai1_gpu_safety ai1_gpu_safety.cpp ai1_cl_faults.cpp)
+target_link_libraries(ai1_gpu_safety PRIVATE custom_sgbm Threads::Threads)
+add_executable(ai1_adapter_safety ai1_adapter_safety.cpp ai1_cl_faults.cpp stereo_depth_adapter.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../vendor/vio/src/data_contracts.cpp)
+target_include_directories(ai1_adapter_safety PRIVATE include ${BENCH_ROOT}/vendor/vio/include ${BENCH_ROOT}/vendor/eigen3 ${BENCH_ROOT})
+target_compile_definitions(ai1_adapter_safety PRIVATE SGBM_AI1_SAFETY_TEST=1)
+target_link_libraries(ai1_adapter_safety PRIVATE custom_sgbm uav_nav::framework Threads::Threads)
+foreach(t ai1_gpu_safety ai1_adapter_safety)
+  target_link_options(${t} PRIVATE
+    -Wl,--wrap=clEnqueueReadBuffer -Wl,--wrap=clEnqueueWriteBuffer
+    -Wl,--wrap=clFlush -Wl,--wrap=clWaitForEvents -Wl,--wrap=clFinish
+    -Wl,--wrap=clGetEventProfilingInfo)
+endforeach()
+add_executable(ai1_worker_safety ai1_worker_safety.cpp)
+target_compile_definitions(ai1_worker_safety PRIVATE SGBM_AI1_SAFETY_TEST=1)
+target_link_libraries(ai1_worker_safety PRIVATE Threads::Threads)
+add_test(NAME ai1_worker_lifetime COMMAND ai1_worker_safety)
+set_tests_properties(custom_reference_equivalence speckle_equivalence single_frame_pipeline ai1_worker_lifetime PROPERTIES TIMEOUT 120)

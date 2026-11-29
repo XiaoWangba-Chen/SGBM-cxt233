@@ -1,0 +1,17 @@
+{
+  "name": "ctest-opt1",
+  "command": [
+    "/usr/bin/ctest",
+    "--test-dir",
+    "/home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-ai1-safety/AI1_V24/build-release",
+    "--output-on-failure"
+  ],
+  "rc": 0,
+  "expected": 0,
+  "passed": true,
+  "wall_s": 0.41473268800473306,
+  "env": {
+    "V24_SPECKLE_OPT": "1"
+  },
+  "executable_sha256": "5907669b8851c24b629db2cba4be3968285734c53bbeb204ad67d7cfaf14a901"
+}
