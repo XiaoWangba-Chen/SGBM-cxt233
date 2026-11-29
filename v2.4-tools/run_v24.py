@@ -2,7 +2,7 @@
 """Local-only V2.4 correctness gate and controlled P0/P1/P2/P3 suites.
 No SSH, no target-board launch, no CPU fallback. Run from any directory.
 """
-import argparse,csv,fcntl,hashlib,json,os,subprocess,sys,threading,time
+import argparse,csv,fcntl,hashlib,json,os,signal,subprocess,sys,threading,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'v2.3-tools'))
@@ -11,6 +11,7 @@ BUILD=ROOT/'experiment-build/host-v24'; OUT=ROOT/'experiment-build/v2.4-results'
 DATA=old.DATA_DIR; LOCK=Path('/tmp/sgbm-local-benchmark.lock')
 J8={**old.ENV_J4_FUSE1,'SGBM_OMIT_BT_SCRATCH':1}
 VARIANTS={'P0':(0,0),'P1':(1,0),'P2':(0,1),'P3':(1,1)}
+RESUME_VERIFY=False
 # The existing matrix is useful evidence, but does not cover the entire requested
 # GPU exception/lifecycle acceptance. Never certify those cases from CPU tests.
 PENDING_GPU_ACCEPTANCE=[
@@ -30,20 +31,86 @@ def clean():return {k:v for k,v in os.environ.items() if not k.startswith(('SGBM
 def environment(device,variant,profile=0,tile=32):
  opt,overlap=VARIANTS[variant]
  return {**clean(),**{k:str(v) for k,v in J8.items()},'SGBM_CL_DEVICE':device,'SGBM_STREAM_TILE':str(tile),'SGBM_STREAM_RING':'1','SGBM_CL_WG':'16','SGBM_CL_LAYOUT':'4','SGBM_CONFIG_TRACE':'1','SGBM_PROFILE':str(profile),'V24_SPECKLE_OPT':str(opt),'V24_CPU_GPU_OVERLAP':str(overlap),'OPENBLAS_NUM_THREADS':'1'}
+def _resume_match(folder,command,env_subset,affinity,binary_hash,executable_hash,executable):
+ meta_path=folder/'metadata.json'
+ if not meta_path.exists():return False,'no completed metadata'
+ try:previous=json.loads(meta_path.read_text())
+ except (OSError,ValueError):return False,'unreadable metadata'
+ expected={'command':command,'env':env_subset,'affinity':affinity,'binary_sha256':binary_hash}
+ if previous.get('exit_code')!=0 or previous.get('status') in ('interrupted','timeout','running','failed'):
+  return False,'not a successful completed run'
+ if any(previous.get(key)!=value for key,value in expected.items()):return False,'command/configuration/binary changed'
+ if not all((folder/name).exists() for name in ['stdout.csv','stderr.log','process.time']):return False,'incomplete output files'
+ if previous.get('executable_sha256'):
+  return previous['executable_sha256']==executable_hash,'executable SHA256'
+ # Compatibility with the two successful runs made before executable hashing.
+ # Require all original source fingerprints and unchanged executable mtime;
+ # do not upgrade these legacy records to a full GPU acceptance certificate.
+ manifest=ROOT/'v2.4-tools/results/cpu-verification/verification-manifest.json'
+ try:
+  sources=json.loads(manifest.read_text())['source_sha256']
+  legacy_ok=all((ROOT/key).is_file() and sha(ROOT/key)==value for key,value in sources.items())
+  legacy_ok=legacy_ok and Path(executable).stat().st_mtime_ns<=meta_path.stat().st_mtime_ns
+ except (OSError,ValueError,KeyError):legacy_ok=False
+ return legacy_ok,'legacy: matching benchmark SHA256, source fingerprints and pre-existing executable mtime'
+
+def _stop_process_group(proc):
+ # Child has its own session. Ctrl-C reaches the runner; explicitly drain/kill
+ # the whole time/taskset/test group, rather than only the time wrapper.
+ try:os.killpg(proc.pid,signal.SIGTERM)
+ except ProcessLookupError:pass
+ deadline=time.monotonic()+5
+ while time.monotonic()<deadline:
+  proc.poll()
+  try:os.killpg(proc.pid,0)
+  except ProcessLookupError:break
+  time.sleep(.1)
+ else:
+  try:os.killpg(proc.pid,signal.SIGKILL)
+  except ProcessLookupError:pass
+ proc.wait(timeout=5)
+
+def _progress_tail(folder):
+ for name in ['stdout.csv','stderr.log']:
+  try:
+   with (folder/name).open('rb') as f:
+    f.seek(0,2);f.seek(max(0,f.tell()-4096));lines=f.read().decode(errors='replace').splitlines()
+   if lines:return lines[-1][-160:]
+  except OSError:pass
+ return 'no output yet; see logs'
+
 def execute(name,cmd,env,affinity,timeout=7200):
  folder=OUT/'runs'/name
- if folder.exists():raise RuntimeError(f'Refusing to overwrite existing run: {folder}')
- folder.mkdir(parents=True)
+ executable=cmd[0];executable_hash=sha(Path(executable));binary_hash=sha(BUILD/'custom_benchmark')
  if affinity:cmd=['taskset','-c',affinity,*cmd]
+ env_subset={k:v for k,v in env.items() if k.startswith(('SGBM_','AI1_','V24_'))}
+ print(f'[LOCK] {name}: waiting for {LOCK}',flush=True)
  with LOCK.open('a+') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX)
   foreign=old.check_foreign_gpu_procs()
   if foreign:raise RuntimeError(f'Competing benchmark processes: {foreign}')
+  if folder.exists():
+   if not RESUME_VERIFY:raise RuntimeError(f'Refusing to overwrite existing run: {folder}. For correctness only, use --resume.')
+   matches,reason=_resume_match(folder,cmd,env_subset,affinity,binary_hash,executable_hash,executable)
+   if matches:
+    print(f'[SKIP PASS] {name}: {reason}',flush=True)
+    return folder
+   archive_root=OUT/'runs-interrupted';archive_root.mkdir(parents=True,exist_ok=True)
+   archive=archive_root/f'{name}-{time.strftime("%Y%m%d-%H%M%S")}-{time.time_ns()}'
+   folder.rename(archive)
+   (archive/'resume-archive.json').write_text(json.dumps({'reason':reason,'original_path':str(folder),'archived_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())},indent=2))
+   print(f'[PRESERVED] {name}: {reason}; previous attempt -> {archive}',flush=True)
+  folder.mkdir(parents=True)
+  print(f'[START] {name}; logs: {folder}',flush=True)
   (folder/'processes.txt').write_text(subprocess.check_output(['ps','-eo','pid,comm,pcpu,args','--sort=-pcpu'],text=True))
   samples=[];stop=threading.Event();start=time.monotonic()
+  meta={'command':cmd,'env':env_subset,'affinity':affinity,'exit_code':None,'status':'running','binary_sha256':binary_hash,'executable_sha256':executable_hash,'gpu_timing_note':'host_overlap_ms intersects CPU Speckle with right matcher host interval; NOT actual GPU event overlap'}
+  (folder/'metadata.json').write_text(json.dumps(meta,indent=2))
+  error=None
   with (folder/'stdout.csv').open('w') as stdout,(folder/'stderr.log').open('w') as stderr:
-   proc=subprocess.Popen(['/usr/bin/time','-v','-o',str(folder/'process.time'),*cmd],stdout=stdout,stderr=stderr,env=env)
-   # time is the parent; sample its one benchmark child, not the wrapper's RSS.
+   proc=subprocess.Popen(['/usr/bin/time','-v','-o',str(folder/'process.time'),*cmd],stdout=stdout,stderr=stderr,env=env,start_new_session=True)
+   meta.update(pid=proc.pid,process_group=proc.pid)
+   (folder/'metadata.json').write_text(json.dumps(meta,indent=2))
    def monitor():
     while not stop.is_set():
      rec={'t_s':time.monotonic()-start,'host':old.sample_host_telemetry()}
@@ -58,13 +125,30 @@ def execute(name,cmd,env,affinity,timeout=7200):
      except OSError as e:rec['proc_sample_error']=str(e)
      samples.append(rec);stop.wait(.5)
    sampler=threading.Thread(target=monitor);sampler.start()
-   try:rc=proc.wait(timeout=timeout)
-   except BaseException:
-    proc.terminate();proc.wait();raise
-   finally:stop.set();sampler.join()
+   try:
+    deadline=start+timeout;heartbeat=start+10
+    while proc.poll() is None:
+     now=time.monotonic()
+     if now>=deadline:raise subprocess.TimeoutExpired(cmd,timeout)
+     try:proc.wait(timeout=min(1,max(.01,deadline-now)))
+     except subprocess.TimeoutExpired:pass
+     if proc.poll() is None and time.monotonic()>=heartbeat:
+      print(f'[RUNNING {time.monotonic()-start:.0f}s] {name}: {_progress_tail(folder)}',flush=True)
+      heartbeat=time.monotonic()+10
+    rc=proc.returncode
+   except BaseException as exc:
+    error=exc
+    try:_stop_process_group(proc)
+    finally:rc=proc.returncode
+   finally:
+    stop.set();sampler.join()
   (folder/'telemetry.json').write_text(json.dumps(samples,indent=2))
-  meta={'command':cmd,'env':{k:v for k,v in env.items() if k.startswith(('SGBM_','AI1_','V24_'))},'affinity':affinity,'exit_code':rc,'wall_s':time.monotonic()-start,'binary_sha256':sha(BUILD/'custom_benchmark'),'gpu_timing_note':'host_overlap_ms intersects CPU Speckle with right matcher host interval; NOT actual GPU event overlap'}
+  status='interrupted' if isinstance(error,KeyboardInterrupt) else 'timeout' if isinstance(error,subprocess.TimeoutExpired) else 'failed' if error or rc else 'passed'
+  meta.update(exit_code=rc,status=status,wall_s=time.monotonic()-start)
+  if error:meta['error_type']=type(error).__name__
   (folder/'metadata.json').write_text(json.dumps(meta,indent=2))
+  print(f'[{status.upper()} {meta["wall_s"]:.2f}s] {name}; rc={rc}',flush=True)
+  if error:raise error
   if rc:raise RuntimeError(f'{name}: exit {rc}; see {folder}/stderr.log')
  return folder
 def benchmark_cmd(warmup,frames):return [str(BUILD/'custom_benchmark'),str(DATA),'4','1',str(warmup),str(frames),'128','gpu_stream','3','0']
@@ -84,7 +168,10 @@ def summarize(folder,expected=None):
  (folder/'summary.json').write_text(json.dumps(report,indent=2));return report
 
 def main():
- ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('phase',choices=['verify','screen','formal','final','tiles','paced']);ap.add_argument('--devices',nargs='+',choices=['RTX','Intel'],default=['RTX','Intel']);ap.add_argument('--affinity',required=True,help='Choose the same available host CPU set for every A/B run');ap.add_argument('--candidates',nargs='+',choices=list(VARIANTS),default=['P1','P2','P3']);args=ap.parse_args()
+ global RESUME_VERIFY
+ ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('phase',choices=['verify','screen','formal','final','tiles','paced']);ap.add_argument('--devices',nargs='+',choices=['RTX','Intel'],default=['RTX','Intel']);ap.add_argument('--affinity',required=True,help='Choose the same available host CPU set for every A/B run');ap.add_argument('--candidates',nargs='+',choices=list(VARIANTS),default=['P1','P2','P3']);ap.add_argument('--resume',action='store_true',help='Correctness only: reuse matching successful runs and preserve/retry interrupted attempts');args=ap.parse_args()
+ if args.resume and args.phase!='verify':ap.error('--resume is restricted to verify; performance runs must remain separate')
+ RESUME_VERIFY=args.resume
  OUT.mkdir(parents=True,exist_ok=True);stamp=OUT/'GPU_ACCEPTANCE.json';binary_hash=sha(BUILD/'custom_benchmark')
  if args.phase=='verify':
   # Require existing independent full golden. Missing files must never be generated silently.
@@ -131,4 +218,14 @@ def main():
      summary=summarize(folder,None if fps else frames)
      print(name,summary['statistics']['processing_ms'],flush=True)
  # paced preserves historical serial feed semantics, not asynchronous product acceptance.
-if __name__=='__main__':main()
+if __name__=='__main__':
+ try:main()
+ except KeyboardInterrupt:
+  print('Stopped by Ctrl-C. Attempt logs were preserved; resume correctness with --resume.',file=sys.stderr,flush=True)
+  raise SystemExit(130)
+ except subprocess.TimeoutExpired as exc:
+  print(f'TIMEOUT: {exc}. Logs preserved; resume correctness with --resume.',file=sys.stderr,flush=True)
+  raise SystemExit(124)
+ except RuntimeError as exc:
+  print(f'ERROR: {exc}',file=sys.stderr,flush=True)
+  raise SystemExit(1)

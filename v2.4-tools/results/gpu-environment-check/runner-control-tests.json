@@ -1,0 +1,12 @@
+{
+  "sgbm_experiments_run": false,
+  "checks_passed": [
+    "Existing feature/WTA successful records match legacy resume safeguards",
+    "Matching completed tool-control run skipped without rewriting metadata",
+    "Interrupted attempt preserved under runs-interrupted before retry",
+    "Timeout terminates process group and persists metadata/telemetry",
+    "Ctrl-C persists interrupted status, exits130 and leaves no running child/grandchild",
+    "Python syntax and Bash syntax"
+  ],
+  "gpu_acceptance_generated": false
+}

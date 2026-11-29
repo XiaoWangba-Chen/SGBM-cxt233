@@ -2,6 +2,22 @@
 
 2026-11-29再次检查。原实现基点41f375b，继续使用experiment/rk3576-v2.4-pipeline原工作树；本轮不开发算法优化、不创建V2.5、不重跑CPU实验、不连接RK3576、不执行SSH。两个实验开关仍默认关闭，产品默认OpenCV及历史工作树未改。
 
+## 宿主机回传进展与中断恢复
+
+宿主终端host-gpu-20261129-154848.json实际枚举到RTX4060和Intel UHD，三个Loader路径均返回0、2个平台，PID1为systemd，GPU设备节点齐全。这证实宿主GPU环境可用，而本会话设备不可见来自沙箱隔离；无需据此重装驱动。下面的沙箱诊断段落保留为来源记录，不代表宿主机仍然失败。
+
+宿主已有真实结果：RTX feature_correctness通过（约4.63秒），wta_correctness通过（约0.26秒）；第三项opencl_correctness --synthetic-only在约2.38秒时被Ctrl-C中断。后者没有完成metadata/PASS，不能作为算法失败，也不能当通过。原process.time虽出现Exit status0，前面明确写terminated by signal2，应以完整状态和原始信号记录判断。原始目录不改动，完整矩阵与GPU_ACCEPTANCE均尚未完成。
+
+已补runner进度：LOCK/START/PASSED/INTERRUPTED和每10秒RUNNING摘要；Ctrl-C保存metadata/telemetry并清理整组子进程，退出130而不是输出冗长traceback。--resume仅用于verify，匹配命令/配置/benchmark和目标二进制身份才跳过成功项。两个旧成功记录缺目标hash，额外核对原源码指纹和目标mtime早于完成记录；不升级成完整验收。中断/不匹配记录移动到runs-interrupted保留，再重试；正式性能不允许断点拼接。
+
+在宿主终端继续：
+```bash
+cd /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline
+python3 -u v2.4-tools/run_v24.py verify --devices RTX Intel --affinity 0-11 --resume
+```
+
+也可运行host_gpu_check.sh --resume，先复查设备再恢复。无需重编译、删除结果目录或重跑CPU实验。本次只修改runner控制和报告，算法与二进制未改；用小型进程测试了跳过、归档、超时和Ctrl-C清理，未在沙箱启动SGBM/GPU工作负载。常规矩阵完成后仍仅生成GPU_VERIFY_MATRIX.json；完整故障/生命周期验收缺口保持，未放行正式性能。
+
 ## 本轮阻塞结论
 
 当前可用执行环境仍无法访问GPU，未启动verify、screen、formal、final或paced，不生成GPU_ACCEPTANCE.json。原因已进一步定位为当前执行沙箱中的设备节点隔离：

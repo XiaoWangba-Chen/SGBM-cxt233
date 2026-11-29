@@ -1,0 +1,208 @@
+{
+  "utc": "2026-11-29T07:48:48Z",
+  "uname": {
+    "system": "Linux",
+    "node": "cxt-ASUS-TUF-Gaming-F16-FX607JV-FX607JV",
+    "release": "6.8.0-149-generic",
+    "version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "machine": "x86_64",
+    "processor": "x86_64"
+  },
+  "uid": 1000,
+  "gid": 1000,
+  "groups": [
+    4,
+    24,
+    27,
+    30,
+    44,
+    46,
+    110,
+    122,
+    135,
+    136,
+    140,
+    1000
+  ],
+  "device_nodes": [
+    "/dev/dri/by-path",
+    "/dev/dri/card1",
+    "/dev/dri/renderD128",
+    "/dev/dri/card2",
+    "/dev/dri/renderD129",
+    "/dev/nvidia-modeset",
+    "/dev/nvidia-uvm-tools",
+    "/dev/nvidia-uvm",
+    "/dev/nvidia0",
+    "/dev/nvidiactl"
+  ],
+  "pid1": "systemd\n",
+  "uid_map": "         0          0 4294967295\n",
+  "gid_map": "         0          0 4294967295\n",
+  "dev_mounts": [
+    "27 30 0:5 / /dev rw,nosuid,relatime shared:2 - devtmpfs udev rw,size=7878572k,nr_inodes=1969643,mode=755,inode64"
+  ],
+  "nvidia_kernel": "NVRM version: NVIDIA UNIX x86_64 Kernel Module  570.211.01  Tue Nov 25 16:36:36 UTC 2025\nGCC version:  gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.3) \n",
+  "sysfs_render_nodes": {
+    "/sys/class/drm/renderD128": "226:128\n",
+    "/sys/class/drm/renderD129": "226:129\n"
+  },
+  "icd_files": {
+    "/etc/OpenCL/vendors/nvidia.icd": "libnvidia-opencl.so.1\n",
+    "/etc/OpenCL/vendors/intel.icd": "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so\n"
+  },
+  "commands": [
+    {
+      "command": [
+        "id"
+      ],
+      "returncode": 0,
+      "stdout": "uid=1000(cxt) gid=1000(cxt) 组=1000(cxt),4(adm),24(cdrom),27(sudo),30(dip),44(video),46(plugdev),110(render),122(lpadmin),135(lxd),136(sambashare),140(docker)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "nvidia-smi"
+      ],
+      "returncode": 0,
+      "stdout": "Sun Nov 29 15:48:48 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 570.211.01             Driver Version: 570.211.01     CUDA Version: 12.8     |\n|-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 4060 ...    Off |   00000000:01:00.0  On |                  N/A |\n| N/A   48C    P8              3W /   55W |      53MiB /   8188MiB |     36%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n                                                                                         \n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|    0   N/A  N/A            1639      G   /usr/lib/xorg/Xorg                       45MiB |\n+-----------------------------------------------------------------------------------------+\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "clinfo",
+        "-l"
+      ],
+      "returncode": 0,
+      "stdout": "Platform #0: NVIDIA CUDA\n `-- Device #0: NVIDIA GeForce RTX 4060 Laptop GPU\nPlatform #1: Intel(R) OpenCL Graphics\n `-- Device #0: Intel(R) UHD Graphics\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "getent",
+        "group",
+        "video",
+        "render"
+      ],
+      "returncode": 0,
+      "stdout": "video:x:44:cxt\nrender:x:110:cxt\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/usr/bin/clinfo"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffedfee1000)\n\tlibOpenCL.so.1 => /usr/local/cuda-11.8/lib64/libOpenCL.so.1 (0x0000727686600000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007276869b0000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000727686200000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007276869ab000)\n\t/lib64/ld-linux-x86-64.so.2 (0x0000727686a04000)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffdbfbe2000)\n\tlibigdgmm.so.12 => /lib/x86_64-linux-gnu/libigdgmm.so.12 (0x000070ea37a32000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000070ea35c00000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000070ea35f19000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000070ea35ef9000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000070ea35800000)\n\t/lib64/ld-linux-x86-64.so.2 (0x000070ea37b23000)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ldd",
+        "/lib/x86_64-linux-gnu/libnvidia-opencl.so.1"
+      ],
+      "returncode": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffd68b43000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007862235e6000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000078621f200000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007862235e1000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007862235dc000)\n\tlibrt.so.1 => /lib/x86_64-linux-gnu/librt.so.1 (0x00007862235d5000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007862236f8000)\n",
+      "stderr": ""
+    }
+  ],
+  "opencl_loaders": [
+    {
+      "library": "libOpenCL.so.1",
+      "returncode": 0,
+      "platform_count": 2,
+      "platforms": [
+        {
+          "name": "NVIDIA CUDA",
+          "gpu_devices": [
+            {
+              "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "driver": "570.211.01",
+              "device_version": "OpenCL 3.0 CUDA"
+            }
+          ],
+          "gpu_query_rc": 0
+        },
+        {
+          "name": "Intel(R) OpenCL Graphics",
+          "gpu_devices": [
+            {
+              "name": "Intel(R) UHD Graphics",
+              "driver": "25.18.33578",
+              "device_version": "OpenCL 3.0 NEO "
+            }
+          ],
+          "gpu_query_rc": 0
+        }
+      ]
+    },
+    {
+      "library": "/lib/x86_64-linux-gnu/libOpenCL.so.1",
+      "returncode": 0,
+      "platform_count": 2,
+      "platforms": [
+        {
+          "name": "NVIDIA CUDA",
+          "gpu_devices": [
+            {
+              "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "driver": "570.211.01",
+              "device_version": "OpenCL 3.0 CUDA"
+            }
+          ],
+          "gpu_query_rc": 0
+        },
+        {
+          "name": "Intel(R) OpenCL Graphics",
+          "gpu_devices": [
+            {
+              "name": "Intel(R) UHD Graphics",
+              "driver": "25.18.33578",
+              "device_version": "OpenCL 3.0 NEO "
+            }
+          ],
+          "gpu_query_rc": 0
+        }
+      ]
+    },
+    {
+      "library": "/usr/local/cuda-11.8/lib64/libOpenCL.so.1",
+      "returncode": 0,
+      "platform_count": 2,
+      "platforms": [
+        {
+          "name": "NVIDIA CUDA",
+          "gpu_devices": [
+            {
+              "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "driver": "570.211.01",
+              "device_version": "OpenCL 3.0 CUDA"
+            }
+          ],
+          "gpu_query_rc": 0
+        },
+        {
+          "name": "Intel(R) OpenCL Graphics",
+          "gpu_devices": [
+            {
+              "name": "Intel(R) UHD Graphics",
+              "driver": "25.18.33578",
+              "device_version": "OpenCL 3.0 NEO "
+            }
+          ],
+          "gpu_query_rc": 0
+        }
+      ]
+    }
+  ]
+}

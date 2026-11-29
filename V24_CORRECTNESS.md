@@ -24,3 +24,7 @@ RTX/Intel V24 OpenCL合成边界、中间状态、buffer切换、GPU hover35以�
 现有verify覆盖P0–P3、Profile0/1、hover35连续70帧、合成边界与独立buffer切换工具。尚缺GPU入队/读回故障注入及drain、真实GPU适配器worker异常、同一overlap适配器的分辨率/生命周期切换、独立V23二进制交叉核验。合成用例分别创建matcher不等于同一adapter动态改分辨率；多进程跑P2/P3不等于进程内反复启动关闭overlap。未实现的case不能标为PASS。
 
 GPU_ACCEPTANCE.json必须由补齐后的完整验证流程根据真实结果生成。本轮未生成任何GPU矩阵或完整验收标记；旧CPU证据原样保留。
+
+## 宿主首轮实际进展
+
+host-gpu-20261129-154848.json确认RTX/Intel均可用；RTX特征平面及WTA检查真实PASS。BT/Block合成检查在2.38秒左右被用户Ctrl-C中断，未完成，不判为正确性失败或通过。矩阵其余case尚未验收；记录摘要及SHA256见v2.4-tools/results/gpu-environment-check/host-partial-verification.json。runner现支持verify --resume并保留旧中断目录，终端有进度和10秒心跳；小进程控制测试通过，不属于SGBM CPU实验复跑。

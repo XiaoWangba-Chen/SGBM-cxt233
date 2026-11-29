@@ -27,3 +27,12 @@ bash /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline/v2.4-tools/host_gpu_check
 ```
 
 The script records read-only diagnostics with a new timestamp; it runs the existing GPU matrix only if RTX 4060 and Intel UHD are both enumerated. Do not double-wrap the runner in the same flock. No GPU benchmark was run in the sandbox during this follow-up; CPU experiments were not repeated. A successful matrix is not full exception/lifecycle acceptance. Do not create an acceptance marker manually or use paced as independent-producer testing.
+
+## Resume an interrupted correctness matrix
+
+```bash
+cd /home/cxt/SB/zjl_uav/sgbm-benchmark-v2.4-pipeline
+python3 -u v2.4-tools/run_v24.py verify --devices RTX Intel --affinity 0-11 --resume
+```
+
+The host wrapper also accepts `--resume`. The runner prints LOCK/START/end status and a RUNNING log-tail heartbeat every ten seconds. It skips only matching successful runs; target hashes are checked for new records. Legacy feature/WTA records additionally require matching benchmark/source identities and unchanged executable mtime. Nonmatching/incomplete attempts move to runs-interrupted and are retried, preserving raw evidence. Ctrl-C/timeout clean the whole child process group and persist status. `--resume` is forbidden for performance phases; those cannot combine partial campaigns. No output from a redirected test before its PASS line implies neither a hang nor failure.

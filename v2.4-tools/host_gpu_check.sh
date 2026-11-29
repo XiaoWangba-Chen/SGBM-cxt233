@@ -18,6 +18,6 @@ sgbm_cpu_set="${SGBM_TEST_AFFINITY:-0-11}"
 taskset -c "$sgbm_cpu_set" true
 test -x experiment-build/host-v24/custom_benchmark
 # Runner acquires /tmp/sgbm-local-benchmark.lock itself; do not wrap it in another flock.
-python3 v2.4-tools/run_v24.py verify --devices RTX Intel --affinity "$sgbm_cpu_set"
+python3 v2.4-tools/run_v24.py verify --devices RTX Intel --affinity "$sgbm_cpu_set" "$@"
 printf '%s\n' 'Existing GPU matrix finished. Full GPU exception/lifecycle acceptance is still required.'
 printf '%s\n' 'Do not create GPU_ACCEPTANCE.json by hand or begin formal performance acceptance.'
