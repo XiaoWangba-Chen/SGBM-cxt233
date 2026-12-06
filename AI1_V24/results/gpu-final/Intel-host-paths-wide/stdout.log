@@ -1,3 +1,0 @@
-caught OpenCL SGM wait: -5
-drains=6 reads=4 writes=2
-PASS host-paths-wide real OpenCL + executable-only injection; recovery exact where applicable

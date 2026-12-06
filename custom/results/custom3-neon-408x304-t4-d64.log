@@ -1,3 +1,0 @@
-backend=neon paths=3
-opencv=4.5.4 threads=4 size=408x304 disparities=64
-peak_rss_kib=65612 produced=35 rejected=0 processing_failures=0 output_failures=0

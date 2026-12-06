@@ -1,7 +1,0 @@
-stereo_depth_trace result=produced seq=1 sampled=31008 matched=6215 valid=6203 processing_ns=39198818 output_accepted=1
-fault=right posts=1 finishes=4 failures=1
-stereo_depth_trace result=produced seq=3 sampled=31008 matched=6215 valid=6203 processing_ns=36791701 output_accepted=1
-stereo_depth_trace result=produced seq=4 sampled=31008 matched=6215 valid=6203 processing_ns=35441496 output_accepted=1
-stereo_depth_trace result=rejected reason=image_mismatch seq=99
-cycle=0 shape rejection=image_mismatch
-PASS adapter right real GPU, drain/propagation/recovery/lifecycle

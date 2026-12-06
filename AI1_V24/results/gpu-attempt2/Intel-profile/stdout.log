@@ -1,3 +1,0 @@
-caught OpenCL SGM profile start: -7
-drains=4 reads=1 writes=2
-PASS profile real OpenCL + executable-only injection; recovery exact where applicable

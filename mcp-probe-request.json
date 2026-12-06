@@ -1,1 +1,0 @@
-{"name": "ssh_exec", "arguments": {"target": "hzhy@192.168.12.67", "extra_ssh_args": ["-o", "BatchMode=yes", "-o", "ControlPath=/tmp/rk3576-sgbm-mcp-u_zxqpto/ssh-control"], "command": "hostname; tr '\\000' '\\n' < /proc/device-tree/compatible; uname -m; pwd", "timeout": 20}}

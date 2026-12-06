@@ -1,4 +1,0 @@
-[ 71%] Built target custom_sgbm
-[ 85%] Building CXX object CMakeFiles/sgm_correctness.dir/sgm_correctness.cpp.o
-[100%] Linking CXX executable sgm_correctness
-[100%] Built target sgm_correctness

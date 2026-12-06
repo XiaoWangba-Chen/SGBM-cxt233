@@ -1,4 +1,0 @@
-[ 66%] Built target custom_sgbm
-[ 83%] Building CXX object CMakeFiles/opencl_sweep.dir/opencl_sweep.cpp.o
-[100%] Linking CXX executable opencl_sweep
-[100%] Built target opencl_sweep

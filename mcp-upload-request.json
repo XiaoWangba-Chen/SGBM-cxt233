@@ -1,1 +1,0 @@
-{"name": "ssh_scp", "arguments": {"target": "hzhy@192.168.12.67", "extra_ssh_args": ["-o", "BatchMode=yes", "-o", "ControlPath=/tmp/rk3576-sgbm-mcp-u_zxqpto/ssh-control"], "direction": "upload", "sources": ["/home/cxt/SB/zjl_uav/sgbm-benchmark/run_bench.py", "/home/cxt/SB/zjl_uav/sgbm-benchmark/build.sh"], "destination": "/home/hzhy/sgbm-benchmark/", "timeout": 30}}

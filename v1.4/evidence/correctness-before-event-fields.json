@@ -1,6 +1,0 @@
-{
-  "build/sgm_correctness": "bbb1f89afc95a07fc23545bb1c3f35f0d6323dfb00d65916d4e3b5285253c042",
-  "build/custom_benchmark": "8f2ac58117ca5b3e9c84ad554c09823d738e2f955376c4fc757e0b52a7690983",
-  "source/sgm.cl": "f568bb432a40cf56177c6f1d97aee3da6bf7b7dff3e9a939aff68cc11dd5c163",
-  "source/cost.cl": "826b086bd057dd50287f8c85be66de59185cf6b5f20550f770f35fe3ead6da91"
-}
