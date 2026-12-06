@@ -1,25 +1,25 @@
-# SGBM Benchmark V2.4 AI2 Acceptance Source
+# SGBM Benchmark V2.4 AI2 验收版源码
 
-This repository has been reduced to the latest retained implementation: the V1.5 source snapshot used by the V2.4 AI2 acceptance delivery. Historical experiment folders, benchmark outputs, reports, datasets, and local build products were removed from the working tree. They remain available in earlier Git history.
+本仓库已精简为当前保留的最新版实现：V2.4 AI2 验收交付所使用的 V1.5 源码快照。旧实验目录、基准测试输出、报告、数据集和本地构建产物已从当前工作树中移除；需要追溯时，可在此前的 Git 历史中查看。
 
-## Layout
+## 目录结构
 
-- `v1.5/source/`: C++17 implementation, OpenCL kernels, CMake configuration, and source-level correctness/safety executables.
-- `vendor/`: pinned source dependencies used by the benchmark, including VIO contracts, Eigen, ACE, and `uav_nav` sources.
-- `calibration.hpp`: calibration values compiled into the benchmark executable.
+- `v1.5/source/`：C++17 实现、OpenCL 内核、CMake 配置，以及源码级正确性和安全测试程序。
+- `vendor/`：基准程序依赖的源码，包括 VIO 接口、Eigen、ACE 和 `uav_nav`。
+- `calibration.hpp`：编译进基准程序的标定参数。
 
-The source directory keeps its historical `v1.5` name because the CMake project and acceptance snapshot use that path.
+源码目录保留了历史路径名 `v1.5`，因为当前 CMake 工程和验收源码快照都使用此路径。
 
-## Requirements
+## 环境依赖
 
-- CMake 3.16 or newer and a C++17 compiler.
-- OpenCV (`core`, `imgproc`, `imgcodecs`, `calib3d`) development files.
-- OpenCL headers and loader/runtime.
-- A discoverable `uav_nav` CMake package (`uav_nav::framework`). The SDK/package is environment-specific and is not bundled as a build artifact here; set `CMAKE_PREFIX_PATH` to its install prefix.
+- CMake 3.16 或更高版本，以及支持 C++17 的编译器。
+- OpenCV 开发文件，包含 `core`、`imgproc`、`imgcodecs` 和 `calib3d` 模块。
+- OpenCL 头文件、动态库和运行时。
+- 可被 CMake 找到的 `uav_nav` 包（目标名为 `uav_nav::framework`）。该 SDK/软件包依赖具体环境，未作为构建产物打包；请通过 `CMAKE_PREFIX_PATH` 指定其安装前缀。
 
-The included configuration uses GNU-style linker wrapping for the focused AI1 fault-injection executables, so Linux with a GNU-compatible linker is the supported build environment. macOS has not been validated; in particular, its linker may require adapting those safety-test targets.
+当前配置中的 AI1 故障注入测试使用 GNU 风格的链接器包装参数，因此受支持的构建环境为 Linux 和兼容的 GNU 链接器。macOS 尚未验证；尤其是其链接器可能需要调整这些安全测试目标。
 
-## Build
+## 编译
 
 ```sh
 cmake -S v1.5/source -B build -DCMAKE_BUILD_TYPE=Release \
@@ -27,22 +27,22 @@ cmake -S v1.5/source -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build -j
 ```
 
-If `uav_nav` is already installed in a standard CMake package location, omit `CMAKE_PREFIX_PATH`.
+如果 `uav_nav` 已安装在 CMake 的标准软件包搜索路径中，可以省略 `CMAKE_PREFIX_PATH`。
 
-The main executable is `build/custom_benchmark`. It expects a dataset directory containing `pairs.txt`, `left/`, and `right/` images at 816×608 resolution:
+主程序为 `build/custom_benchmark`。数据集目录需包含 `pairs.txt`、`left/` 和 `right/`，图像尺寸为 816×608：
 
 ```text
 custom_benchmark DATA THREADS SCALE WARMUP FRAMES DISPARITIES BACKEND PATHS PARALLEL_MODE
 ```
 
-Available backend names are checked in `v1.5/source/main.cpp` (including `opencv`, `scalar`, `neon`, `avx2`, `clbt`, `clblock`, `clsgm`, `clsgm_wta`, `gpu_features`, and `gpu_stream`). Hardware-specific backends require a matching CPU/GPU and OpenCL runtime.
+可用后端名称请以 `v1.5/source/main.cpp` 中的检查为准，包括 `opencv`、`scalar`、`neon`、`avx2`、`clbt`、`clblock`、`clsgm`、`clsgm_wta`、`gpu_features` 和 `gpu_stream`。硬件相关后端需要匹配的 CPU/GPU 和 OpenCL 运行时。
 
-## Source tests
+## 源码测试
 
-The CMake project registers the retained correctness tests with CTest. After a successful build, run:
+CMake 工程通过 CTest 注册了保留的正确性测试。成功编译后可运行：
 
 ```sh
 ctest --test-dir build --output-on-failure
 ```
 
-Build and test outcomes depend on the local OpenCV, OpenCL, and `uav_nav` installations and the available hardware. No benchmark result files or datasets are included in this source-only checkout.
+编译和测试结果取决于本机安装的 OpenCV、OpenCL、`uav_nav` 以及可用硬件。本源码精简版不包含基准测试结果文件或数据集。
