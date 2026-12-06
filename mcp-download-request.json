@@ -1,1 +1,0 @@
-{"name": "ssh_scp", "arguments": {"target": "hzhy@192.168.12.67", "extra_ssh_args": ["-o", "BatchMode=yes", "-o", "ControlPath=/tmp/rk3576-sgbm-mcp-u_zxqpto/ssh-control"], "direction": "download", "sources": ["/home/hzhy/sgbm-benchmark/results-20261122-222716"], "destination": "/home/cxt/SB/zjl_uav/sgbm-benchmark/mcp-results", "recursive": true, "timeout": 30}}

@@ -1,9 +1,0 @@
-unique_pairs=35 total_replay=35
-parallel=0 kernel=clblock neon_available=0 avx2_available=1 profile=1 K=5 speckle_size=100 speckle_range=2 LR=1.5 sample_step=4
-backend=clblock paths=3
-actual_custom_kernel=6 avx2_cpu=0
-OpenCL selected=NVIDIA GeForce RTX 4060 Laptop GPU CL1.2 explicit backend
-OpenCL selected=NVIDIA GeForce RTX 4060 Laptop GPU CL1.2 explicit backend
-geometry fx=787.227992004 baseline_m=0.0655234461799 search_near_m=0.406156621775 ROI=[816 x 608 from (0, 0)]
-opencv=4.5.4 threads=4 size=816x608 disparities=128
-peak_rss_kib=479920 produced=35 rejected=0 processing_failures=0 output_failures=0

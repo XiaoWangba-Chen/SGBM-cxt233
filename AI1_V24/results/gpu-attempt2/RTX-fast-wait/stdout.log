@@ -1,3 +1,0 @@
-caught OpenCL SGM wait: -5
-drains=5 reads=1 writes=2
-PASS fast-wait real OpenCL + executable-only injection; recovery exact where applicable

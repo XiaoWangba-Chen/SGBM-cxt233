@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/home/cxt/SB/zjl_uav/sgbm-benchmark/v1.3/audit_results.py", line 12, in <module>
-    assert s['binary_sha256']==sha(R/'build/custom_benchmark')
-AssertionError

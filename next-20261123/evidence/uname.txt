@@ -1,1 +1,0 @@
-Linux hzhy 6.1.141 #58 SMP Wed Nov 11 16:33:28 CST 2026 aarch64 aarch64 aarch64 GNU/Linux

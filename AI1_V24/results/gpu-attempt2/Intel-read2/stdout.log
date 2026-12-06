@@ -1,3 +1,0 @@
-caught OpenCL SGM read: -5
-drains=6 reads=2 writes=2
-PASS read2 real OpenCL + executable-only injection; recovery exact where applicable

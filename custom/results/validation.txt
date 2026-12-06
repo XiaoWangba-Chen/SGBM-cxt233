@@ -1,5 +1,0 @@
-Source snapshot unchanged versus original worktree: PASS
-Original worktree git status unchanged: PASS
-Native custom reference equivalence and NEON tests: 2/2 PASS
-Seven benchmark runs via ssh-mcp: exit 0, 35 produced frames each, 0 rejected/processing/output failures
-Temporary transfer package and authentication socket removed. Reusable build retained on board (1.3 MiB).
