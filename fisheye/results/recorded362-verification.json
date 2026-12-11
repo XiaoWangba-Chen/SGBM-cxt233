@@ -1,0 +1,26 @@
+{
+  "verified": true,
+  "complete": true,
+  "ground_truth_available": false,
+  "checks": "exact published-frame alignment, identical geometric/external parameters, identical input masks and first-frame cylindrical image/support bytes, range/unknown/preLR/LR contracts, estimated-point angle and target visibility, PCD counts, runtime dependency hashes",
+  "limitations": "Recorded LR diagnostics audited but opposite pre-LR distances discarded by adapter; not independent full LR recomputation. No physical accuracy or full visibility/occlusion/calibration certification.",
+  "algorithms": {
+    "opencv": {
+      "frames": 362,
+      "valid_left": 4755161,
+      "valid_right": 4771089,
+      "min_estimated_angle_deg": 1.0000003248251954,
+      "max_recorded_lr_original_px": 1.499998688697815,
+      "occupied_cells": 5208
+    },
+    "custom-v24": {
+      "frames": 362,
+      "valid_left": 4636417,
+      "valid_right": 4650986,
+      "min_estimated_angle_deg": 1.0000005233162708,
+      "max_recorded_lr_original_px": 1.499999761581421,
+      "occupied_cells": 5541
+    }
+  },
+  "dependency_changes": []
+}

@@ -1,0 +1,60 @@
+{
+  "processed_pairs": 16,
+  "total_pairs_in_bag": 436,
+  "sample_indices": [
+    0,
+    29,
+    58,
+    87,
+    116,
+    145,
+    174,
+    203,
+    232,
+    261,
+    290,
+    319,
+    348,
+    377,
+    406,
+    435
+  ],
+  "input_bag_sha256": "6342b756515bcc2ff4446d0015068cce90dfc0b33eac59a64b22d3f8cd62c4c8",
+  "common_pixels": 101100,
+  "outside_pixels": 161037,
+  "routes": {
+    "A": {
+      "valid_total": 1282581,
+      "valid_mean": 80161.3125,
+      "common_coverage": 0.7928913204747774,
+      "outside_mean": 0.0,
+      "outside_share": 0.0,
+      "outside_coverage": 0.0,
+      "outside_frames": 0,
+      "negative_z_total": 0
+    },
+    "old_B": {
+      "valid_total": 937999,
+      "valid_mean": 58624.9375,
+      "common_coverage": 0.36370734421364986,
+      "outside_mean": 21854.125,
+      "outside_share": 0.3727786490177495,
+      "outside_coverage": 0.13570871911424082,
+      "outside_frames": 16,
+      "negative_z_total": 9463
+    },
+    "custom_B": {
+      "valid_total": 943256,
+      "valid_mean": 58953.5,
+      "common_coverage": 0.37489057863501485,
+      "outside_mean": 21052.0625,
+      "outside_share": 0.3570960587581738,
+      "outside_coverage": 0.13072810906810237,
+      "outside_frames": 16,
+      "negative_z_total": 6567
+    }
+  },
+  "matching_mean_ms": 565.7447480625001,
+  "total_mean_ms": 951.8067705000001,
+  "all_range_mask_lr_angle_pcd_checks_passed": true
+}

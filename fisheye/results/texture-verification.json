@@ -1,0 +1,35 @@
+[
+  {
+    "native_snapshot": "960x540",
+    "flat_input_rejected_as_unknown": true
+  },
+  {
+    "case": "texture_guard_counterexample",
+    "disabled_guard_false_depths": 80374,
+    "enabled_guard_false_depths": 0
+  },
+  {
+    "native_snapshot": "1920x1080",
+    "flat_input_rejected_as_unknown": true
+  },
+  {
+    "case": "unknown-option",
+    "rejected": true,
+    "exit_code": 1
+  },
+  {
+    "case": "pinhole-model",
+    "rejected": true,
+    "exit_code": 1
+  },
+  {
+    "case": "mono16-input",
+    "rejected": true,
+    "exit_code": 1
+  },
+  {
+    "case": "gpu-no-fallback",
+    "rejected": true,
+    "exit_code": 1
+  }
+]

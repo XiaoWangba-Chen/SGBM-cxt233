@@ -1,0 +1,161 @@
+{
+  "anchor": 6,
+  "anchor_features": 547,
+  "missing_gt_estimates": [
+    {
+      "index": 0,
+      "tracked": 540,
+      "inliers": 540,
+      "inlier_fraction": 1.0,
+      "median_flow_px": 15.539073944091797,
+      "median_px": 0.07346237095149026,
+      "p95_px": 0.26404438737102154,
+      "source": "stereo_pnp_to_frame_6"
+    },
+    {
+      "index": 1,
+      "tracked": 540,
+      "inliers": 538,
+      "inlier_fraction": 0.9962962962962963,
+      "median_flow_px": 13.17620849609375,
+      "median_px": 0.09295170431693442,
+      "p95_px": 0.2899628995375544,
+      "source": "stereo_pnp_to_frame_6"
+    },
+    {
+      "index": 2,
+      "tracked": 540,
+      "inliers": 538,
+      "inlier_fraction": 0.9962962962962963,
+      "median_flow_px": 11.888038635253906,
+      "median_px": 0.11922574188299488,
+      "p95_px": 0.35717686963680473,
+      "source": "stereo_pnp_to_frame_6"
+    },
+    {
+      "index": 3,
+      "tracked": 539,
+      "inliers": 537,
+      "inlier_fraction": 0.9962894248608535,
+      "median_flow_px": 8.505359649658203,
+      "median_px": 0.13666740997911597,
+      "p95_px": 0.3989478109947868,
+      "source": "stereo_pnp_to_frame_6"
+    },
+    {
+      "index": 4,
+      "tracked": 538,
+      "inliers": 528,
+      "inlier_fraction": 0.9814126394052045,
+      "median_flow_px": 14.87883186340332,
+      "median_px": 0.1651614881820525,
+      "p95_px": 0.45273415950245743,
+      "source": "stereo_pnp_to_frame_6"
+    },
+    {
+      "index": 5,
+      "tracked": 539,
+      "inliers": 535,
+      "inlier_fraction": 0.9925788497217068,
+      "median_flow_px": 14.807958602905273,
+      "median_px": 0.11829876866238423,
+      "p95_px": 0.34235360740823956,
+      "source": "stereo_pnp_to_frame_6"
+    }
+  ],
+  "holdout": [
+    {
+      "index": 7,
+      "tracked": 540,
+      "inliers": 539,
+      "inlier_fraction": 0.9981481481481481,
+      "median_flow_px": 14.903459548950195,
+      "median_px": 0.16825653735924767,
+      "p95_px": 0.4656086185426145,
+      "translation_error_m": 0.0007306034178386193,
+      "rotation_error_deg": 0.0731379243457499,
+      "passes_same_tracking_gate": true,
+      "pose_error_gate_pass": true
+    },
+    {
+      "index": 8,
+      "tracked": 529,
+      "inliers": 482,
+      "inlier_fraction": 0.9111531190926276,
+      "median_flow_px": 32.10211181640625,
+      "median_px": 0.3103488489680717,
+      "p95_px": 0.7045598408218904,
+      "translation_error_m": 0.0009065063209714546,
+      "rotation_error_deg": 0.11617116322829808,
+      "passes_same_tracking_gate": true,
+      "pose_error_gate_pass": true
+    },
+    {
+      "index": 9,
+      "tracked": 372,
+      "inliers": 298,
+      "inlier_fraction": 0.8010752688172043,
+      "median_flow_px": 54.31382369995117,
+      "median_px": 0.475450784810739,
+      "p95_px": 1.0779743581789334,
+      "translation_error_m": 0.0016517586480728251,
+      "rotation_error_deg": 0.20460385202923426,
+      "passes_same_tracking_gate": true,
+      "pose_error_gate_pass": true
+    },
+    {
+      "index": 10,
+      "tracked": 143,
+      "inliers": 59,
+      "inlier_fraction": 0.4125874125874126,
+      "median_flow_px": 70.6966552734375,
+      "median_px": 0.4685171199616656,
+      "p95_px": 0.8595245787718165,
+      "translation_error_m": 0.16331888672201922,
+      "rotation_error_deg": 3.566000220355201,
+      "passes_same_tracking_gate": false,
+      "pose_error_gate_pass": false
+    },
+    {
+      "index": 11,
+      "tracked": 68,
+      "inliers": 35,
+      "inlier_fraction": 0.5147058823529411,
+      "median_flow_px": 87.05073547363281,
+      "median_px": 0.3689063909105396,
+      "p95_px": 1.0213951174752176,
+      "translation_error_m": 0.2002941763929356,
+      "rotation_error_deg": 4.493339445915466,
+      "passes_same_tracking_gate": false,
+      "pose_error_gate_pass": false
+    },
+    {
+      "index": 12,
+      "passes_same_tracking_gate": false,
+      "rejected_reason": "(12, 24)"
+    },
+    {
+      "index": 13,
+      "passes_same_tracking_gate": false,
+      "rejected_reason": "(13, 13)"
+    },
+    {
+      "index": 14,
+      "passes_same_tracking_gate": false,
+      "rejected_reason": "(14, 7)"
+    },
+    {
+      "index": 15,
+      "passes_same_tracking_gate": false,
+      "rejected_reason": "(15, 4)"
+    },
+    {
+      "index": 16,
+      "passes_same_tracking_gate": false,
+      "rejected_reason": "(16, 7)"
+    }
+  ],
+  "mocap_frames": 430,
+  "pnp_frames": 6,
+  "max_gt_bracket_ms": 8.334
+}

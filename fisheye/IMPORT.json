@@ -1,0 +1,91 @@
+{
+  "import_date": "2026-12-11",
+  "base_sgbm_commit": "ef7c7f834dac2b0194871785a7454e50df6aa8ac",
+  "files": [
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/custom_sgbm_kb.cpp",
+      "destination": "fisheye/custom_sgbm_kb/custom_sgbm_kb.cpp",
+      "sha256": "811907f66d76f9d40a44558e49f502c5e920600abe7646c9ccd98297dd79b3b0"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/custom_sgbm_kb.hpp",
+      "destination": "fisheye/custom_sgbm_kb/custom_sgbm_kb.hpp",
+      "sha256": "0d6ccadd8635080793f0151d29caaaf4ae2745591cae3f5898c2dfc213f72150"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/custom_sgbm_pinhole.cpp",
+      "destination": "fisheye/custom_sgbm_kb/custom_sgbm_pinhole.cpp",
+      "sha256": "346cd5c93f034a87d08ace86e10721dfb64ad36360f584dab7e5d0242715aacc"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/custom_sgbm_pinhole.hpp",
+      "destination": "fisheye/custom_sgbm_kb/custom_sgbm_pinhole.hpp",
+      "sha256": "43a893a9769aff96956bb4ad0c44e6371d1d7f20145b39e1c482b509044cea3e"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/run.cpp",
+      "destination": "fisheye/custom_sgbm_kb/run.cpp",
+      "sha256": "48af8aa6d277f8da0ce24399345e370faa42bddc19bc586fc9c91fa95f7a6ad8"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/stitch.cpp",
+      "destination": "fisheye/custom_sgbm_kb/stitch.cpp",
+      "sha256": "6e750ccfa0399e7a4e52ce653dd4a4f04184dd0985c6744c4607004d44e94cb7"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/test.cpp",
+      "destination": "fisheye/custom_sgbm_kb/test.cpp",
+      "sha256": "d8bce344ed9eb667ef2ffe0ee460dc6b0ac8618c1353722f1f1718dfaa20f293"
+    },
+    {
+      "source": "ACE27-UAV/tools/custom_sgbm_kb/CMakeLists.txt",
+      "destination": "fisheye/custom_sgbm_kb/CMakeLists.txt",
+      "sha256": "0c2515a132a7eea637c6afccf6e0821aa1ee91b520f2d89761ad6faf5720af55"
+    },
+    {
+      "source": "ACE27-UAV/tools/kb_sgm/kb_sgm.cpp",
+      "destination": "fisheye/kb_sgm/kb_sgm.cpp",
+      "sha256": "a10eb14fc2c29dfb3915c3f43af562be6958b02928867198532fe31bb1dac241"
+    },
+    {
+      "source": "ACE27-UAV/tools/kb_sgm/kb_sgm.hpp",
+      "destination": "fisheye/kb_sgm/kb_sgm.hpp",
+      "sha256": "653d3bd43203a7d6f8345a78e378a078259b7763a4fd231fecdab7c1d59b6bf5"
+    },
+    {
+      "source": "ACE27-UAV/evidence/custom-sgbm-kb-adapter-20261207/comparison-summary.json",
+      "destination": "fisheye/results/sample16-summary.json",
+      "sha256": "283af8faa3a5941103b52fb6d1bee1a62f34562206dc682bd971f391f385c3bd"
+    },
+    {
+      "source": "ACE27-UAV/evidence/custom-sgbm-kb-adapter-20261207/cli-smoke-verification.json",
+      "destination": "fisheye/results/texture-verification.json",
+      "sha256": "27cb4299312a5f066379bc4f35738acad8b89b7073d5c4e85f53f1bad5ac2b48"
+    },
+    {
+      "source": "ACE27-UAV/evidence/route-b-opencv-v24-20261208/comparison.json",
+      "destination": "fisheye/results/recorded362-comparison.json",
+      "sha256": "3e1d3efb6735d4e79cc98bd9fa6fdd193f9f0106356956bc9d85927915f40c4a"
+    },
+    {
+      "source": "ACE27-UAV/evidence/route-b-opencv-v24-20261208/verification.json",
+      "destination": "fisheye/results/recorded362-verification.json",
+      "sha256": "8791e5a2a1ffc4aa9516c2332335578a74bf6390a2bb0a9b4d46be2e88d6f87a"
+    },
+    {
+      "source": "ACE27-UAV/evidence/full-bag-custom-sgbm-ab-20261207/results/summary.yaml",
+      "destination": "fisheye/results/full436-summary.yaml",
+      "sha256": "9ff6718d6996eb61390b93f87ebff475db49712ee51f84eb6baf2d78b27298ab"
+    },
+    {
+      "source": "ACE27-UAV/evidence/full-bag-custom-sgbm-ab-20261207/pose-verification.json",
+      "destination": "fisheye/results/full436-pose-verification.json",
+      "sha256": "4cb41d35da22653211902ce25425cc35f25e3d380b8feeadb8675648b424ee02"
+    }
+  ],
+  "notes": [
+    "Source hashes describe pre-import bytes; standalone CMake adjusted after copy.",
+    "Historical result summaries only; raw data, SDK-dependent recorded-map runner and reports remain in ACE27-UAV.",
+    "kb_sgm.cpp/hpp provide shared camera geometry and result types; its separate NCC matcher is not the V2.4 matching core."
+  ]
+}

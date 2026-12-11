@@ -1,0 +1,10 @@
+complete: true
+frames: 436
+mocap_frames: 430
+pnp_frames: 6
+world_frame: optitrack
+kernel: gpu_stream
+route_a_points: 13440842
+route_b_points: 25313880
+route_a_mean_ms: 295.31870516055017
+route_b_mean_ms: 573.56375993807364
