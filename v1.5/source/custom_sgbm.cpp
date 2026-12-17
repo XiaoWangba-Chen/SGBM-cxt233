@@ -310,6 +310,21 @@ CustomSgbm::CustomSgbm(CustomSgbmConfig c) : config_(c) {
     if (c.kernel == SgmKernel::Neon && !neon_available())
         throw std::invalid_argument("NEON requires an AArch64 build; no silent scalar fallback");
 }
+// Raw Q4 on both sides. The serial adapter owns both speckle passes.
+void CustomSgbm::compute_pair(const cv::Mat& a,const cv::Mat& b,cv::Mat& out,
+                              ClMetrics& gpu,PairOutput& right,SgmDebug* debug) {
+    if (!opencl_sgm_ || config_.kernel!=SgmKernel::OpenClSgmStreaming || !config_.defer_speckle ||
+        a.empty() || a.type()!=CV_8UC1 || b.type()!=CV_8UC1 || a.size()!=b.size() ||
+        !a.isContinuous() || !b.isContinuous() || a.total()>INT32_MAX/6 ||
+        &out==&right.disparity || &gpu==&right.gpu || (debug && debug==right.debug))
+        throw std::invalid_argument("pair requires distinct outputs and continuous Gray8 streaming inputs");
+    out.create(a.size(),CV_16S);
+    right.disparity.create(a.size(),CV_16S);
+    if(!out.isContinuous() || !right.disparity.isContinuous() || out.datastart==right.disparity.datastart)
+        throw std::invalid_argument("pair requires disjoint packed Q4 outputs");
+    gpu=opencl_sgm_->run_with_gpu_features(a.data,b.data,a.cols,a.rows,config_,true,out,debug,nullptr,&right);
+}
+
 void CustomSgbm::compute(const cv::Mat &a, const cv::Mat &b, cv::Mat &disp, SgmTiming *timing,
                          SgmDebug *debug, cv::Mat *selected, SgmDiagnostics *diagnostics) {
     if (a.empty() || a.type() != CV_8UC1 || b.type() != CV_8UC1 || a.size() != b.size() ||

@@ -3,6 +3,7 @@
 #include "opencl_cost.hpp"
 #include "speckle_filter.hpp"
 #include <memory>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <opencv2/core.hpp>
@@ -36,6 +37,13 @@ struct SgmDebug {
         std::vector<std::vector<std::int32_t>> directions;
 };
 // Prepared features own both x layouts; immutable while a matcher consumes them.
+struct PairOutput {
+    cv::Mat& disparity;
+    ClMetrics& gpu;
+    SgmDebug* debug{};
+    // Runs synchronously after left readback. Must execute finish_right once.
+    std::function<void(std::function<void()>)> overlap{};
+};
 class SgmFeatures {
     public:
         void prepare(const cv::Mat &image, int prefilter_cap);
@@ -61,6 +69,7 @@ class CustomSgbm {
         void compute(const cv::Mat &first, const cv::Mat &second, cv::Mat &disparity,
                      SgmTiming *timing = nullptr, SgmDebug *debug = nullptr,
                      cv::Mat *selected = nullptr, SgmDiagnostics *diagnostics = nullptr);
+        void compute_pair(const cv::Mat&,const cv::Mat&,cv::Mat&,ClMetrics&,PairOutput&,SgmDebug* = nullptr);
         void compute_debug(const cv::Mat &first,const cv::Mat &second,cv::Mat&disparity,SgmDebug&debug){compute(first,second,disparity,nullptr,&debug);}
         void compute_prepared(const SgmFeatures &first, const SgmFeatures &second,
                               cv::Mat &disparity, SgmTiming *timing = nullptr,

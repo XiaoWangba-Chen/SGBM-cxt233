@@ -1,5 +1,6 @@
 #include "ace_unav/sensor/stereo_depth_adapter.hpp"
 #include "custom_sgbm.hpp"
+#include "dual_options.hpp"
 #include "custom_sgbm_options.hpp"
 #include "fixed_worker.hpp"
 #include "single_frame_pipeline.hpp"
@@ -101,6 +102,7 @@ struct StereoDepthAdapter::Implementation {
         std::unique_ptr<FixedWorker> right_worker, left_worker;
         bool overlap{false}, speckle_opt{false};
         detail::SpeckleWorkspace post_workspace;
+        std::unique_ptr<detail::SpeckleWorkspace> right_workspace;
         std::unique_ptr<FixedWorker> post_worker; // Destroy/join before workspace.
 
 };
@@ -269,6 +271,8 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
             implementation_->speckle_opt=detail::speckle_optimized();
             if(implementation_->overlap && (!SGM_V14_SHARE_WORKSPACE || config_.custom_kernel!=7 || config_.custom_parallel!=0))
                 throw std::invalid_argument("V24 overlap requires shared serial GPU streaming backend");
+            if(DualOptions{}.paired() && !implementation_->overlap)
+                throw std::invalid_argument("pair requires V24_CPU_GPU_OVERLAP=1");
             custom.defer_speckle=implementation_->overlap;
             if(implementation_->overlap) implementation_->post_worker=std::make_unique<FixedWorker>();
             custom.share_opencl_workspace=SGM_V14_SHARE_WORKSPACE!=0;
@@ -496,9 +500,16 @@ void StereoDepthAdapter::process_pending() {
                 const bool optimized=implementation_->speckle_opt;
                 const int size=config_.speckle_window_size, range=config_.speckle_range;
                 const int left_min=config_.minimum_disparity, right_min=-left_min-config_.number_of_disparities;
+                const DualOptions options;
+                auto& extra=implementation_->right_workspace;
+                if(options.parallel_post && !optimized)
+                    throw std::invalid_argument("A3 requires V24_SPECKLE_OPT=1");
+                if(options.parallel_post && !extra)extra=std::make_unique<detail::SpeckleWorkspace>();
+                if(!options.parallel_post)extra.reset();
+                int left_calls=0,right_calls=0;
                 auto post=[&](cv::Mat& disparity, int min_d, SgmTiming& timing) {
                     const auto begin=ProfileClock::now();
-                    auto& workspace=implementation_->post_workspace;
+                    auto& workspace=(extra && min_d==right_min)?*extra:implementation_->post_workspace;
                     workspace.prepare(disparity.total(), optimized);
                     workspace.apply(disparity, short((min_d-1)*16), size, range, optimized);
                     timing.speckle_ms=ms(begin);
@@ -509,6 +520,7 @@ void StereoDepthAdapter::process_pending() {
                     extern void ai1_before_left_post();
                     ai1_before_left_post();
 #endif
+                    ++left_calls;
                     auto owned=disparity_fixed;
                     post(owned,left_min,profile.left);
 #ifdef SGBM_AI1_SAFETY_TEST
@@ -516,11 +528,42 @@ void StereoDepthAdapter::process_pending() {
                     ai1_after_left_post();
 #endif
                 };
-                auto right_post=[&] { post(right_disparity_fixed,right_min,profile.right); };
-                const auto measured=run_single_frame_pipeline(*implementation_->post_worker,left,right,submit_left_post,right_post);
+                auto right_post=[&] {
+#ifdef SGBM_AI1_SAFETY_TEST
+                    extern void ai1_before_right_post();
+                    ai1_before_right_post();
+#endif
+                    ++right_calls;
+                    post(right_disparity_fixed,right_min,profile.right);
+                };
+                PipelineTiming measured;
+                if(options.paired()){
+                    auto& matcher=*implementation_->shared_opencl;
+                    auto& cfg=matcher.mutable_config_for_experiment();
+                    cfg.minimum_disparity=left_min;
+                    cfg.gpu_feature_frame_token=pair->frame_sequence;
+                    PairOutput output{right_disparity_fixed,profile.right.gpu};
+                    const auto start=ProfileClock::now();
+                    output.overlap=[&](auto finish_right){
+                        profile.left_ms=ms(start); // Includes all earlier right tiles.
+                        auto last=[&]{
+                            const auto begin=ProfileClock::now();
+                            finish_right();
+                            profile.right_ms=ms(begin);
+                        };
+                        measured=run_single_frame_pipeline(*implementation_->post_worker,[]{},last,submit_left_post,right_post,options.parallel_post);
+                    };
+                    matcher.compute_pair(rectified0,rectified1,disparity_fixed,profile.left.gpu,output);
+                }else measured=run_single_frame_pipeline(*implementation_->post_worker,left,right,submit_left_post,right_post);
+                if(left_calls!=1 || right_calls!=1)throw std::logic_error("invalid speckle call count");
+                profile.post_overlap_ms=measured.post_overlap_ms;
+                profile.post_tail_ms=measured.post_tail_ms;
+                if(std::getenv("SGBM_CONFIG_TRACE"))
+                    std::cerr<<"post A3_req="<<options.parallel_post<<" A3_eff="<<bool(extra)
+                             <<" reason="<<(extra?"supported":"off")<<" left_calls="<<left_calls<<" right_calls="<<right_calls<<"\n";
                 profile.worker_wait_ms=measured.worker_wait_ms;
                 profile.host_overlap_ms=measured.host_overlap_ms;
-                profile.speckle_workspace_bytes=implementation_->post_workspace.bytes();
+                profile.speckle_workspace_bytes=implementation_->post_workspace.bytes()+(extra?extra->bytes():0);
             }
             else if(implementation_->shared_opencl){left();right();}
 

@@ -19,6 +19,13 @@ int main() try {
         [&]{require(right_finished&&post_finished,"LR/right post before left join");});
         require(timing.host_overlap_ms>=0,"negative overlap");
     }
+    {
+        std::promise<void> started,release;
+        auto ready=started.get_future(),go=release.get_future();
+        auto t=run_single_frame_pipeline(worker,[]{},[&]{ready.wait();},
+            [&]{started.set_value();go.wait();},[&]{release.set_value();},true);
+        require(t.post_tail_ms>=t.worker_wait_ms,"parallel tail");
+    }
     // Right failure still drains the captured left task, preserving frame lifetime.
     {
         std::promise<void> start;auto ready=start.get_future();std::atomic<bool> drained{false};

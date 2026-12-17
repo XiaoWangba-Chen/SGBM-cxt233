@@ -1,0 +1,7 @@
+{
+ "root":".", "env":"explore/C0.env","exclude":"historical-pairs.csv",
+ "screen":"screen","holdout":"fresh","out":"v26-board-out",
+ "provenance":"independent","optional":["A3","combo","B","comboB"],
+ "min_wait_ms":2.0,
+ "estimates":{"screen":18,"holdout":21,"cv-speed":12}
+}

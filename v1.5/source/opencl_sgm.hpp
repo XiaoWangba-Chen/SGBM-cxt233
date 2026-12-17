@@ -9,7 +9,7 @@ class OpenClSgm {
 public:
  struct SgmEnvPlan {
   int host_opt{},light_events{},profile{},omit_bt_scratch{};
-  int bidir_h{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},want_rmin{},min_wgs_per_cu{6};
+  int bidir_h{},bidir_h_v27{},bidir_h_v28_h5{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},want_rmin{},min_wgs_per_cu{6};
   int mode_d[3]{},wg_d[3]{},sub_d[3]{},wg_bidir{};
   bool sub_v_explicit{false};
   int ai1_bt_vec4{},ai1_block_vec4{},ai1_wta_top4{},ai1_bt_h_fused{},ai1_bt_local8{};
@@ -37,9 +37,17 @@ public:
  ClMetrics run_feature_generation(const uint8_t*,const uint8_t*,int,int,int,
                                  std::vector<uint8_t>&,std::vector<uint8_t>&);
  ClMetrics prepare_device_features(const uint8_t*,const uint8_t*,int,int,int);
- ClMetrics run_with_gpu_features(const uint8_t*,const uint8_t*,int,int,const CustomSgbmConfig&,bool,cv::Mat&,SgmDebug*,SgmDiagnostics*);
+ ClMetrics run_with_gpu_features(const uint8_t*,const uint8_t*,int,int,const CustomSgbmConfig&,bool,cv::Mat&,SgmDebug*,SgmDiagnostics*,PairOutput* = nullptr);
  void debug_read_features(std::vector<uint8_t>&,std::vector<uint8_t>&,int,int,const uint8_t* left=nullptr,const uint8_t* right=nullptr);
  cv::Mat debug_wta(const std::vector<int32_t>&,int,int,int,bool,int,cv::Mat&);
+ struct BidirHDebugOut {
+  std::vector<int16_t> sum, dir0, dir1;
+  std::vector<int32_t> min0, min1;
+  std::string eff_kernel;
+  int flags{}, wg{}, calls{}, dir1_early_returns{};
+  cl_ulong local_mem{}, private_mem{};
+ };
+ BidirHDebugOut debug_bidir_h(const std::vector<int16_t>& cost,int N,int rows_h,int p1,int p2,bool debug,int wg_h0,int prefetch_c,int v27_mode,bool reuse_same_buf=false);
  const std::vector<int16_t>& sum16()const{return host16_;}
  const std::vector<int32_t>& sum32()const{return host32_;}
 private:
@@ -47,6 +55,16 @@ private:
  cl_ulong dev_local_mem_{32768};cl_uint dev_cu_{1};
  KernelResInfo kinfo_wta8_16_{},kinfo_wta16_16_{},kinfo_wta8_32_{},kinfo_grp8_16_{},kinfo_grp16_16_{},kinfo_grp8_32_{};
  cl_event last_sync_event_{};
+ cl_mem segments_{},columns_{};
+ int segment_count_{},column_count_{};
+ cl_kernel slide_h_{},slide_v_{};
+ cl_mem pair_counts_{},right_cost_{},right_sum_{},right_dbgL_{},right_dbgMin_{},right_roll_{},right_min_{},right_out_{},right_halo_{};
+ cl_kernel gather_{},patch_{},control_h_{},control_v_{};
+ ClMetrics right_metrics_{};
+ cl_kernel v2_kernel_{};
+ cl_kernel experimental_kernel(const char* option,const char* name);
+ bool use_v2_{};
+ int fused_calls_{};
  bool track_events_{true},omit_inorder_wait_{false};
  struct BidirArgCache { cl_kernel k{}; cl_mem cost{},sum{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},p1{-1},p2{-1},debug{-1},flags{-1}; } bidir_cache_{};
  struct SubArgCache { cl_kernel k{}; cl_mem cost{},sum{},roll{},rmin{},dbgL{},dbgMin{}; int N{-1},rows_h{-1},dir{-1},start{-1},stop{-1},p1{-1},p2{-1},debug{-1},carry{-1},save_roll{-1},lines{-1},use_rmin{-1},flags{-1}; } sub_cache_{};
@@ -64,6 +82,13 @@ private:
  cl_kernel path16_{},path32_{},pathRed16_{},pathRed32_{},pathWiScalar16_{},pathWiScalar32_{},pathWiVec16_{},pathWiVec32_{};
  cl_kernel pathSub4_16_{},pathSub8_16_{},pathSub16_16_{},pathSub32_16_{},pathSub4_32_{},pathSub8_32_{},pathSub16_32_{},pathSub32_32_{},pathBidirH16_{},pathBidirH32_{};
  cl_kernel transposeCost16_{},transposeCost32_{},pathSub8Coal16_{},pathSub8Coal32_{},pathBidirCoalH16_{},pathBidirCoalH32_{};
+ cl_kernel pathBidirCoalH16_h3_{},pathBidirCoalH16_h12_{},pathBidirCoalH16_h12_dual_{};
+ struct HorizTrace {
+  std::string req_kernel{"none"}, eff_kernel{"none"}, reject_reason{"none"};
+  int flags{-1}, wg{0}, rows_per_wg{0}, first_tile_rows{0}, last_tile_rows{0}, calls{0}, dir1_early_returns{0};
+  int h5_merged_calls{0}, h5_tail_calls{0};
+  cl_ulong local_mem{0}, private_mem{0};
+ } horiz_trace_{}, right_horiz_trace_{};
  cl_kernel pathUdWta8_16_{},pathUdWta16_16_{},pathUdWta8_32_{};
  cl_kernel pathUdGrp8_16_{},pathUdGrp16_16_{},pathUdGrp8_32_{},wtaSlim16_{},wtaSlim32_{};
  cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},cost_t_{},sum_{},rolling_{},rolling_min_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};

@@ -14,6 +14,10 @@ using namespace ace_unav::sensor;
 static std::promise<void>* post_started=nullptr;
 static std::shared_future<void> post_release;
 namespace ace_unav::sensor {
+static bool fail_right_post=false;
+void ai1_before_right_post(){
+ if(fail_right_post){fail_right_post=false;throw std::runtime_error("AI1 injected right post");}
+}
 void ai1_worker_before_take(){}
 void ai1_worker_stopping(){}
 void ai1_before_left_post(){
@@ -62,6 +66,7 @@ int main(int argc,char**argv)try{
      started_ptr=&began_future;release_ptr=&release;
      ai1_fault::on_read_failure=[] {started_ptr->wait();release_ptr->set_value();};
     } // Left final read completed; right final read fails.
+    if(test=="rightpost")fail_right_post=true;
     if(test=="worker")ai1_fault::fail_post=true;
    }
    auto accepted=adapter.submit(pair);require(accepted.accepted()&&accepted.task_scheduled,"submit failed");
@@ -73,6 +78,8 @@ int main(int argc,char**argv)try{
     if(test=="left")require(ai1_fault::injections==1&&ai1_fault::posts==0,"left failed after post submit");
     if(test=="right")require(ai1_fault::injections==1&&(!overlap||(ai1_fault::posts==1&&ai1_fault::post_ends==1)),"right failure missed submitted left post");
     if(test=="worker")require(ai1_fault::posts==1,"worker hook not reached");
+    require(ai1_fault::finishes>=1,"queue drain missing");
+    if(test=="rightpost")require(!fail_right_post && ai1_fault::post_ends==1,"post join failed");
     std::cout<<"fault="<<test<<" posts="<<ai1_fault::posts<<" finishes="<<ai1_fault::finishes<<" failures="<<stats.processing_failures<<'\n';
    }else{
     require(output.frame_sequence==unsigned(frame),"next frame missing");
