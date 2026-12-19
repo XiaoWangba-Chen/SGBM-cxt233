@@ -11,6 +11,9 @@ struct ClMetrics {
  double gather_ms{},patch_ms{};
  double box_h_ms{}, box_v_ms{}, device_copy_ms{};
  double path0_ms{}, path1_ms{}, path2_ms{}, wta_ms{};
+ double all_event_sum_ms{}, kern_event_sum_ms{}, transfer_copy_ms{}, gpu_span_ms{}, gpu_gap_ms{};
+ std::uint64_t profiled_events{}, min_event_start_ns{}, max_event_end_ns{};
+ bool has_event_span{false};
  std::uint64_t device_bytes{}, launches{}, bt_rows{}, horizontal_rows{}, halo_repeat_rows{}, device_copy_bytes{}, device_copies{};
  std::uint64_t h2d_bytes{}, d2h_bytes{}; int reads{}, waits{}, writes{};
  bool events_profiled{false}, bt_scratch_allocated{true}, fast_queue_active{false};

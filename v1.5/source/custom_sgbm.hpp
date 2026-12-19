@@ -93,6 +93,7 @@ class CustomSgbm {
         std::vector<int> row_argmin_;
         detail::StateBuffer<std::int16_t> ring16_;
         detail::StateBuffer<std::int16_t> previous16_, current16_, horizontal16_, cost16_, sum16_;
+        detail::StateBuffer<std::uint8_t> raw8_;
         detail::StateBuffer<std::int32_t> ring_, vertical_, sum_, previous_, current_, horizontal_,
             raw_;
         detail::SpeckleWorkspace speckle_;

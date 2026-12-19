@@ -155,6 +155,11 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
           config_.uniqueness_ratio <= 100 && config_.speckle_range <= 256 &&
           (!config_.custom_neon || CustomSgbm::neon_available()))) &&
         config_.custom_parallel >= 0 && config_.custom_parallel <= 2 &&
+        (!config_.opencv_parallel || (config_.backend == StereoDepthBackend::OpenCvSgbm &&
+          config_.custom_parallel == 1)) &&
+        config_.custom_split >= 0 && config_.custom_split <= 2 &&
+        (!config_.custom_split || (config_.backend == StereoDepthBackend::CustomSgbm &&
+          config_.custom_kernel == 7 && config_.custom_parallel == 1 && config_.custom_paths == 3)) &&
         calibration_validation.ok() &&
         calibration_.version <= std::numeric_limits<std::uint32_t>::max() &&
         calibration_.camera0.image_width <=
@@ -266,6 +271,8 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
             custom.speckle_range = config_.speckle_range;
             custom.paths = config_.custom_paths;
             custom.kernel = config_.custom_kernel==1 ? SgmKernel::Avx2 : config_.custom_kernel==2 ? SgmKernel::OpenClBt : config_.custom_kernel==3 ? SgmKernel::OpenClBlock : config_.custom_kernel==4 ? SgmKernel::OpenClSgm : config_.custom_kernel==7 ? SgmKernel::OpenClSgmStreaming : config_.custom_kernel==6 ? SgmKernel::OpenClSgmWtaGpuFeatures : config_.custom_kernel==5 ? SgmKernel::OpenClSgmWta : config_.custom_neon ? SgmKernel::Neon : SgmKernel::Scalar;
+            if (!config_.custom_split && config_.custom_kernel >= 4 && config_.custom_parallel)
+                throw std::invalid_argument("V1.4 OpenCL workspace requires serial left/right execution");
             const char* overlap_env=std::getenv("V24_CPU_GPU_OVERLAP");
             implementation_->overlap=overlap_env && std::string(overlap_env)=="1";
             implementation_->speckle_opt=detail::speckle_optimized();
@@ -273,19 +280,33 @@ bool StereoDepthAdapter::configure(uav_nav::framework::ComponentContext &context
                 throw std::invalid_argument("V24 overlap requires shared serial GPU streaming backend");
             if(DualOptions{}.paired() && !implementation_->overlap)
                 throw std::invalid_argument("pair requires V24_CPU_GPU_OVERLAP=1");
-            custom.defer_speckle=implementation_->overlap;
+            if (config_.custom_split && (implementation_->overlap || DualOptions{}.paired() || DualOptions{}.v2))
+                throw std::invalid_argument("split requires independent single-direction GPU matching");
+            custom.defer_speckle=implementation_->overlap || config_.custom_split;
             if(implementation_->overlap) implementation_->post_worker=std::make_unique<FixedWorker>();
             custom.share_opencl_workspace=SGM_V14_SHARE_WORKSPACE!=0;
             custom.streaming_tile=config_.custom_stream_tile;
             custom.streaming_ring=config_.custom_stream_ring;
             custom.profile_cpu_stages=config_.profile_stages;
             custom.cl_sgm_wg=config_.cl_sgm_wg;custom.cl_sgm_tile=config_.cl_sgm_tile;custom.cl_wta_layout=config_.cl_wta_layout;custom.cl_tile=config_.cl_tile;custom.cl_layout=config_.cl_layout;custom.cl_work_group=config_.cl_work_group;custom.cl_prefetch=config_.cl_prefetch;custom.cl_compact=config_.cl_compact;
-            std::cerr<<"actual_custom_kernel="<<int(custom.kernel)<<" avx2_cpu="<<(custom.kernel==SgmKernel::Avx2)<<"\n";
-            if(SGM_V14_SHARE_WORKSPACE){implementation_->shared_opencl=std::make_unique<CustomSgbm>(custom);implementation_->custom_left.reset();implementation_->custom_right.reset();}
+            if (!config_.custom_split) std::cerr<<"actual_custom_kernel="<<int(custom.kernel)<<" avx2_cpu="<<(custom.kernel==SgmKernel::Avx2)<<"\n";
+            if (config_.custom_split) {
+                auto left = custom, right = custom;
+                right.minimum_disparity = -config_.minimum_disparity - config_.number_of_disparities;
+                auto cpu = config_.custom_neon ? SgmKernel::Neon : SgmKernel::Avx2;
+                (config_.custom_split == 1 ? right : left).kernel = cpu;
+                left.share_opencl_workspace = right.share_opencl_workspace = false;
+                implementation_->custom_left = std::make_unique<CustomSgbm>(left);
+                implementation_->custom_right = std::make_unique<CustomSgbm>(right);
+                implementation_->right_workspace = std::make_unique<detail::SpeckleWorkspace>();
+                std::cerr << "split_dispatch left_kernel=" << int(left.kernel)
+                          << " right_kernel=" << int(right.kernel) << " separate_workspaces=1\n";
+            } else if(SGM_V14_SHARE_WORKSPACE && (!config_.custom_parallel || config_.custom_kernel >= 2)){implementation_->shared_opencl=std::make_unique<CustomSgbm>(custom);implementation_->custom_left.reset();implementation_->custom_right.reset();}
             else {implementation_->custom_left = std::make_unique<CustomSgbm>(custom);custom.minimum_disparity = -config_.minimum_disparity - config_.number_of_disparities;implementation_->custom_right = std::make_unique<CustomSgbm>(custom);}
         }
-        if(config_.backend==StereoDepthBackend::CustomSgbm&&config_.custom_kernel>=4&&config_.custom_parallel!=0){throw std::invalid_argument("V1.4 OpenCL workspace requires serial left/right execution");}
-        if (config_.backend == StereoDepthBackend::CustomSgbm && config_.custom_parallel) {
+
+        if ((config_.backend == StereoDepthBackend::CustomSgbm && config_.custom_parallel) ||
+            config_.opencv_parallel) {
             implementation_->right_worker = std::make_unique<FixedWorker>();
             if (config_.custom_parallel == 2)
                 implementation_->left_worker = std::make_unique<FixedWorker>();
@@ -459,18 +480,76 @@ void StereoDepthAdapter::process_pending() {
         profile.remap_ms = ms(started);
         const auto pair_start = ProfileClock::now();
         if (config_.backend == StereoDepthBackend::OpenCvSgbm) {
-            auto t = ProfileClock::now();
-            implementation_->matcher->compute(rectified0, rectified1, disparity_fixed);
-            profile.left_ms = ms(t); t = ProfileClock::now();
-            implementation_->right_matcher->compute(rectified1, rectified0, right_disparity_fixed);
-            profile.right_ms = ms(t);
+            ProfileClock::time_point left_begin, left_end, right_begin, right_end;
+            auto left = [&] {
+                left_begin = ProfileClock::now();
+                implementation_->matcher->compute(rectified0, rectified1, disparity_fixed);
+                left_end = ProfileClock::now();
+                profile.left_ms = ms(left_begin);
+            };
+            auto right = [&] {
+                right_begin = ProfileClock::now();
+                implementation_->right_matcher->compute(rectified1, rectified0, right_disparity_fixed);
+                right_end = ProfileClock::now();
+                profile.right_ms = ms(right_begin);
+            };
+            run_pair(implementation_->right_worker.get(), nullptr, left, right);
+            if (config_.opencv_parallel)
+                profile.match_overlap_ms = std::max(0., std::chrono::duration<double, std::milli>(
+                    std::min(left_end, right_end) - std::max(left_begin, right_begin)).count());
+        } else if (config_.custom_split) {
+            // Each matcher owns its state. The scheduler thread submits OpenCL work,
+            // while the persistent CPU worker computes the opposite disparity.
+            ProfileClock::time_point left_begin, left_end, right_begin, right_end;
+            auto left = [&] {
+                left_begin = ProfileClock::now();
+                implementation_->custom_left->compute(rectified0, rectified1, disparity_fixed, &profile.left);
+                left_end = ProfileClock::now();
+                profile.left_ms = ms(left_begin);
+            };
+            auto right = [&] {
+                right_begin = ProfileClock::now();
+                implementation_->custom_right->compute(rectified1, rectified0, right_disparity_fixed, &profile.right);
+                right_end = ProfileClock::now();
+                profile.right_ms = ms(right_begin);
+            };
+            if (config_.custom_split == 1)
+                run_pair(implementation_->right_worker.get(), nullptr, left, right);
+            else
+                run_pair(implementation_->right_worker.get(), nullptr, right, left);
+            const auto match_end = ProfileClock::now();
+            profile.match_overlap_ms = std::max(0., std::chrono::duration<double, std::milli>(
+                std::min(left_end, right_end) - std::max(left_begin, right_begin)).count());
+            const auto gpu_end = config_.custom_split == 1 ? left_end : right_end;
+            profile.worker_wait_ms = std::chrono::duration<double, std::milli>(match_end - gpu_end).count();
+
+            // Neither speckle pass starts until both raw Q4 maps are ready.
+            const auto post_begin = ProfileClock::now();
+            auto post = [&](cv::Mat& disparity, int min_d, SgmTiming& timing,
+                            detail::SpeckleWorkspace& workspace) {
+                const auto begin = ProfileClock::now();
+                workspace.prepare(disparity.total(), implementation_->speckle_opt);
+                workspace.apply(disparity, short((min_d - 1) * 16),
+                                config_.speckle_window_size, config_.speckle_range,
+                                implementation_->speckle_opt);
+                timing.speckle_ms = ms(begin);
+            };
+            run_pair(implementation_->right_worker.get(), nullptr,
+                [&] { post(disparity_fixed, config_.minimum_disparity, profile.left,
+                           implementation_->post_workspace); },
+                [&] { post(right_disparity_fixed, -config_.minimum_disparity-config_.number_of_disparities,
+                           profile.right, *implementation_->right_workspace); });
+            profile.post_tail_ms = ms(post_begin);
+            profile.speckle_workspace_bytes = implementation_->post_workspace.bytes() +
+                                               implementation_->right_workspace->bytes();
         } else {
-            if ((SGM_OPT_SHARED_FEATURES || SGM_V14_SHARE_WORKSPACE) && config_.custom_kernel != 6 && config_.custom_kernel != 7) {
+            if ((SGM_OPT_SHARED_FEATURES || implementation_->shared_opencl) && config_.custom_kernel != 6 && config_.custom_kernel != 7) {
                 implementation_->custom_features_left.prepare(rectified0, 63);
                 implementation_->custom_features_right.prepare(rectified1, 63);
             }
+            ProfileClock::time_point left_begin, left_end, right_begin, right_end;
             auto left = [&] {
-                const auto t = ProfileClock::now();
+                const auto t = left_begin = ProfileClock::now();
                 auto *timing = &profile.left;
                 if(implementation_->shared_opencl){implementation_->shared_opencl->mutable_config_for_experiment().minimum_disparity=config_.minimum_disparity;implementation_->shared_opencl->mutable_config_for_experiment().gpu_feature_frame_token=pair->frame_sequence;if(config_.custom_kernel>=6){SgmDebug d;implementation_->shared_opencl->compute(rectified0,rectified1,disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}else implementation_->shared_opencl->compute_prepared(implementation_->custom_features_left,implementation_->custom_features_right,disparity_fixed,timing);}
                 else
@@ -480,10 +559,11 @@ void StereoDepthAdapter::process_pending() {
                         implementation_->custom_features_left, implementation_->custom_features_right,
                         disparity_fixed, timing);
                 else implementation_->custom_left->compute(rectified0, rectified1, disparity_fixed, timing);
+                left_end = ProfileClock::now();
                 profile.left_ms = ms(t);
             };
             auto right = [&] {
-                const auto t = ProfileClock::now();
+                const auto t = right_begin = ProfileClock::now();
                 auto *timing = &profile.right;
                 if(implementation_->shared_opencl){implementation_->shared_opencl->mutable_config_for_experiment().minimum_disparity=-config_.minimum_disparity-config_.number_of_disparities;implementation_->shared_opencl->mutable_config_for_experiment().gpu_feature_frame_token=pair->frame_sequence;if(config_.custom_kernel>=6){SgmDebug d;implementation_->shared_opencl->compute(rectified1,rectified0,right_disparity_fixed,timing,std::getenv("SGBM_FEATURE_DEBUG")?&d:nullptr);}else implementation_->shared_opencl->compute_prepared(implementation_->custom_features_right,implementation_->custom_features_left,right_disparity_fixed,timing);}
                 else
@@ -493,6 +573,7 @@ void StereoDepthAdapter::process_pending() {
                         implementation_->custom_features_right, implementation_->custom_features_left,
                         right_disparity_fixed, timing);
                 else implementation_->custom_right->compute(rectified1, rectified0, right_disparity_fixed, timing);
+                right_end = ProfileClock::now();
                 profile.right_ms = ms(t);
             };
             if(implementation_->overlap) {
@@ -567,11 +648,21 @@ void StereoDepthAdapter::process_pending() {
             }
             else if(implementation_->shared_opencl){left();right();}
 
-            else run_pair(implementation_->right_worker.get(), implementation_->left_worker.get(), left, right);
+            else {
+                run_pair(implementation_->right_worker.get(), implementation_->left_worker.get(), left, right);
+                profile.match_overlap_ms = std::max(0., std::chrono::duration<double, std::milli>(
+                    std::min(left_end, right_end) - std::max(left_begin, right_begin)).count());
+            }
         }
         if(implementation_->shared_opencl) {
             profile.cpu_workspace_bytes=implementation_->shared_opencl->workspace_bytes();
             if(!implementation_->overlap) profile.speckle_workspace_bytes=implementation_->shared_opencl->speckle_workspace_bytes();
+        } else if (implementation_->custom_left && implementation_->custom_right) {
+            profile.cpu_workspace_bytes = implementation_->custom_left->workspace_bytes() +
+                                          implementation_->custom_right->workspace_bytes();
+            if (!config_.custom_split)
+                profile.speckle_workspace_bytes = implementation_->custom_left->speckle_workspace_bytes() +
+                                                  implementation_->custom_right->speckle_workspace_bytes();
         }
         profile.pair_ms = ms(pair_start);
         if (config_.retain_debug_images) {

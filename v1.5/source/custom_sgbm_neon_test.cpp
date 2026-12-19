@@ -133,6 +133,18 @@ int main() {
                     std::puts("byte BT tail overwrite");
                     return 1;
                 }
+            std::vector<std::uint8_t> got_u8(D, 0xFF);
+            int end_u8 = ace_unav::sensor::detail::neon_bt8_row_u8(got_u8.data(), byte_planes, first, D);
+            for (int d = 0; d < end_u8; ++d)
+                if (int(got_u8[d]) != got[d]) {
+                    std::printf("compact u8 BT mismatch D=%d d=%d got=%u exp=%d\n", D, d, got_u8[d], got[d]);
+                    return 1;
+                }
+            for (int d = end_u8; d < D; ++d)
+                if (got_u8[d] != 0xFF) {
+                    std::puts("compact u8 BT tail overwrite");
+                    return 1;
+                }
             for (int pattern = 0; pattern < 4; ++pattern) {
                 std::vector<std::int16_t> values(D);
                 for (auto &v : values)
@@ -216,8 +228,90 @@ int main() {
             }
             ++cases;
         }
+    // N4 C1 boundary & narrow-limit stress cases: d=0/D-1 extremes, max narrow bounds, odd/even D.
+    for (int D : {2, 3, 7, 8, 9, 15, 16, 17, 127, 128, 129, 255, 256}) {
+        for (bool first : {false, true}) {
+            const int cmax = 4725, p1 = 200, p2 = 800;
+            std::vector<std::int16_t> c16(D), p16(D), s16(D, 300), o16(D);
+            for (int pattern = 0; pattern < 4; ++pattern) {
+                for (int d = 0; d < D; ++d) {
+                    if (pattern == 0) { c16[d] = cmax; p16[d] = cmax + p2; }
+                    else if (pattern == 1) { c16[d] = 0; p16[d] = (d == 0 || d == D - 1) ? 0 : cmax + p2; }
+                    else if (pattern == 2) { c16[d] = (d % 2) ? cmax : 0; p16[d] = (d == 1 || d == D - 2) ? 0 : cmax + p2; }
+                    else { c16[d] = (d * 37) % (cmax + 1); p16[d] = (d * 53) % (cmax + p2 + 1); }
+                }
+                int m16 = *std::min_element(p16.begin(), p16.end());
+                std::fill(s16.begin(), s16.end(), 300);
+                int minimum = ace_unav::sensor::detail::path_step(
+                    c16.data(), p16.data(), o16.data(), s16.data(), D, p1, p2, true, m16, first);
+                int expected_min = INT32_MAX;
+                for (int d = 0; d < D; ++d) {
+                    int v = std::min(int(p16[d]), m16 + p2);
+                    if (d) v = std::min(v, int(p16[d - 1]) + p1);
+                    if (d + 1 < D) v = std::min(v, int(p16[d + 1]) + p1);
+                    v += c16[d] - m16;
+                    expected_min = std::min(expected_min, v);
+                    if (o16[d] != v || s16[d] != (SGM_OPT_FUSE ? (first ? v : 300 + v) : 300)) {
+                        std::printf("C1 stress path16 mismatch D=%d pat=%d d=%d\n", D, pattern, d);
+                        return 1;
+                    }
+                }
+                if (SGM_OPT_CACHE_MIN && minimum != expected_min) {
+                    std::printf("C1 stress min16 mismatch D=%d pat=%d\n", D, pattern);
+                    return 1;
+                }
+                if (SGM_NEON_FINAL_ARGMIN && SGM_NEON_PATH_SLIDE && SGM_OPT_FUSE && D >= 8 && D <= 256) {
+                    std::vector<std::int16_t> s16_c2(D, 300), o16_c2(D);
+                    if (pattern == 2) {
+                        for (int d = 0; d < D; ++d) s16_c2[d] = std::int16_t(1000 + ((d % 8 == 0) ? 0 : 10));
+                    } else if (pattern == 3) {
+                        std::fill(s16_c2.begin(), s16_c2.end(), std::int16_t(15000));
+                    }
+                    int argkey = -1;
+                    int min_c2 = ace_unav::sensor::detail::path_step(
+                        c16.data(), p16.data(), o16_c2.data(), s16_c2.data(), D, p1, p2, true, m16, first, &argkey);
+                    auto ref_arg = ace_unav::sensor::detail::argmin(s16_c2.data(), D, false);
+                    int exp_key = ref_arg.first * 256 + ref_arg.second;
+                    if (min_c2 != minimum || o16_c2 != o16 || argkey != exp_key) {
+                        std::printf("C2 fused argmin mismatch D=%d pat=%d got=(%d,%d) exp=(%d,%d)\n",
+                                    D, pattern, argkey >> 8, argkey & 255, ref_arg.first, ref_arg.second);
+                        return 1;
+                    }
+                    ++cases;
+                }
+                ++cases;
+            }
+        }
+    }
+    // N6 C3 BT upper bound (2*63 + 63 = 189 <= 255) & cross-vector tail check.
+    for (int D : {2, 3, 7, 8, 9, 15, 16, 17, 31, 32, 33, 127, 128, 129, 255, 256}) {
+        std::array<std::vector<std::uint8_t>, 6> bytes;
+        const std::uint8_t *byte_planes[6];
+        // Intensity: a=0 (low=0, high=0), b=255 (bl=255, bh=255) -> dist=255 -> 255/4=63.
+        // Gradient: a=0 (low=0, high=0), b=126 (bl=126, bh=126) -> dist=126. Total = 189.
+        const int first_max[6] = {0, 0, 0, 0, 0, 0};
+        for (int k = 0; k < 6; ++k) {
+            bytes[k].assign(D, k < 3 ? 255 : 126);
+            byte_planes[k] = bytes[k].data();
+        }
+        std::vector<std::uint8_t> got_u8(D, 0xEE);
+        int end_u8 = ace_unav::sensor::detail::neon_bt8_row_u8(got_u8.data(), byte_planes, first_max, D);
+        for (int d = 0; d < end_u8; ++d) {
+            if (got_u8[d] != 189) {
+                std::printf("C3 max BT mismatch D=%d d=%d got=%u exp=189\n", D, d, got_u8[d]);
+                return 1;
+            }
+        }
+        for (int d = end_u8; d < D; ++d) {
+            if (got_u8[d] != 0xEE) {
+                std::puts("C3 max BT tail overwrite");
+                return 1;
+            }
+        }
+        ++cases;
+    }
     std::printf("PASS %d AArch64 NEON BT/path/argmin/competitor/fused-state fixed-point kernel "
-                "cases; not a device performance "
+                "cases (path_slide=%d final_argmin=%d raw8_window=%d); not a device performance "
                 "measurement\n",
-                cases);
+                cases, SGM_NEON_PATH_SLIDE, SGM_NEON_FINAL_ARGMIN, SGM_NEON_RAW8_WINDOW);
 }

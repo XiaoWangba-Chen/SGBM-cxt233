@@ -74,14 +74,18 @@ int main(int argc, char **argv) try {
     ace_unav::sensor::StereoDepthAdapterConfig config;
     config.number_of_disparities = std::stoi(argv[6]);
     const std::string backend = argv[7];
-    if (backend != "opencv" && backend != "scalar" && backend != "neon" && backend != "avx2" && backend != "clbt" && backend != "clblock" && backend != "clsgm" && backend != "clsgm_wta" && backend != "gpu_features" && backend != "gpu_stream") return 2;
-    config.backend = backend == "opencv" ? ace_unav::sensor::StereoDepthBackend::OpenCvSgbm : ace_unav::sensor::StereoDepthBackend::CustomSgbm;
+    config.opencv_parallel = backend == "opencv_pair";
+    const bool split_a = backend == "split_a_neon" || backend == "split_a_avx2";
+    const bool split_b = backend == "split_b_neon" || backend == "split_b_avx2";
+    config.custom_split = split_a ? 1 : split_b ? 2 : 0;
+    if (!config.custom_split && !config.opencv_parallel && backend != "opencv" && backend != "scalar" && backend != "neon" && backend != "avx2" && backend != "clbt" && backend != "clblock" && backend != "clsgm" && backend != "clsgm_wta" && backend != "gpu_features" && backend != "gpu_stream") return 2;
+    config.backend = (backend == "opencv" || config.opencv_parallel) ? ace_unav::sensor::StereoDepthBackend::OpenCvSgbm : ace_unav::sensor::StereoDepthBackend::CustomSgbm;
     config.custom_paths = std::stoi(argv[8]);
-    config.custom_neon = backend == "neon";
+    config.custom_neon = backend == "neon" || backend == "split_a_neon" || backend == "split_b_neon";
     const ace_unav::sensor::DualOptions dual;
     if((dual.paired() || dual.v2) && backend!="gpu_stream")
         throw std::invalid_argument("dual experiments require gpu_stream");
-    config.custom_kernel=backend=="avx2"?1:backend=="clbt"?2:backend=="clblock"?3:backend=="clsgm"?4:backend=="clsgm_wta"?5:backend=="gpu_features"?6:backend=="gpu_stream"?7:0;
+    config.custom_kernel=config.custom_split?7:backend=="avx2"?1:backend=="clbt"?2:backend=="clblock"?3:backend=="clsgm"?4:backend=="clsgm_wta"?5:backend=="gpu_features"?6:backend=="gpu_stream"?7:0;
     if(auto*p=std::getenv("SGBM_STREAM_TILE"))config.custom_stream_tile=std::stoi(p);
     config.custom_stream_ring=std::getenv("SGBM_STREAM_RING")&&std::string(std::getenv("SGBM_STREAM_RING"))!="0";
     if(auto*p=std::getenv("SGBM_CL_TILE"))config.cl_tile=std::stoi(p);
@@ -107,7 +111,7 @@ int main(int argc, char **argv) try {
     std::cerr << std::setprecision(12) << "parallel=" << config.custom_parallel
               << " kernel=" << backend << " neon_available=" << ace_unav::sensor::CustomSgbm::neon_available()
               << " avx2_available=" << ace_unav::sensor::CustomSgbm::avx2_available()
-              << " profile=" << config.profile_stages << " K=" << config.block_size
+              << " split=" << config.custom_split << " profile=" << config.profile_stages << " K=" << config.block_size
               << " speckle_size=" << config.speckle_window_size << " speckle_range=" << config.speckle_range
               << " LR=" << config.left_right_max_difference_px << " sample_step=" << config.sample_step << '\n';
     if (std::getenv("SGBM_BUILD_INFO")) std::cerr << cv::getBuildInformation() << '\n';
@@ -124,7 +128,9 @@ int main(int argc, char **argv) try {
         for (auto stage : {"prep", "bt", "window", "aggregate", "select", "speckle", "convert"})
             std::cout << ',' << side << '_' << stage << "_ms";
     for(auto side:{"left","right"})for(auto field:{"gather_ms","patch_ms","h2d","feature_gpu","bt_gpu","block_gpu","bt_block_fused","d2h","device_copy_ms","wait","enqueue","h2d_bytes","d2h_bytes","reads","waits","path0","path1","path2","wta_gpu","device_bytes","launches","writes","box_h","box_v","bt_rows","horizontal_rows","halo_repeat_rows","device_copy_bytes","device_copies","events_profiled","bt_scratch_allocated","fast_queue_active","active_fmode","active_fuse_sub_wg","active_bt_fusion_x","active_slide_y","active_wta_coop","active_bidir_h","active_mode_h0","active_mode_h1","active_mode_v","active_ring"})std::cout<<','<<side<<'_'<<field;
-    std::cout << ",voluntary_cs,involuntary_cs,worker_wait_ms,host_overlap_ms,post_overlap_ms,post_tail_ms,cpu_workspace_bytes,speckle_workspace_bytes\n";
+    std::cout << ",voluntary_cs,involuntary_cs,worker_wait_ms,host_overlap_ms,post_overlap_ms,post_tail_ms,cpu_workspace_bytes,speckle_workspace_bytes,match_overlap_ms";
+    for(auto side:{"left","right"})for(auto field:{"all_event_sum_ms","kern_event_sum_ms","transfer_copy_ms","gpu_span_ms","gpu_gap_ms","profiled_events"})std::cout<<','<<side<<'_'<<field;
+    std::cout << '\n';
     const char* fixed_env=std::getenv("SGBM_FIXED_FPS");const double fixed_fps=fixed_env?std::stod(fixed_env):0.0;
     if(fixed_fps<0||fixed_fps>120)return 2;
     const auto feed_start=Clock::now();std::uint64_t submitted_inputs=0,dropped_inputs=0,completed_inputs=0;
@@ -153,7 +159,9 @@ int main(int argc, char **argv) try {
             for (const auto &t : {p.left, p.right})
                 std::cout << ',' << t.preprocess_ms << ',' << t.bt_ms << ',' << t.window_ms << ',' << t.aggregate_ms << ',' << t.select_ms << ',' << t.speckle_ms << ',' << t.convert_ms;
             for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.gather_ms<<','<<g.patch_ms<<','<<g.h2d_ms<<','<<g.feature_ms<<','<<g.bt_ms<<','<<g.block_ms<<','<<g.bt_block_fused_ms<<','<<g.d2h_ms<<','<<g.device_copy_ms<<','<<g.wait_ms<<','<<g.enqueue_ms<<','<<g.h2d_bytes<<','<<g.d2h_bytes<<','<<g.reads<<','<<g.waits<<','<<g.path0_ms<<','<<g.path1_ms<<','<<g.path2_ms<<','<<g.wta_ms<<','<<g.device_bytes<<','<<g.launches<<','<<g.writes<<','<<g.box_h_ms<<','<<g.box_v_ms<<','<<g.bt_rows<<','<<g.horizontal_rows<<','<<g.halo_repeat_rows<<','<<g.device_copy_bytes<<','<<g.device_copies<<','<<int(g.events_profiled)<<','<<int(g.bt_scratch_allocated)<<','<<int(g.fast_queue_active)<<','<<g.active_fmode<<','<<g.active_fuse_sub_wg<<','<<g.active_bt_fusion_x<<','<<g.active_slide_y<<','<<g.active_wta_coop<<','<<g.active_bidir_h<<','<<g.active_mode_h0<<','<<g.active_mode_h1<<','<<g.active_mode_v<<','<<g.active_ring;}
-            std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << ',' << p.worker_wait_ms << ',' << p.host_overlap_ms << ',' << p.post_overlap_ms << ',' << p.post_tail_ms << ',' << p.cpu_workspace_bytes << ',' << p.speckle_workspace_bytes << '\n';
+            std::cout << ',' << after.ru_nvcsw-before.ru_nvcsw << ',' << after.ru_nivcsw-before.ru_nivcsw << ',' << p.worker_wait_ms << ',' << p.host_overlap_ms << ',' << p.post_overlap_ms << ',' << p.post_tail_ms << ',' << p.cpu_workspace_bytes << ',' << p.speckle_workspace_bytes << ',' << p.match_overlap_ms;
+            for(const auto&t:{p.left,p.right}){const auto&g=t.gpu;std::cout<<','<<g.all_event_sum_ms<<','<<g.kern_event_sum_ms<<','<<g.transfer_copy_ms<<','<<g.gpu_span_ms<<','<<g.gpu_gap_ms<<','<<g.profiled_events;}
+            std::cout << '\n';
         }
         if(q4dir){
             // Exact ordered depth coordinates plus LR counters; after timed work.

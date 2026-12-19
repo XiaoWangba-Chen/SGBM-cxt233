@@ -94,3 +94,28 @@
 #ifndef SGM_NEON_WINDOW
 #define SGM_NEON_WINDOW 0
 #endif
+
+#ifndef SGM_NEON_NARROW_WINDOW
+#define SGM_NEON_NARROW_WINDOW 0
+#endif
+
+// N4 total-compute experiments; all remain opt-in (default OFF).
+#ifndef SGM_NEON_PATH_SLIDE
+#define SGM_NEON_PATH_SLIDE 0
+#endif
+#ifndef SGM_CL_UD_NEIGHBOR_LOCAL
+#define SGM_CL_UD_NEIGHBOR_LOCAL 0
+#endif
+
+// N5 total-compute experiments; all remain opt-in (default OFF).
+#ifndef SGM_NEON_FINAL_ARGMIN
+#define SGM_NEON_FINAL_ARGMIN 0
+#endif
+#ifndef SGM_CL_BOX_V_VEC4
+#define SGM_CL_BOX_V_VEC4 0
+#endif
+
+// N6 CPU total-compute experiments; all remain opt-in (default OFF).
+#ifndef SGM_NEON_RAW8_WINDOW
+#define SGM_NEON_RAW8_WINDOW 0
+#endif

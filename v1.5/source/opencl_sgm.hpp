@@ -9,11 +9,11 @@ class OpenClSgm {
 public:
  struct SgmEnvPlan {
   int host_opt{},light_events{},profile{},omit_bt_scratch{};
-  int bidir_h{},bidir_h_v27{},bidir_h_v28_h5{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},want_rmin{},min_wgs_per_cu{6};
+  int bidir_h{},bidir_h_v27{},bidir_h_v28_h5{},coal_cfg{},prefetch_c{},exp_trans_c{},fuse_wta{},ud_neighbor_local{},want_rmin{},min_wgs_per_cu{6};
   int mode_d[3]{},wg_d[3]{},sub_d[3]{},wg_bidir{};
   bool sub_v_explicit{false};
   int ai1_bt_vec4{},ai1_block_vec4{},ai1_wta_top4{},ai1_bt_h_fused{},ai1_bt_local8{};
-  int ai1_bt_reg_x{1},ai1_slide_x{1},ai1_slide_y{1},ai1_wta_coop{0};
+  int ai1_bt_reg_x{1},ai1_slide_x{1},ai1_slide_y{1},ai1_wta_coop{0},box_v_vec4{0};
  };
  struct KernelResInfo {
   size_t max_wg{256},pref_multiple{8};
@@ -53,7 +53,7 @@ public:
 private:
  std::shared_ptr<OpenClRuntime> runtime_;cl_device_id device_{};cl_context ctx_{};cl_command_queue queue_{},queue_fast_{},active_q_{};cl_program program_{};
  cl_ulong dev_local_mem_{32768};cl_uint dev_cu_{1};
- KernelResInfo kinfo_wta8_16_{},kinfo_wta16_16_{},kinfo_wta8_32_{},kinfo_grp8_16_{},kinfo_grp16_16_{},kinfo_grp8_32_{};
+ KernelResInfo kinfo_wta8_16_{},kinfo_wta8_16_n_{},kinfo_wta16_16_{},kinfo_wta8_32_{},kinfo_grp8_16_{},kinfo_grp16_16_{},kinfo_grp8_32_{};
  cl_event last_sync_event_{};
  cl_mem segments_{},columns_{};
  int segment_count_{},column_count_{};
@@ -74,7 +74,7 @@ private:
  // AI1 BT / Block / standalone WTA kernels + baseline kernels
  cl_kernel bt_{},btVec4_{},btHfused_{},btHlocal_{},btHregister_{};
  cl_kernel bh_{},bhVec4_{},bhStream_{},bhStreamVec4_{},bhStreamSlide_{};
- cl_kernel bv_{},bvStreamSlide_{};
+ cl_kernel bv_{},bvStreamSlide_{},bvStreamSlideVec4_{};
  cl_kernel feature_center_{},feature_bounds_{};
  cl_kernel wta16_{},wta32_{},wtaTop4_16_{},wtaTop4_32_{};
  cl_kernel wtaTile16_{},wtaTile32_{},wtaTileTop4_16_{},wtaTileTop4_32_{},wtaTileCoop16_{},wtaTileCoop32_{};
@@ -89,7 +89,7 @@ private:
   int h5_merged_calls{0}, h5_tail_calls{0};
   cl_ulong local_mem{0}, private_mem{0};
  } horiz_trace_{}, right_horiz_trace_{};
- cl_kernel pathUdWta8_16_{},pathUdWta16_16_{},pathUdWta8_32_{};
+ cl_kernel pathUdWta8_16_{},pathUdWta8_16_n_{},pathUdWta16_16_{},pathUdWta8_32_{};
  cl_kernel pathUdGrp8_16_{},pathUdGrp16_16_{},pathUdGrp8_32_{},wtaSlim16_{},wtaSlim32_{};
  cl_mem a_{},b_{},feature_a_{},feature_b_{},bt_scratch_{},raw_{},horizontal_{},cost_{},cost_t_{},sum_{},rolling_{},rolling_min_{},haloRing_{},out_{},dbgL_{},dbgMin_{},dbgWta_{};
  std::vector<int16_t>host16_;std::vector<int32_t>host32_;

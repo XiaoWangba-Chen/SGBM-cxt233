@@ -1,0 +1,151 @@
+--- a/v1.5/source/custom_sgbm.cpp
++++ b/v1.5/source/custom_sgbm.cpp
+@@ -43,7 +43,7 @@
+     (void)avx;
+ #endif
+     int d = 0;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     if constexpr (sizeof(R) == 4)
+         if ((SGM_OPT_WINDOW || SGM_NEON_WINDOW) && neon)
+             for (; d + 4 <= count; d += 4) {
+@@ -70,7 +70,7 @@
+                           std::int16_t *__restrict ring, int *__restrict horizontal,
+                           const int *left, const int *right, int count) {
+     int d = 0;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     for (; d + 8 <= count; d += 8) {
+         const auto h0 = vld1q_s32(horizontal + d);
+         const auto h1 = vld1q_s32(horizontal + d + 4);
+@@ -95,7 +95,7 @@
+                              std::int16_t *__restrict horizontal,
+                              const std::uint8_t *left, const std::uint8_t *right, int count) {
+     int d = 0;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     for (; d + 16 <= count; d += 16) {
+         const auto h0 = vld1q_s16(horizontal + d);
+         const auto h1 = vld1q_s16(horizontal + d + 8);
+@@ -363,7 +363,7 @@
+     cap_ = cap;
+ }
+ bool CustomSgbm::neon_available() noexcept {
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     return true;
+ #else
+     return false;
+@@ -588,7 +588,7 @@
+                     std::uint8_t *__restrict dst = raw8_.data() + std::size_t(x - x0) * D;
+                     std::size_t ai = std::size_t(y) * W + x, bi = std::size_t(y) * W + W - 1 - x + minD;
+                     int d = 0;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+                     const int first[6] = {source[ai],
+                                           source[pixels + ai],
+                                           source[2 * pixels + ai],
+@@ -654,7 +654,7 @@
+             int *__restrict dst = raw_.data() + std::size_t(x) * D;
+             std::size_t ai = std::size_t(y) * W + x, bi = std::size_t(y) * W + W - 1 - x + minD;
+             int d = 0;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+             if (neon) {
+                 const int first[6] = {source[ai],
+                                       source[pixels + ai],
+--- a/v1.5/source/custom_sgbm_neon.hpp
++++ b/v1.5/source/custom_sgbm_neon.hpp
+@@ -1,7 +1,7 @@
+ #pragma once
+ #include "custom_sgbm_options.hpp"
+-#if defined(__aarch64__)
+-#include <arm_neon.h>
++#if defined(SGM_DESKTOP_SIMDE)
++#include <simde/arm/neon.h>
+ #include <cstdint>
+ namespace ace_unav::sensor::detail {
+ // Fixed-point vector interiors only. Callers handle boundaries and scalar tails.
+--- a/v1.5/source/custom_sgbm_select.hpp
++++ b/v1.5/source/custom_sgbm_select.hpp
+@@ -4,14 +4,14 @@
+ #include <cstdint>
+ #include <limits>
+ #include <utility>
+-#if defined(__aarch64__)
+-#include <arm_neon.h>
++#if defined(SGM_DESKTOP_SIMDE)
++#include <simde/arm/neon.h>
+ #endif
+ namespace ace_unav::sensor::detail {
+ // Portable packed-key and explicit NEON lane reductions preserve stable argmin.
+ template <class T> std::pair<int, int> argmin(const T *s, int count, bool neon) {
+     assert(count >= 2 && count <= 256);
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     if (neon) {
+         constexpr int lanes = sizeof(T) == 2 ? 8 : 4;
+         T costs[lanes], indices[lanes];
+@@ -71,7 +71,7 @@
+ template <class T> int competitor_min(const T *s, int count, bool neon) {
+     int d = 0;
+     T best = std::numeric_limits<T>::max();
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+     if (neon) {
+         if constexpr (sizeof(T) == 2) {
+             auto v = vdupq_n_s16(INT16_MAX);
+--- a/v1.5/source/custom_sgbm_path.hpp
++++ b/v1.5/source/custom_sgbm_path.hpp
+@@ -26,7 +26,7 @@
+         }
+     };
+     int d = 0;
+-#if defined(__aarch64__) && SGM_NEON_PATH_SLIDE
++#if defined(SGM_DESKTOP_SIMDE) && SGM_NEON_PATH_SLIDE
+     if (neon) {
+         if constexpr (std::is_same_v<T, std::int16_t>) {
+             if (D >= 8) {
+@@ -105,7 +105,7 @@
+     if (d == 0) {
+         emit(0, c[0] + std::min({int(prev[0]), prev[1] + p1, m + p2}) - m);
+         d = 1;
+-#if defined(__aarch64__)
++#if defined(SGM_DESKTOP_SIMDE)
+         if (neon) {
+             if constexpr (std::is_same_v<T, std::int16_t>) {
+                 auto vm = vdupq_n_s16(m), vp1 = vdupq_n_s16(p1), vp2 = vdupq_n_s16(m + p2);
+--- a/v1.5/source/custom_sgbm_neon_test.cpp
++++ b/v1.5/source/custom_sgbm_neon_test.cpp
+@@ -6,7 +6,7 @@
+ #include <cstdint>
+ #include <cstdio>
+ #include <vector>
+-#if !defined(__aarch64__)
++#if !defined(SGM_DESKTOP_SIMDE)
+ #error Build this kernel test with an AArch64 compiler
+ #endif
+ int main() {
+--- a/v1.5/source/CMakeLists.txt
++++ b/v1.5/source/CMakeLists.txt
+@@ -9,6 +9,7 @@
+ set(BENCH_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+ set(SGM_EXPERIMENT "" CACHE STRING "Independent candidate compile definitions")
+ add_compile_definitions(${SGM_EXPERIMENT})
++add_compile_definitions(SGM_DESKTOP_SIMDE=1 SIMDE_ENABLE_NATIVE_ALIASES=1 SGM_AVX_ALIGNED=0)
+ add_compile_options(-g)
+ find_package(OpenCL REQUIRED)
+ add_library(custom_sgbm custom_sgbm.cpp reference_sgm.cpp opencl_cost.cpp opencl_sgm.cpp)
+@@ -38,7 +39,7 @@
+ target_link_libraries(custom_sgbm_test PRIVATE custom_sgbm Threads::Threads)
+ enable_testing()
+ add_test(NAME custom_reference_equivalence COMMAND custom_sgbm_test)
+-if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
++if(TRUE)
+     add_executable(custom_sgbm_neon_test custom_sgbm_neon_test.cpp)
+     target_link_libraries(custom_sgbm_neon_test PRIVATE custom_sgbm)
+     add_test(NAME custom_neon_kernels COMMAND custom_sgbm_neon_test)
+--- /dev/null
++++ b/v1.5/source/.simde-desktop
+@@ -0,0 +1 @@
++SIMDe test-only checkout

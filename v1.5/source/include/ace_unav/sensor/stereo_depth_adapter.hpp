@@ -73,6 +73,9 @@ struct StereoDepthAdapterConfig {
         int custom_parallel{0};
         bool profile_stages{false};
         bool retain_debug_images{false};
+        // 1: GPU left / CPU right; 2: CPU left / GPU right. CPU is explicit NEON or AVX2.
+        int custom_split{0};
+        bool opencv_parallel{false}; // Independent left/right OpenCV matchers.
 };
 
 enum class StereoDepthSubmitStatus : std::uint8_t {
@@ -101,6 +104,7 @@ struct StereoDepthProfile {
         double worker_wait_ms{}, host_overlap_ms{}, post_overlap_ms{}, post_tail_ms{}; // Host intervals, not hardware GPU timestamps.
         std::size_t cpu_workspace_bytes{}, speckle_workspace_bytes{};
         double remap_ms{}, left_ms{}, right_ms{}, pair_ms{}, lr_ms{}, depth_ms{}, post_ms{};
+        double match_overlap_ms{}; // Intersection of the two host matcher intervals.
         std::uint64_t left_positive{}, right_outside{}, lr_rejected{}, lr_candidates{};
         cv::Mat rectified0, rectified1, disparity, right_disparity, lr_decisions;
 };

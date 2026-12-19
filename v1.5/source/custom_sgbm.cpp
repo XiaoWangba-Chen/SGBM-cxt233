@@ -63,6 +63,91 @@ void update_window(int *__restrict vertical, R *__restrict ring, int *__restrict
         horizontal[d] += right[d] - left[d];
     }
 }
+// When the narrow recurrence bound holds, the horizontal and vertical BT
+// window totals both fit int16. Keep the rolling vertical cost in the same
+// buffer consumed by aggregation, avoiding a full int32-to-int16 row copy.
+void update_narrow_window(std::int16_t *__restrict vertical,
+                          std::int16_t *__restrict ring, int *__restrict horizontal,
+                          const int *left, const int *right, int count) {
+    int d = 0;
+#if defined(__aarch64__)
+    for (; d + 8 <= count; d += 8) {
+        const auto h0 = vld1q_s32(horizontal + d);
+        const auto h1 = vld1q_s32(horizontal + d + 4);
+        const auto h = vcombine_s16(vmovn_s32(h0), vmovn_s32(h1));
+        vst1q_s16(vertical + d,
+                  vaddq_s16(vld1q_s16(vertical + d), vsubq_s16(h, vld1q_s16(ring + d))));
+        vst1q_s16(ring + d, h);
+        vst1q_s32(horizontal + d, vaddq_s32(h0, vsubq_s32(vld1q_s32(right + d), vld1q_s32(left + d))));
+        vst1q_s32(horizontal + d + 4, vaddq_s32(h1, vsubq_s32(vld1q_s32(right + d + 4), vld1q_s32(left + d + 4))));
+    }
+#endif
+    for (; d < count; ++d) {
+        vertical[d] += horizontal[d] - ring[d];
+        ring[d] = horizontal[d];
+        horizontal[d] += right[d] - left[d];
+    }
+}
+// C3: Compact uint8 raw BT row + int16 horizontal window accumulator.
+// Exact when 2*cap + 63 <= 255 and (2*cap + 63) * (K + 1) <= INT16_MAX.
+void update_narrow_window_u8(std::int16_t *__restrict vertical,
+                             std::int16_t *__restrict ring,
+                             std::int16_t *__restrict horizontal,
+                             const std::uint8_t *left, const std::uint8_t *right, int count) {
+    int d = 0;
+#if defined(__aarch64__)
+    for (; d + 16 <= count; d += 16) {
+        const auto h0 = vld1q_s16(horizontal + d);
+        const auto h1 = vld1q_s16(horizontal + d + 8);
+        const auto v0 = vld1q_s16(vertical + d);
+        const auto v1 = vld1q_s16(vertical + d + 8);
+        const auto r0 = vld1q_s16(ring + d);
+        const auto r1 = vld1q_s16(ring + d + 8);
+        vst1q_s16(vertical + d, vaddq_s16(v0, vsubq_s16(h0, r0)));
+        vst1q_s16(vertical + d + 8, vaddq_s16(v1, vsubq_s16(h1, r1)));
+        vst1q_s16(ring + d, h0);
+        vst1q_s16(ring + d + 8, h1);
+        const auto right_u8 = vld1q_u8(right + d);
+        const auto left_u8 = vld1q_u8(left + d);
+        const auto r_lo = vreinterpretq_s16_u16(vmovl_u8(vget_low_u8(right_u8)));
+        const auto r_hi = vreinterpretq_s16_u16(vmovl_u8(vget_high_u8(right_u8)));
+        const auto l_lo = vreinterpretq_s16_u16(vmovl_u8(vget_low_u8(left_u8)));
+        const auto l_hi = vreinterpretq_s16_u16(vmovl_u8(vget_high_u8(left_u8)));
+        vst1q_s16(horizontal + d, vaddq_s16(h0, vsubq_s16(r_lo, l_lo)));
+        vst1q_s16(horizontal + d + 8, vaddq_s16(h1, vsubq_s16(r_hi, l_hi)));
+    }
+    for (; d + 8 <= count; d += 8) {
+        const auto h = vld1q_s16(horizontal + d);
+        vst1q_s16(vertical + d,
+                  vaddq_s16(vld1q_s16(vertical + d), vsubq_s16(h, vld1q_s16(ring + d))));
+        vst1q_s16(ring + d, h);
+        const auto r_u16 = vreinterpretq_s16_u16(vmovl_u8(vld1_u8(right + d)));
+        const auto l_u16 = vreinterpretq_s16_u16(vmovl_u8(vld1_u8(left + d)));
+        vst1q_s16(horizontal + d, vaddq_s16(h, vsubq_s16(r_u16, l_u16)));
+    }
+#endif
+    for (; d < count; ++d) {
+        const std::int16_t h = horizontal[d];
+        vertical[d] = std::int16_t(vertical[d] + h - ring[d]);
+        ring[d] = h;
+        horizontal[d] = std::int16_t(h + int(right[d]) - int(left[d]));
+    }
+}
+void bt_row_u8(std::uint8_t *__restrict dst, const std::uint8_t *bv, const std::uint8_t *bl,
+               const std::uint8_t *bh, const std::uint8_t *tv, const std::uint8_t *tlow,
+               const std::uint8_t *thigh, int av, int al, int ah, int gv, int gl, int gh,
+               int count) {
+    auto distance = [](std::uint8_t v, std::uint8_t low, std::uint8_t high) {
+        return std::uint8_t(std::max(low, v) - std::min(high, v));
+    };
+    const auto a = std::uint8_t(av), low = std::uint8_t(al), high = std::uint8_t(ah);
+    const auto g = std::uint8_t(gv), glow = std::uint8_t(gl), ghigh = std::uint8_t(gh);
+    for (int d = 0; d < count; ++d) {
+        auto intensity = std::min(distance(a, bl[d], bh[d]), distance(bv[d], low, high));
+        auto gradient = std::min(distance(g, tlow[d], thigh[d]), distance(tv[d], glow, ghigh));
+        dst[d] = static_cast<std::uint8_t>(gradient + intensity / 4);
+    }
+}
 void bt_row(int *__restrict dst, const std::uint8_t *bv, const std::uint8_t *bl,
             const std::uint8_t *bh, const std::uint8_t *tv, const std::uint8_t *tlow,
             const std::uint8_t *thigh, int av, int al, int ah, int gv, int gl, int gh, int count) {
@@ -123,6 +208,10 @@ SGM_ROW_INLINE void aggregate_row(const T *cost, T *sum, detail::StateBuffer<T> 
             }
             auto *s = sum + std::size_t(x) * D;
             int state_min = 0;
+            const bool neon_final_argmin =
+                SGM_NEON_FINAL_ARGMIN && SGM_NEON_PATH_SLIDE && SGM_OPT_FUSE &&
+                std::is_same_v<T, std::int16_t> && config.kernel == SgmKernel::Neon &&
+                direction == (Paths ? Paths : config.paths) - 1 && D >= 8 && D <= 256;
             if (pred) {
                 int px = x + (direction == 3 ? -1 : direction == 4 ? 1 : 0);
                 int m = 0;
@@ -137,7 +226,8 @@ SGM_ROW_INLINE void aggregate_row(const T *cost, T *sum, detail::StateBuffer<T> 
 #endif
                     state_min =
                         detail::path_step(c, pred, out, s, D, config.p1, config.p2,
-                                          config.kernel == SgmKernel::Neon, m, direction == 0);
+                                          config.kernel == SgmKernel::Neon, m, direction == 0,
+                                          neon_final_argmin ? argkeys + x : nullptr);
             } else {
                 state_min = std::numeric_limits<T>::max();
                 for (int d = 0; d < D; ++d) {
@@ -146,6 +236,10 @@ SGM_ROW_INLINE void aggregate_row(const T *cost, T *sum, detail::StateBuffer<T> 
                         state_min = std::min(state_min, int(c[d]));
                     if (SGM_OPT_FUSE)
                         s[d] = direction == 0 ? out[d] : T(s[d] + out[d]);
+                }
+                if (neon_final_argmin) {
+                    auto best = detail::argmin(s, D, true);
+                    argkeys[x] = best.first * 256 + best.second;
                 }
             }
             if (SGM_OPT_CACHE_MIN) {
@@ -375,27 +469,56 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         ring16_.assign(std::size_t(K) * row, 0);
     else
         ring_.assign(std::size_t(K) * row, 0);
-    if (SGM_FINAL_ARGMIN)
+    if (SGM_FINAL_ARGMIN || SGM_NEON_FINAL_ARGMIN)
         row_argmin_.resize(N);
-    vertical_.assign(row, 0);
     // All int16 SIMD additions (before normalization included) must fit signed 16 bits.
-    const int max_cost = (2 * config_.prefilter_cap + 63) * K * K;
+    const int bt_max = 2 * config_.prefilter_cap + 63;
+    const int max_cost = bt_max * K * K;
     const bool narrow = 2 * (max_cost + config_.p2) <= 32767 &&
                         max_cost + config_.p2 + config_.p1 <= 32767 &&
                         config_.paths * (max_cost + config_.p2) <= 32767;
+    const bool narrow_window = SGM_NEON_NARROW_WINDOW && SGM_RING16 &&
+                               config_.kernel == SgmKernel::Neon && narrow;
+    const char *raw8_reject = "off";
+    bool raw8_window = false;
+    if (SGM_NEON_RAW8_WINDOW) {
+        if (config_.kernel != SgmKernel::Neon)
+            raw8_reject = "non_neon";
+        else if (opencl_ || opencl_sgm_)
+            raw8_reject = "opencl_backend";
+        else if (!narrow_window)
+            raw8_reject = "not_narrow_window";
+        else if (bt_max > 255)
+            raw8_reject = "cap_overflow";
+        else if (bt_max * (K + 1) > 32767)
+            raw8_reject = "horiz16_overflow";
+        else {
+            raw8_window = true;
+            raw8_reject = "none";
+        }
+    }
+    if (!narrow_window)
+        vertical_.assign(row, 0);
     if (narrow) {
         previous16_.resize(std::size_t(config_.paths - 2) * N * (SGM4_LAYOUT ? (D + 15) / 16 * 16 : D));
         current16_.resize(previous16_.size());
         horizontal16_.resize(2 * std::size_t(SGM4_LAYOUT ? (D + 15) / 16 * 16 : D));
-        cost16_.resize(row);
+        if (narrow_window)
+            cost16_.assign(row, 0);
+        else
+            cost16_.resize(row);
         sum16_.resize(row);
     } else {
         sum_.resize(row);
         previous_.resize(std::size_t(config_.paths - 2) * N * (SGM4_LAYOUT ? (D + 7) / 8 * 8 : D));
         current_.resize(previous_.size());
     }
-    horizontal_.resize(2 * std::size_t(SGM4_LAYOUT ? (D + 7) / 8 * 8 : D));
-    raw_.resize(std::size_t(W) * D);
+    if (raw8_window) {
+        raw8_.resize(row);
+    } else {
+        horizontal_.resize(2 * std::size_t(SGM4_LAYOUT ? (D + 7) / 8 * 8 : D));
+        raw_.resize(std::size_t(W) * D);
+    }
     const bool speckle_opt = detail::speckle_optimized();
     if (!config_.defer_speckle) speckle_.prepare(pixels, speckle_opt);
     workspace_bytes_ =
@@ -407,7 +530,8 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             (previous_min_.capacity() + current_min_.capacity() + row_argmin_.capacity()) +
         sizeof(std::int16_t) *
             (previous16_.capacity() + current16_.capacity() + horizontal16_.capacity() +
-             cost16_.capacity() + sum16_.capacity() + ring16_.capacity());
+             cost16_.capacity() + sum16_.capacity() + ring16_.capacity()) +
+        sizeof(std::uint8_t) * raw8_.capacity();
     if (debug) {
         debug->cost.assign(std::size_t(H) * row, 0);
         debug->sum = debug->cost;
@@ -420,14 +544,19 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
     auto cpu_config=config_;
     if(opencl_ || opencl_sgm_)cpu_config.kernel=avx?SgmKernel::Avx2:SgmKernel::Scalar;
     if(opencl_) opencl_->begin(source,target_features,W,H,minD,D,K,config_.kernel==SgmKernel::OpenClBlock,config_.cl_tile,config_.cl_layout,config_.cl_work_group,config_.cl_prefetch,true,config_.cl_compact);
+    int raw8_bt_rows = 0, raw8_cached_rows = 0;
     if (std::getenv("SGBM_DISPATCH_TRACE"))
         std::cerr << "dispatch neon=" << neon << " avx2=" << avx << " narrow=" << narrow
                   << " cpu_kernel="<<int(cpu_config.kernel)<< " minD=" << minD << " D=" << D << " paths=" << config_.paths
                   << " bt16=" << SGM_NEON_BT16 << " window=" << (SGM_OPT_WINDOW || SGM_NEON_WINDOW)
-                  << " cache_min=" << SGM_OPT_CACHE_MIN << " fuse=" << SGM_OPT_FUSE << '\n';
+                  << " cache_min=" << SGM_OPT_CACHE_MIN << " fuse=" << SGM_OPT_FUSE
+                  << " narrow_window=" << narrow_window << " path_slide=" << SGM_NEON_PATH_SLIDE
+                  << " final_argmin=" << (SGM_NEON_FINAL_ARGMIN && SGM_NEON_PATH_SLIDE && SGM_OPT_FUSE && neon && narrow && D >= 8 && D <= 256 && !opencl_sgm_)
+                  << " raw8_window=" << raw8_window << " raw8_bytes=" << (raw8_window ? row : 0)
+                  << " raw8_reject=" << raw8_reject << '\n';
     std::array<int, 15> ring_y;
     ring_y.fill(-1);
-    auto make_row_impl = [&](auto *ring, int yy, int slot) {
+    auto make_row_impl = [&](auto *ring, auto *vertical, int yy, int slot) {
         auto tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
         int y = std::clamp(yy, 0, H - 1);
         if (SGM_OPT_WINDOW || SGM_WINDOW_REUSE) {
@@ -441,9 +570,77 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
                 const auto *src = ring + std::size_t(cached) * row;
                 auto *dst = ring + std::size_t(slot) * row;
                 for (std::size_t j = 0; j < row; ++j) {
-                    vertical_[j] += src[j] - dst[j];
+                    vertical[j] += src[j] - dst[j];
                     dst[j] = src[j];
                 }
+                ring_y[slot] = y;
+                if (raw8_window)
+                    ++raw8_cached_rows;
+                if (cpu_row_timers)
+                    t.window_ms += elapsed(tic);
+                return;
+            }
+        }
+        if (raw8_window) {
+            ++raw8_bt_rows;
+            if constexpr (std::is_same_v<std::remove_pointer_t<decltype(vertical)>, std::int16_t>) {
+                for (int x = x0; x < x1; ++x) {
+                    std::uint8_t *__restrict dst = raw8_.data() + std::size_t(x - x0) * D;
+                    std::size_t ai = std::size_t(y) * W + x, bi = std::size_t(y) * W + W - 1 - x + minD;
+                    int d = 0;
+#if defined(__aarch64__)
+                    const int first[6] = {source[ai],
+                                          source[pixels + ai],
+                                          source[2 * pixels + ai],
+                                          source[3 * pixels + ai],
+                                          source[4 * pixels + ai],
+                                          source[5 * pixels + ai]};
+                    const std::uint8_t *target_ptrs[6];
+                    for (int k = 0; k < 6; ++k)
+                        target_ptrs[k] = target_features + k * pixels + bi;
+                    d = detail::neon_bt8_row_u8(dst, target_ptrs, first, D);
+#endif
+                    if (d < D) {
+                        const int av = source[ai], al = source[pixels + ai], ah = source[2 * pixels + ai];
+                        const int gv = source[3 * pixels + ai], gl = source[4 * pixels + ai],
+                                  gh = source[5 * pixels + ai];
+                        const std::uint8_t *bv = target_features + 0 * pixels + bi;
+                        const std::uint8_t *bl = target_features + 1 * pixels + bi;
+                        const std::uint8_t *bh = target_features + 2 * pixels + bi;
+                        const std::uint8_t *tv = target_features + 3 * pixels + bi;
+                        const std::uint8_t *tlow = target_features + 4 * pixels + bi;
+                        const std::uint8_t *thigh = target_features + 5 * pixels + bi;
+                        bt_row_u8(dst + d, bv + d, bl + d, bh + d, tv + d, tlow + d, thigh + d, av,
+                                  al, ah, gv, gl, gh, D - d);
+                    }
+                }
+                if (cpu_row_timers)
+                    t.bt_ms += elapsed(tic);
+                tic = cpu_row_timers ? Clock::now() : Clock::time_point{};
+                auto *target = ring + std::size_t(slot) * row;
+                std::int16_t *h16 = horizontal16_.data();
+                std::fill(h16, h16 + D, std::int16_t(0));
+                for (int k = -r; k <= r; ++k) {
+                    const auto *p = raw8_.data() + std::size_t(std::clamp(k, 0, N - 1)) * D;
+                    for (int d = 0; d < D; ++d)
+                        h16[d] = std::int16_t(h16[d] + p[d]);
+                }
+                auto window_pixel_u8 = [&](int x, int lx, int rx) {
+                    const auto *left = raw8_.data() + std::size_t(lx - x0) * D;
+                    const auto *right = raw8_.data() + std::size_t(rx - x0) * D;
+                    update_narrow_window_u8(vertical + std::size_t(x) * D,
+                                            target + std::size_t(x) * D, h16, left, right, D);
+                };
+                int x = 0;
+                if (SGM_OPT_WINDOW || SGM_WINDOW_EDGES) {
+                    for (; x < std::min(r, N); ++x)
+                        window_pixel_u8(x, x0, std::min(x0 + x + r + 1, x1 - 1));
+                    for (; x < N - r - 1; ++x)
+                        window_pixel_u8(x, x0 + x - r, x0 + x + r + 1);
+                }
+                for (; x < N; ++x)
+                    window_pixel_u8(x, std::clamp(x0 + x - r, x0, x1 - 1),
+                                    std::clamp(x0 + x + r + 1, x0, x1 - 1));
                 ring_y[slot] = y;
                 if (cpu_row_timers)
                     t.window_ms += elapsed(tic);
@@ -494,19 +691,25 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             add_to(horizontal_.data(), p, D);
         }
 #if defined(__x86_64__) || defined(__i386__)
-        if (SGM4_WINDOW && avx) {
-            detail::avx_window_row(vertical_.data(), target, horizontal_.data(), raw_.data(),
-                                   N, D, x0, x1, r);
-            ring_y[slot] = y;
-            if (cpu_row_timers) t.window_ms += elapsed(tic);
-            return;
+        if constexpr (std::is_same_v<std::remove_pointer_t<decltype(vertical)>, int>) {
+            if (SGM4_WINDOW && avx) {
+                detail::avx_window_row(vertical, target, horizontal_.data(), raw_.data(),
+                                       N, D, x0, x1, r);
+                ring_y[slot] = y;
+                if (cpu_row_timers) t.window_ms += elapsed(tic);
+                return;
+            }
         }
 #endif
         auto window_pixel = [&](int x, int lx, int rx) {
             const auto *left = raw_.data() + std::size_t(lx) * D;
             const auto *right = raw_.data() + std::size_t(rx) * D;
-            update_window(vertical_.data() + std::size_t(x) * D, target + std::size_t(x) * D,
-                          horizontal_.data(), left, right, D, neon, avx);
+            if constexpr (std::is_same_v<std::remove_pointer_t<decltype(vertical)>, std::int16_t>)
+                update_narrow_window(vertical + std::size_t(x) * D, target + std::size_t(x) * D,
+                                     horizontal_.data(), left, right, D);
+            else
+                update_window(vertical + std::size_t(x) * D, target + std::size_t(x) * D,
+                              horizontal_.data(), left, right, D, neon, avx);
         };
         int x = 0;
         if (SGM_OPT_WINDOW || SGM_WINDOW_EDGES) {
@@ -523,10 +726,12 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             t.window_ms += elapsed(tic);
     };
     auto make_row = [&](int yy, int slot) {
-        if (SGM_RING16)
-            make_row_impl(ring16_.data(), yy, slot);
+        if (narrow_window)
+            make_row_impl(ring16_.data(), cost16_.data(), yy, slot);
+        else if (SGM_RING16)
+            make_row_impl(ring16_.data(), vertical_.data(), yy, slot);
         else
-            make_row_impl(ring_.data(), yy, slot);
+            make_row_impl(ring_.data(), vertical_.data(), yy, slot);
     };
     if(!opencl_sgm_ && config_.kernel!=SgmKernel::OpenClBlock)
         for (int k = 0; k < K; ++k) make_row(k-r,k);
@@ -570,16 +775,20 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
             if(narrow)std::copy(opencl_sgm_->sum16().data()+std::size_t(y)*row,opencl_sgm_->sum16().data()+std::size_t(y+1)*row,sum16_.begin());
             else std::copy(opencl_sgm_->sum32().data()+std::size_t(y)*row,opencl_sgm_->sum32().data()+std::size_t(y+1)*row,sum_.begin());
         } else if (narrow) {
-            std::copy(vertical_.begin(), vertical_.end(), cost16_.begin());
-            if (cpu_row_timers) { t.convert_ms += elapsed(tic); tic = Clock::now(); }
+            if (!narrow_window) {
+                std::copy(vertical_.begin(), vertical_.end(), cost16_.begin());
+                if (cpu_row_timers) { t.convert_ms += elapsed(tic); tic = Clock::now(); }
+            }
             aggregate(cost16_.data(), sum16_.data(), previous16_, current16_, horizontal16_.data());
         } else
             aggregate(vertical_.data(), sum_.data(), previous_, current_, horizontal_.data());
         if (cpu_row_timers && !opencl_sgm_)
             t.aggregate_ms += elapsed(tic);
         if (debug && !opencl_sgm_) {
-            std::copy(vertical_.begin(), vertical_.end(),
-                      debug->cost.data() + std::size_t(y) * row);
+            if (narrow_window)
+                std::copy(cost16_.begin(), cost16_.end(), debug->cost.data() + std::size_t(y) * row);
+            else
+                std::copy(vertical_.begin(), vertical_.end(), debug->cost.data() + std::size_t(y) * row);
             if (narrow)
                 std::copy(sum16_.begin(), sum16_.end(), debug->sum.data() + std::size_t(y) * row);
             else
@@ -596,13 +805,17 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
                 const auto *s = scores + std::size_t(x) * D;
                 int min_cost, best;
                 int fused_competitor = std::numeric_limits<int>::max();
+                const bool use_neon_final_argmin =
+                    SGM_NEON_FINAL_ARGMIN && SGM_NEON_PATH_SLIDE && SGM_OPT_FUSE && neon &&
+                    std::is_same_v<std::remove_cv_t<std::remove_pointer_t<decltype(scores)>>, std::int16_t> &&
+                    D >= 8 && D <= 256 && !opencl_sgm_;
 #if defined(__x86_64__) || defined(__i386__)
                 if (SGM4_WTA && avx) {
                     auto result = detail::avx_wta(s, D);
                     min_cost = result.cost; best = result.index; fused_competitor = result.competitor;
                 } else
 #endif
-                if (SGM_FINAL_ARGMIN) {
+                if (SGM_FINAL_ARGMIN || use_neon_final_argmin) {
                     min_cost = row_argmin_[x] >> 8;
                     best = row_argmin_[x] & 255;
                 } else if (SGM_OPT_ARGMIN) {
@@ -686,6 +899,9 @@ void CustomSgbm::compute_prepared(const SgmFeatures &a, const SgmFeatures &b, cv
         speckle_.apply(disp, invalid, config_.speckle_size, config_.speckle_range, speckle_opt);
     if(timing) t.speckle_ms=config_.defer_speckle?0.:elapsed(tic);
     if(opencl_) t.gpu=opencl_->finish();
+    if (std::getenv("SGBM_DISPATCH_TRACE") && raw8_window)
+        std::cerr << "raw8_summary bt_rows=" << raw8_bt_rows << " cached_rows=" << raw8_cached_rows
+                  << " raw8_bytes=" << raw8_.capacity() << '\n';
     if (timing) {
         *timing = t;
     }

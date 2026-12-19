@@ -70,6 +70,42 @@ inline int neon_bt8_row(int *dst, const std::uint8_t *const target[6], const int
     }
     return d;
 }
+// Compact uint8 BT row output for C3: exact when 2*cap + 63 <= 255 (always true for cap <= 63).
+inline int neon_bt8_row_u8(std::uint8_t *__restrict dst, const std::uint8_t *const target[6],
+                           const int first[6], int D) {
+    int d = 0;
+#if SGM_NEON_BT16
+    for (; d + 16 <= D; d += 16) {
+        auto channel = [&](int ch) {
+            auto a = vdupq_n_u8(static_cast<std::uint8_t>(first[ch * 3]));
+            auto low = vdupq_n_u8(static_cast<std::uint8_t>(first[ch * 3 + 1]));
+            auto high = vdupq_n_u8(static_cast<std::uint8_t>(first[ch * 3 + 2]));
+            auto b = vld1q_u8(target[ch * 3] + d);
+            auto bl = vld1q_u8(target[ch * 3 + 1] + d);
+            auto bh = vld1q_u8(target[ch * 3 + 2] + d);
+            return vminq_u8(vsubq_u8(vmaxq_u8(bl, a), vminq_u8(bh, a)),
+                            vsubq_u8(vmaxq_u8(low, b), vminq_u8(high, b)));
+        };
+        auto v = vaddq_u8(vshrq_n_u8(channel(0), 2), channel(1));
+        vst1q_u8(dst + d, v);
+    }
+#endif
+    for (; d + 8 <= D; d += 8) {
+        auto channel = [&](int ch) {
+            auto a = vdup_n_u8(static_cast<std::uint8_t>(first[ch * 3]));
+            auto low = vdup_n_u8(static_cast<std::uint8_t>(first[ch * 3 + 1]));
+            auto high = vdup_n_u8(static_cast<std::uint8_t>(first[ch * 3 + 2]));
+            auto b = vld1_u8(target[ch * 3] + d);
+            auto bl = vld1_u8(target[ch * 3 + 1] + d);
+            auto bh = vld1_u8(target[ch * 3 + 2] + d);
+            return vmin_u8(vsub_u8(vmax_u8(bl, a), vmin_u8(bh, a)),
+                           vsub_u8(vmax_u8(low, b), vmin_u8(high, b)));
+        };
+        auto v = vadd_u8(vshr_n_u8(channel(0), 2), channel(1));
+        vst1_u8(dst + d, v);
+    }
+    return d;
+}
 inline int neon_bt_row(int *dst, const int *const target[6], const int first[6], int D) {
     int d = 0;
     for (; d + 4 <= D; d += 4) {

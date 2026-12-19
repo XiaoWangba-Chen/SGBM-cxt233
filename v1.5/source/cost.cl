@@ -203,3 +203,32 @@ __kernel void box_v_stream_slide(__global const ushort*h,__global uchar*out,
   if(y+1<yend){sum-=(int)h[(size_t)y*N*D+column];sum+=(int)h[(size_t)(y+K)*N*D+column];}
  }
 }
+// N5 G2: aligned ushort4 vertical sliding window with 5-row register window.
+// Requires compact==1, radius==2, (D%4)==0, yBlock>=1.
+// Alignment: clCreateBuffer base >=128B; row stride N*D4 is exact in ushort4 units.
+// Overflow safety: K=5, max horizontal sum <= 5*189=945, max vertical sum <= 4725 <= 65535;
+// sum >= r0 so sum - r0 never underflows unsigned short.
+__kernel void box_v_stream_slide_vec4(__global const ushort4*h,__global ushort4*out,
+ int N,int D4,int rows,int yBlock){
+ size_t gid=get_global_id(0);int groups=(rows+yBlock-1)/yBlock;
+ size_t nd4=(size_t)N*(size_t)D4;
+ if(gid>=(size_t)groups*nd4)return;
+ size_t col=gid%nd4;int yb=(int)(gid/nd4);
+ int y0=yb*yBlock,yend=min(rows,y0+yBlock);
+ size_t idx=(size_t)y0*nd4+col;
+ ushort4 r0=h[idx];idx+=nd4;
+ ushort4 r1=h[idx];idx+=nd4;
+ ushort4 r2=h[idx];idx+=nd4;
+ ushort4 r3=h[idx];idx+=nd4;
+ ushort4 r4=h[idx];idx+=nd4;
+ ushort4 sum=r0+r1+r2+r3+r4;
+ size_t out_idx=(size_t)y0*nd4+col;
+ out[out_idx]=sum;
+ for(int y=y0+1;y<yend;++y){
+  ushort4 entering=h[idx];idx+=nd4;
+  sum=sum-r0+entering;
+  r0=r1;r1=r2;r2=r3;r3=r4;r4=entering;
+  out_idx+=nd4;
+  out[out_idx]=sum;
+ }
+}

@@ -5,3 +5,6 @@ transfer_bench
 
 # Python local verification caches
 __pycache__/
+
+# Local N3–N6 matched builds
+/build*/

@@ -2921,3 +2921,165 @@ __kernel void NAME(__global const T*S,__global short*out,__global short*rawOut, 
 }
 WTA_TILE_TOP4(wta_tile_top4_16,short)
 WTA_TILE_TOP4(wta_tile_top4_32,int)
+
+// N4 G1: Strict port of V2.9 N (local score cache for direct leader subpixel neighbor reads).
+// Requires sub_wg=8 and wg<=16 (at most 2 subgroups per workgroup); host dispatch enforces this.
+__kernel void path_ud_wta8_16_n(
+ __global const short* C, __global short* S, __global short* rolling, __global int* rollingMin,
+ __global short* out, __global short* rawOut, __global short* debugL, __global int* debugMin,
+ int W, int N, int H, int x0_col, int mind, int uniqueness, int rowBase,
+ int start, int stop, int p1, int p2, int debug, int diag_wta, int carry, int save_rolling, int use_rmin, int flags) {
+ if (start >= stop || N <= 0) return;
+ int lid = (int)get_local_id(0), wg = (int)get_local_size(0);
+ int sl = lid & 7, sg_id = lid >> 3, sg_base = sg_id << 3;
+ int v0 = (sg_id << 4) + sl, v1 = v0 + 8;
+ int line = (int)get_group_id(0) * (wg >> 3) + sg_id;
+ int active = (line < N);
+ int need_save_min = (save_rolling && use_rmin);
+ __local short halo_L[2][256]; __local short halo_R[2][256]; __local short red[2][128];
+ __local uint wkey_sh[128]; __local int wcomp_sh[128]; __local short score[2][128];
+ short8 q0 = (short8)(0), q1 = (short8)(0), nc0 = (short8)(0), nc1 = (short8)(0);
+ short m = 0, left_h0 = 0, right_h0 = 0, left_h1 = 0, right_h1 = 0, rmin = 0;
+ short vp1s = (short)p1, p2mp1 = (short)(p2 - p1), p2s = (short)p2;
+ short8 vp1 = (short8)(vp1s);
+ const int8 d_off = (int8)(0, 1, 2, 3, 4, 5, 6, 7), inf8 = (int8)(2147483647);
+ int d0 = sl << 3, d1 = 64 + d0;
+ int8 idx0 = (int8)(d0) + d_off, idx1 = (int8)(d1) + d_off;
+ uint8 uidx0 = as_uint8(idx0), uidx1 = as_uint8(idx1);
+ int slot = 0;
+ ptrdiff_t step_elems = (ptrdiff_t)N * 128;
+ int safe_line = active ? line : 0;
+ size_t base0 = ((size_t)start * N + safe_line) * 128;
+ __global const short* c_ptr = C + base0;
+ __global short* s_ptr = S + base0;
+ __global short* dbg_ptr = debug ? (debugL + ((size_t)2 * H * N * 128) + base0) : S;
+
+ int has_pred = (start != 0) || (carry != 0);
+ if (has_pred) {
+  if (use_rmin && carry != 0 && start == 0) {
+   if (active) {
+    __global const short* r_ptr = rolling + (size_t)line * 128;
+    q0 = vload8(sl, r_ptr); q1 = vload8(sl + 8, r_ptr);
+    m = (short)rollingMin[line];
+    short sent = m + p2mp1;
+    left_h0 = (sl > 0) ? r_ptr[d0 - 1] : sent; right_h0 = r_ptr[d0 + 8];
+    left_h1 = r_ptr[d1 - 1]; right_h1 = (sl + 1 < 8) ? r_ptr[d1 + 8] : sent;
+   }
+  } else {
+   if (active) {
+    __global const short* r_ptr = rolling + (size_t)line * 128;
+    q0 = vload8(sl, r_ptr); q1 = vload8(sl + 8, r_ptr);
+    rmin = hmin_s8(min(q0, q1));
+   }
+   halo_L[0][v0] = q0.s0; halo_R[0][v0] = q0.s7;
+   halo_L[0][v1] = q1.s0; halo_R[0][v1] = q1.s7;
+   red[0][lid] = rmin;
+   barrier(CLK_LOCAL_MEM_FENCE);
+   m = red_sub_s16(&red[0][sg_base], 8);
+   short sent = m + p2mp1;
+   left_h0 = (sl > 0) ? halo_R[0][v0 - 1] : sent; right_h0 = halo_L[0][v0 + 1];
+   left_h1 = halo_R[0][v1 - 1]; right_h1 = (sl + 1 < 8) ? halo_L[0][v1 + 1] : sent;
+   slot = 1;
+  }
+ }
+ if ((flags & 4) && active) { nc0 = vload8(sl, c_ptr); nc1 = vload8(sl + 8, c_ptr); }
+
+ for (int pos = start; pos < stop; ++pos) {
+  short8 s0 = (short8)(0), s1 = (short8)(0);
+  uint lkey = 0xFFFFFFFFu;
+  if (active) {
+   short8 c0_in = (flags & 4) ? nc0 : vload8(sl, c_ptr);
+   short8 c1_in = (flags & 4) ? nc1 : vload8(sl + 8, c_ptr);
+   if (pos == 0 && !carry) {
+    q0 = c0_in; q1 = c1_in;
+   } else {
+    short8 vm = (short8)(m), vp2 = (short8)((short)(m + p2s));
+    short8 pm0 = (short8)(left_h0, q0.s0, q0.s1, q0.s2, q0.s3, q0.s4, q0.s5, q0.s6);
+    short8 pp0 = (short8)(q0.s1, q0.s2, q0.s3, q0.s4, q0.s5, q0.s6, q0.s7, right_h0);
+    q0 = c0_in + (min(min(q0, vp2), min(pm0 + vp1, pp0 + vp1)) - vm);
+    short8 pm1 = (short8)(left_h1, q1.s0, q1.s1, q1.s2, q1.s3, q1.s4, q1.s5, q1.s6);
+    short8 pp1 = (short8)(q1.s1, q1.s2, q1.s3, q1.s4, q1.s5, q1.s6, q1.s7, right_h1);
+    q1 = c1_in + (min(min(q1, vp2), min(pm1 + vp1, pp1 + vp1)) - vm);
+   }
+   s0 = vload8(sl, s_ptr) + q0;
+   s1 = vload8(sl + 8, s_ptr) + q1;
+   if (debug) {
+    vstore8(s0, sl, s_ptr); vstore8(s1, sl + 8, s_ptr);
+    vstore8(q0, sl, dbg_ptr); vstore8(q1, sl + 8, dbg_ptr);
+   }
+   rmin = hmin_s8(min(q0, q1));
+   uint8 k0 = (convert_uint8(convert_int8(s0)) << 8) | uidx0;
+   uint8 k1 = (convert_uint8(convert_int8(s1)) << 8) | uidx1;
+   lkey = hmin_u8(min(k0, k1));
+   if ((flags & 4) && (pos + 1 < stop)) { nc0 = vload8(sl, c_ptr + step_elems); nc1 = vload8(sl + 8, c_ptr + step_elems); }
+   if ((flags & 2) && (pos + 1 < stop) && sl == 0) prefetch(c_ptr + step_elems, 128);
+  }
+  int need_sgm_bar = (pos + 1 < stop) || debug || need_save_min;
+  // Barrier 1 publishes all 128 scores; barrier 2 protects leader neighbor reads before next row overwrites.
+  vstore8(s0, sl, score[sg_id]);
+  vstore8(s1, sl + 8, score[sg_id]);
+  wkey_sh[lid] = lkey;
+  if (need_sgm_bar) {
+   halo_L[slot][v0] = q0.s0; halo_R[slot][v0] = q0.s7;
+   halo_L[slot][v1] = q1.s0; halo_R[slot][v1] = q1.s7;
+   red[slot][lid] = rmin;
+  }
+  barrier(CLK_LOCAL_MEM_FENCE);
+
+  uint best_key = red_sub_u32(&wkey_sh[sg_base], 8);
+  int best = (int)(best_key & 255u), mc = (int)(best_key >> 8);
+  if (need_sgm_bar) {
+   m = red_sub_s16(&red[slot][sg_base], 8);
+   short sent = m + p2mp1;
+   left_h0 = (sl > 0) ? halo_R[slot][v0 - 1] : sent; right_h0 = halo_L[slot][v0 + 1];
+   left_h1 = halo_R[slot][v1 - 1]; right_h1 = (sl + 1 < 8) ? halo_L[slot][v1 + 1] : sent;
+   if (debug && active && sl == 0) debugMin[(size_t)2 * H * N + (size_t)pos * N + line] = (int)m;
+   slot ^= 1;
+  }
+
+  int lcomp = 2147483647;
+  int a = 0, b = 0;
+  if (active) {
+   int8 b_lo = (int8)(best - 1), b_hi = (int8)(best + 1);
+   int8 s0i = convert_int8(s0), s1i = convert_int8(s1);
+   int8 c0_cand = select(inf8, s0i, (idx0 < b_lo) | (idx0 > b_hi));
+   int8 c1_cand = select(inf8, s1i, (idx1 < b_lo) | (idx1 > b_hi));
+   lcomp = hmin_i8(min(c0_cand, c1_cand));
+   if (sl == 0 && best > 0 && best < 127) {
+    a = (int)score[sg_id][best - 1];
+    b = (int)score[sg_id][best + 1];
+   }
+  }
+  wcomp_sh[lid] = lcomp;
+  barrier(CLK_LOCAL_MEM_FENCE);
+  if (active && sl == 0) {
+   int competitor = red_sub_i32(&wcomp_sh[sg_base], 8);
+   short invalid = (short)((mind - 1) * 16);
+   short raw = (short)((best + mind) * 16);
+   short v = invalid;
+   if (competitor == 2147483647 || competitor * (100 - uniqueness) >= mc * 100) {
+    int sub = 0;
+    if (best > 0 && best + 1 < 128) {
+     int den = max(1, a + b - 2 * mc);
+     sub = clamp((a - b) * 8 / den, -8, 8);
+    }
+    v = (short)(raw + sub);
+   }
+   size_t row_off = (size_t)(rowBase + pos) * W;
+   size_t out_idx = row_off + (size_t)(x0_col + line);
+   out[out_idx] = v;
+   if (diag_wta) rawOut[out_idx] = raw;
+   if ((flags & 8) && line < (W - N)) {
+    size_t inv_idx = row_off + (size_t)((line < x0_col) ? line : (N + line));
+    out[inv_idx] = invalid;
+    if (diag_wta) rawOut[inv_idx] = invalid;
+   }
+  }
+  c_ptr += step_elems; s_ptr += step_elems; if (debug) dbg_ptr += step_elems;
+ }
+ if (save_rolling && active) {
+  __global short* r_ptr = rolling + (size_t)line * 128;
+  vstore8(q0, sl, r_ptr); vstore8(q1, sl + 8, r_ptr);
+  if (use_rmin && sl == 0) rollingMin[line] = (int)m;
+ }
+}
