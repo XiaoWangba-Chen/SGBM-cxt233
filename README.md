@@ -4,13 +4,14 @@
 
 目前的重点是让 RK3576 上的 CPU 和 Mali-G52 GPU 同时工作，减少每帧等待时间，同时给无人机的其他模块留出更多 CPU 资源。
 
-**截至 2026-12-19 的进展**
+**截至 2026-12-21 的进展**
 
-- RK3576 实板冷却短测中，G2 方案平均 **411.15 ms/帧**，同一实验会话中较快的 OpenCV 双线程对照为 511.55 ms/帧，快 **19.6%**，CPU 核时少 **52.9%**。
-- 电脑上使用 i7-13650HX 和 RTX 4060，原生 AVX2＋GPU 达到 **64.33 ms/帧**，同条件 OpenCV 双线程为 78.81 ms/帧，快 **18.4%**，CPU 核时少 **41.5%**。
-- 最新 N6（C3）进一步压缩 CPU 匹配代价的存储空间，电脑上的等价性验证和短测已经通过，RK3576 原生性能仍待实板复核。
+- RK3576 目前最快的实板短测方案为 N6（C3），平均 **400.90 ms/帧（2.49 FPS）**。同轮 OpenCV 双线程为 492.33 ms/帧（2.03 FPS），每帧快 91.43 ms，耗时减少 **18.57%**。
+- C3 快速队列 CPU 核时为 **423.03 核毫秒/帧**，比同轮 OpenCV 的 963.29 核毫秒减少 **56.08%**。双轮 profiling 中，C3 的 CPU＋GPU 总资源时间为 **765.17 ms/帧**，比 G2 减少 **6.87%**。
+- N4、G2、C3 在板端各完成 7 对历史真实双目图像黄金审计，左右视差、有效掩码、左右一致性、七项计数和有序 XYZ 全部一致。
+- 电脑上使用 i7-13650HX 和 RTX 4060，原生 AVX2＋GPU 达到 **64.33 ms/帧**，同条件 OpenCV 双线程为 78.81 ms/帧，耗时减少 **18.4%**，CPU 核时少 **41.5%**。
 
-这些都是离线完整深度链路的短测结果。当前 RK3576 已达到约 2.43 帧/秒的短测吞吐水平，持续满载、全新场景与真实距离精度仍需进一步验证。
+C3 的板端资源收益及第一轮快速队列收益已经得到实测支持。第二轮快速队列、C3 持续满载和独立场景仍待复核。
 
 ## 一、为什么要自己做 SGBM
 
@@ -52,15 +53,16 @@ CPU 在 ARM 上使用 NEON，在 x86 上使用 AVX2，利用 SIMD 指令一次�
 
 早期纯 GPU 方案的 CPU 占用很低，但整帧等待时间较长。CPU/GPU 分工后，与同批 G27 相比，方案 A 每帧少等待约 320 ms，随后继续优化 CPU 和 GPU 的计算路径。
 
-### 2. N3、N4、G2 的板端进步
+### 2. N3、N4、G2、C3 的板端进步
 
 | 阶段 | 主要改进 | RK3576 平均整帧耗时 |
 |---|---|---:|
 | N3 | 窄位宽 NEON 窗口直接参与聚合，去掉重复的 32 位到 16 位转换 | 480.18 ms |
 | N4（C1＋G1） | CPU 用 NEON 滑窗复用邻近数据，GPU 用局部缓存加速垂直路径和视差选择 | 453.21 ms |
 | N5（G2） | GPU 垂直窗口一次处理 4 个视差，减少读取和地址计算 | 411.15 ms |
+| N6（C3） | CPU BT 行缓冲改为 8 位整数、窗口累加改为 16 位整数 | **400.90 ms** |
 
-上表是各阶段的历史短测汇总。N3 来自另外 12 对历史图像的 review 复核（2 预热、10 计时），N4/G2 来自 screen 7 对图像的冷却短测，均为两轮反向顺序测试（每轮 2 预热、5 计时）。下面列出各阶段的实际同批对照。
+上表为历次短测的代表性结果，累计变化仅供观察优化趋势。N3 来自另外 12 对历史图像的 review 复核（2 预热、10 计时），N4/G2 来自 screen 7 对图像的两轮冷却短测（每轮 2 预热、5 计时）。C3 是 2026-12-21 第一轮快速队列均值，同批对照见第三节。
 
 - **N3** 在 review 复核中达到 480.18 ms/帧、P95 为 482.52 ms。相对同批较快的 OpenCV（493.14 ms），每帧快 12.96 ms、CPU 核时从 966.56 降到 474.42 核毫秒，节省 50.9%。
 - **N4** 的冷却复测中，N3 两轮平均 480.76 ms，N4 平均 453.21 ms，快 27.54 ms（5.73%）。相对当次较快的 OpenCV（511.55 ms）快 11.4%，10 个正式计时帧全部低于 500 ms。
@@ -100,7 +102,52 @@ G2 的整帧延迟与 GPU 时间达到本轮阶段目标，C＋G 降幅 4.39% �
 
 N6（C3）将 CPU 右目原始 BT 行缓冲改为 uint8，水平窗口累加改为 int16。右目有效列数为 688，原始 BT 缓冲从 417,792 B 缩到 88,064 B，减少 78.9%。整套 CPU 工作区从 10,328,584 B 减到 9,997,832 B，一共少用 323 KiB。
 
-由于 RK3576 暂未连接，先在 i7-13650HX 电脑上用 SIMDe 执行原 NEON 运算，并使用 RTX 4060 执行左目 GPU 算法。以下为两轮电脑短测结果。
+### 1. RK3576 原生实板结果（2026-12-21）
+
+采用固定的 screen 7 对历史真实双目图像（816×608、D128、K5、3 paths），OpenCV 4.5.4、GCC 11.4、Mali-G52 r1p0、OpenCL 3.0。自研使用 4 线程，OpenCV 使用 2 线程、绑定 CPU4–7。冷却短测 CPU 为 2016/2208 MHz、GPU 为 900 MHz、DMC 为 2736 MHz。
+
+测试源码提交为 `0dbb52db75f34d020d2911848ccdd9e6efe39a1d`，N4、G2、C3 使用同一源版本匹配构建，源码、输入和黄金哈希均已核验。
+
+**快速队列（第一轮，2 帧预热＋5 帧计时）**
+
+| 方案 | 平均整帧耗时 | P95/最大耗时 | CPU 核时/帧 |
+|---|---:|---:|---:|
+| OpenCV 2T | 492.33 ms | 496.81 ms | 963.29 核ms |
+| N4 | 442.94 ms | 445.09 ms | 445.51 核ms |
+| G2 | 411.41 ms | 412.50 ms | 474.48 核ms |
+| **C3** | **400.90 ms** | **404.01 ms** | **423.03 核ms** |
+
+C3 相比 G2 每帧快 10.51 ms（2.56%），CPU 核时减少 51.45 核毫秒（10.84%）。相比同轮 OpenCV，耗时减少 18.57%，CPU 核时减少 56.08%。C3 的 5 个计时帧均低于 500 ms，短测无降频。
+
+**CPU＋GPU 总资源开销（两轮镜像 profiling，每组 2 帧预热＋2 帧计时）**
+
+第一轮 N4 → G2 → C3，第二轮 C3 → G2 → N4。以下为两轮等权均值。C 为 CPU 核时，G 为非调试 GPU 设备命令时间之和，T=C+G。快速队列和 profiling 分别测量。
+
+| 方案 | C（核ms/帧） | G（ms/帧） | T（ms/帧） | 右目 BT＋窗口（ms/帧） |
+|---|---:|---:|---:|---:|
+| N4 | 453.82 | 395.08 | 848.89 | 123.01 |
+| G2 | 473.48 | 348.16 | 821.64 | 127.00 |
+| **C3** | **426.00** | **339.17** | **765.17** | **79.04** |
+
+- C3 相对 G2 的 CPU 核时少 47.48（10.03%），GPU 事件时间少 8.98 ms（2.58%），总资源时间少 56.46 ms（6.87%）。相对 N4 总资源时间减少 9.86%。
+- C3 两轮总资源时间均下降，N4/G2 总资源时间漂移分别为 0.60%/0.64%。
+- 右目 BT＋窗口少 47.96 ms（37.76%），C3 实际启用原生 NEON 紧凑窗口、88,064 B 行缓冲。CPU 工作区减少 330,752 B，显式 GPU 缓冲仍为 20,816,844 B。
+- 此轮观测值达到 C≤450、G≤350、T≤800、L≤420 的阶段指标，L≤400 的挑战目标尚差 0.90 ms。
+
+### 2. 板端持续热负载与验收范围
+
+按冻结的 300 s 板端进程预算，共消耗 294.493 s。首次 Mali 单测因遗漏固定 sub_wg=8 参数被显式拒绝，消耗 21.54 s；补齐后复测通过，失败时间计入预算。为保留两组持续负载，第二轮快速队列未执行，因此按冻结规则持续负载运行 N4/G2 对照。各 2 帧预热＋70 帧计时，循环历史实拍图像。
+
+| 方案 | 完成计时帧 | 平均延迟 | P95 | 最大延迟 | 超过500 ms | GPU最高温度 | GPU最低频率 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| N4 | 70/70 | 451.75 ms | 453.71 ms | 455.33 ms | 0% | 80.38°C | 900 MHz |
+| G2 | 70/70 | 413.63 ms | 442.83 ms | 468.04 ms | 0% | 82.23°C | 300 MHz |
+
+两组每个计时帧的七项计数均与黄金一致。G2 前、后半段均值分别为 409.21、418.04 ms，保留温控降频及慢帧。完整验收仍缺少第二轮快速队列、C3 持续负载和独立留出，因此 C3 保持实验开关默认关闭。
+
+### 3. 电脑端 C3 预筛结果（2026-12-19）
+
+实板验证前，先在 i7-13650HX 电脑上用 SIMDe 执行 NEON 运算，并使用 RTX 4060 执行左目 GPU 算法。以下为两轮电脑短测结果。
 
 | 指标 | G2 | C3 | 降幅 |
 |---|---:|---:|---:|
@@ -109,7 +156,7 @@ N6（C3）将 CPU 右目原始 BT 行缓冲改为 uint8，水平窗口累加改�
 | CPU 核时（快速队列） | 129.29 ms | 122.38 ms | 5.3% |
 | CPU＋GPU 资源时间（profiling） | 142.08 ms | 132.79 ms | 6.5% |
 
-C3 两轮中均取得 CPU 和 BT＋窗口收益，7 对图像的输出完全一致。同批电脑 OpenCV 平均 74.48 ms，SIMDe 下的 C3 仍有延迟差距。模拟 NEON 路径的耗时适合在电脑上筛选优化趋势，实际 ARM 指令性能需要 RK3576 验证，因此 C3 保持默认关闭。
+C3 两轮中均取得 CPU 和 BT＋窗口收益，7 对图像的输出完全一致。同批电脑 OpenCV 平均 74.48 ms，SIMDe 下的 C3 仍有延迟差距。模拟 NEON 路径用于筛选优化趋势，随后完成的原生 RK3576 实测见上文。
 
 ## 四、电脑原生 AVX2 方案
 
@@ -130,8 +177,10 @@ C3 两轮中均取得 CPU 和 BT＋窗口收益，7 对图像的输出完全一�
 - RK3576 N3 的 screen 7 对和 review 12 对历史真实图像合计 19/19 对通过黄金结果检查。N4、G2 的 screen 候选各 7/7 对检查通过。
 - N6 电脑测试中，NEON（SIMDe）内核 7,770 个用例、536 个参考与中间量对照、2,200 个去噪用例、80 对管线测试通过，实际 GPU 中间量测试通过。
 - N6 电脑上的 N4、G2、C3、原生 AVX2 四组各 7/7 对黄金检查通过，额外有效掩码和无效像素数一致。
+- 2026-12-21 RK3576 实板通过 7,770 个原生 NEON 定点内核用例、536 个参考与中间量对照、2,200 个去噪用例和 80 对 CPU/reference 管线图像。Mali G1/G2 逐点 cost、三条路径、累加代价、Q4 及事件交叉核验和拒绝保护通过。
+- N4/G2/C3 板端黄金审计各 7/7，共 21 对输出一致。C3 实际命中原生 NEON 紧凑窗口（`raw8_window=1`、`raw8_reject=none`），每个 profiling 计时帧核验 120 个非调试 GPU 事件。
 
-黄金结果说明优化前后算法输出保持一致。真实场景距离精度、漏测、误测还需要带真值的独立数据验证。CPU 与 GPU 的分工与开关都可以调整，当前优先复现实板通过冷却延迟验证的 N4，G2 用于进一步提速研究，C3 用于下一轮实板验证，原生 x86 使用 G2＋AVX2。
+黄金结果说明优化前后算法输出保持一致。真实场景距离精度、漏测、误测还需要带真值的独立数据验证。CPU 与 GPU 的分工与开关都可以调整，N4 为历史通过冷却延迟验收的对照，G2 为研究基线，C3 是目前最快的 RK3576 实板短测候选，原生 x86 使用 G2＋AVX2。
 
 ## 六、编译和运行
 
@@ -151,7 +200,7 @@ bash experiment/build.sh N4 build-N4 -DCMAKE_PREFIX_PATH=/path/to/uav_nav/sdk
 # RK3576：更快的 G2 研究候选
 bash experiment/build.sh G2 build-G2 -DCMAKE_PREFIX_PATH=/path/to/uav_nav/sdk
 
-# RK3576：待实板复核的 N6 C3
+# RK3576：当前最快的实板短测候选 N6 C3
 bash experiment/build.sh C3 build-C3 -DCMAKE_PREFIX_PATH=/path/to/uav_nav/sdk
 
 # x86 电脑：原生 AVX2＋GPU，使用本机指令集
@@ -183,14 +232,14 @@ env V24_SPECKLE_OPT=1 SGBM_CL_DEVICE=Mali SGBM_PROFILE=0 \
   SGBM_SGM_SUB_WG_V=8 SGBM_SGM_WG_V=16 SGBM_SGM_ROLLING_MIN=1 \
   SGBM_SGM_COALESCED_SUB8=1 SGBM_SGM_PREFETCH_C=2 SGBM_SGM_FUSE_WTA=1 \
   SGBM_SGM_HOST_OPT=1 SGBM_OMIT_BT_SCRATCH=1 SGBM_SGM_BIDIR_H_V27=2 \
-  build-G2/custom_benchmark /path/to/dataset 4 1 2 5 128 split_a_neon 3 1
+  build-C3/custom_benchmark /path/to/dataset 4 1 2 5 128 split_a_neon 3 1
 ```
 
-电脑上将设备名换为 `NVIDIA` 等实际 OpenCL 设备，并将后端换为 `split_a_avx2`。OpenCV 对照可这样运行：
+电脑上使用 `build-G2` 的原生 x86 构建，将设备名换为 `NVIDIA` 等实际 OpenCL 设备，并将后端换为 `split_a_avx2`。板端 OpenCV 对照可这样运行：
 
 ```bash
 V24_SPECKLE_OPT=1 SGBM_PROFILE=0 \
-  build-G2/custom_benchmark /path/to/dataset 2 1 2 5 128 opencv 3 0
+  taskset -c 4-7 build-G2/custom_benchmark /path/to/dataset 2 1 2 5 128 opencv 3 1
 ```
 
 程序输出逐帧 CSV。主要字段 `submit_wait_ms` 是完整帧耗时，`cpu_ms` 是 CPU 核时。设置 `SGBM_PROFILE=1` 可查看分阶段和 GPU 事件时间。
@@ -205,14 +254,15 @@ python3 experiment/run_n6.py --phase selftest
 [experiment/run_n6.py](experiment/run_n6.py) 是板端审计、profiling、快速队列与持续热负载运行器，保留输入及黄金 SHA256 校验、温控采样和预算限制。正式实验需要数据目录额外提供 `pairs.csv`（name、left_sha256、right_sha256）和按文件名索引的 `gold.json`（L、R、lr、counts、xyz 五项哈希）。历史原始图像及黄金文件留在实验工作区。
 
 ```bash
-# RK3576 G2 黄金审计，使用已有历史黄金的数据目录
-python3 experiment/run_n6.py --phase audit --binary build-G2/custom_benchmark \
-  --data /path/to/screen --output results-g2-audit --group G2 \
-  --device Mali --expect-marker 'box_v kernel=box_v_stream_slide_vec4 calls=19'
+# RK3576 C3 黄金审计，使用已有历史黄金的数据目录
+python3 experiment/run_n6.py --phase audit --binary build-C3/custom_benchmark \
+  --data /path/to/screen --output results-c3-audit --group C3 \
+  --device Mali --expect-marker 'raw8_window=1 raw8_bytes=88064 raw8_reject=none' \
+  --expect-marker 'box_v kernel=box_v_stream_slide_vec4 calls=19'
 
-# RK3576 G2 冷却快速队列测量
-python3 experiment/run_n6.py --phase speed --binary build-G2/custom_benchmark \
-  --data /path/to/screen --output results-g2-speed --group G2 \
+# RK3576 C3 冷却快速队列测量
+python3 experiment/run_n6.py --phase speed --binary build-C3/custom_benchmark \
+  --data /path/to/screen --output results-c3-speed --group C3 \
   --device Mali --thermal-gate --max-start-gpu-mc 66000 --warmup 2 --frames 5
 
 # 电脑原生 AVX2 受控短测
@@ -240,6 +290,18 @@ ctest --test-dir build-C3 -R 'custom_neon_kernels|custom_reference_equivalence' 
 - `vendor/` 包含 Eigen、VIO 接口、uav_nav 等依赖源码。
 - `fisheye/` 保留之前的鱼眼柱面适配代码，详见[鱼眼适配说明](fisheye/README.md)。本 README 的板端速度结果对应 816×608 常规双目测试配置。
 
-原始统计依据为 2026-12-17 的 V2.8 板端筛选报告、2026-12-19 的 N3 实板复核报告、N4/N5 实板优化报告及 N6 电脑端验证报告。大型数据、编译产物、逐帧日志与实验快照留在本地实验工作区。
+原始统计依据为 2026-12-17 的 V2.8 板端筛选报告、2026-12-19 的 N3、N4/N5 实板优化报告与 N6 电脑端验证报告，以及 2026-12-21 的 N6 原生实板报告（实验工作区 `sgbm-n6-board-20261221/REPORT.md`）。原始数据、二进制与输入哈希、逐帧 CSV、stderr、温控采样、黄金、单测和预算账本留在本地实验工作区。
 
-当前阶段目标是在确认 C3 原生 RK3576 收益后，继续减少 CPU 核时至 450 ms 以下、CPU＋GPU 总资源时间至 800 ms 以下，并验证持续热负载与全新标定匹配的双目序列。长期 CPU 核时目标为 250 ms/帧。
+## 八、后续优化方向
+
+C3 快速队列中左右目匹配并行，GPU 左目平均 370.21 ms、CPU 右目平均 332.63 ms，后处理尾部约 20.98 ms。左目 GPU 已成为主要整帧延迟瓶颈。
+
+| 优化方向 | 当前 C3 实板耗时 | 后续工作 |
+|---|---:|---|
+| GPU BT 与窗口计算融合 | 107.03 ms | 降低融合核的计算与访存开销 |
+| GPU 垂直聚合与视差选择 | 106.29 ms | 优化路径状态与局部邻居访问 |
+| GPU 双向水平聚合 | 81.86 ms | 优化 H12 路径内核及数据复用 |
+| CPU 聚合＋选择 | 230.54 ms | 将 C 双路径融合、E1 聚合与选择融合移植至 NEON |
+| GPU 设备内拷贝 | 10.32 ms | 按实际收益评估缓冲区复用 |
+
+上述 GPU 和 CPU 分阶段耗时来自 C3 两轮 profiling 均值。先补齐 C3 快速队列与持续负载复核，再验证 C/E1 移植及 GPU 优化。后续阶段探索整帧低于 350 ms、T 低于 700 ms 的目标，它们仍需实板测量证明。长期目标 C≤250、T≤500，目前 C3 的 T 距长期目标尚差 265.17 ms（需进一步减少 34.65%）。
